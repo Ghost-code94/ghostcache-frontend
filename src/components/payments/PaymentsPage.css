@@ -1,0 +1,5 @@
+.paymentsPage {
+    padding-top: calc(var(--top-bar-height) + var(--spacing-lg));
+    min-height: calc(100vh - var(--top-bar-height));
+  }
+  

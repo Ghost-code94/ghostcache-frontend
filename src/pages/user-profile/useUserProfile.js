@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, useContext, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiFetch } from '../../utils/api';
+import { AuthContext } from '../../context/AuthContext';
+import { WebSocketContext } from '../../context/WebSocketContext';
+import { toast } from 'react-toastify';
+
+export function useUserProfile() {
+  const navigate = useNavigate();
+  const { user, loading: authLoading, setUser } = useContext(AuthContext);
+  const { sendAvatarUpdate } = useContext(WebSocketContext);
+
+  const [profile, setProfile] = useState({
+    firstName: '',
+    lastName: '',
+    phoneNumber: '',
+    address: '',
+    dateOfBirth: '',
+    bio: '',
+    avatarUrl: '',
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [errors, setErrors] = useState({});
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const fileInputRef = useRef(null);
+
+  // Fetch profile
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await apiFetch('user-profile', { method: 'GET' });
+        setProfile({
+          firstName: data.firstName || '',
+          lastName: data.lastName || '',
+          phoneNumber: data.phoneNumber || '',
+          address: data.address || '',
+          dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split('T')[0] : '',
+          bio: data.bio || '',
+          avatarUrl: data.avatarUrl || '',
+        });
+        setAvatarPreview(data.avatarUrl || '/default-avatar.jpg');
+        toast.success('Profile loaded successfully!');
+      } catch (err) {
+        toast.error(err.message || 'Error fetching profile');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [user, navigate, authLoading]);
+
+  // Handlers
+  const handleChange = useCallback((e) => {
+    const { name, value } = e.target;
+    setProfile((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: '' }));
+  }, []);
+
+  const validate = useCallback(() => {
+    const next = {};
+    if (!profile.firstName.trim()) next.firstName = 'First name is required';
+    if (!profile.lastName.trim()) next.lastName = 'Last name is required';
+    if (profile.phoneNumber && !/^\+?[1-9]\d{1,14}$/.test(profile.phoneNumber)) {
+      next.phoneNumber = 'Invalid phone number format';
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }, [profile]);
+
+  const handleAvatarChange = useCallback((e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file.');
+      return;
+    }
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setAvatarPreview(reader.result);
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleSubmit = useCallback(async (e) => {
+    e.preventDefault();
+
+    if (!validate()) {
+      toast.error('Please fix the errors in the form.');
+      return;
+    }
+
+    setLoading(true);
+
+    // Upload avatar first if needed
+    if (avatarFile) {
+      try {
+        const formDataAvatar = new FormData();
+        formDataAvatar.append('avatar', avatarFile);
+
+        const uploadResponse = await apiFetch('upload/avatar', {
+          method: 'POST',
+          body: formDataAvatar,
+        });
+
+        if (!uploadResponse || !uploadResponse.imageUrl) {
+          toast.error('Failed to upload new avatar.');
+          setLoading(false);
+          return;
+        }
+
+        setAvatarPreview(uploadResponse.imageUrl);
+        const cacheBustValue = Date.now().toString();
+        sendAvatarUpdate(cacheBustValue);
+        toast.success('Avatar updated successfully!');
+      } catch {
+        toast.error('An error occurred uploading your avatar.');
+        setLoading(false);
+        return;
+      }
+    }
+
+    // Update profile
+    try {
+      const formDataProfile = new FormData();
+      formDataProfile.append('firstName', profile.firstName.trim());
+      formDataProfile.append('lastName', profile.lastName.trim());
+      if (profile.phoneNumber.trim()) formDataProfile.append('phoneNumber', profile.phoneNumber.trim());
+      if (profile.address.trim())     formDataProfile.append('address', profile.address.trim());
+      if (profile.dateOfBirth)        formDataProfile.append('dateOfBirth', profile.dateOfBirth);
+      if (profile.bio.trim())         formDataProfile.append('bio', profile.bio.trim());
+
+      const data = await apiFetch('user-profile', {
+        method: 'PUT',
+        body: formDataProfile,
+      });
+
+      if (data.user) {
+        setUser(data.user);
+      } else {
+        try {
+          const refreshed = await apiFetch('user-info', { method: 'GET' });
+          setUser(refreshed);
+        } catch {
+          toast.error('Profile updated but failed to refresh user info.');
+        }
+      }
+
+      toast.success('Profile updated successfully!');
+      navigate('/dashboard');
+    } catch (err) {
+      toast.error(err.message || 'An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [avatarFile, navigate, profile, sendAvatarUpdate, setUser, validate]);
+
+  const handleDeleteAccount = useCallback(async () => {
+    if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) return;
+    try {
+      await apiFetch(`account/${user.id}`, { method: 'DELETE' });
+      toast.success('Account deleted successfully!');
+      setUser(null);
+      navigate('/login');
+    } catch (err) {
+      toast.error(err.message || 'Failed to delete account. Please try again.');
+    }
+  }, [navigate, setUser, user?.id]);
+
+  return {
+    // state
+    authLoading,
+    loading,
+    profile,
+    errors,
+    avatarPreview,
+    fileInputRef,
+
+    // handlers
+    handleChange,
+    handleAvatarChange,
+    handleSubmit,
+    handleDeleteAccount,
+  };
+}

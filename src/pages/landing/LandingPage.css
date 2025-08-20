@@ -1,0 +1,395 @@
+/* Reset basic styles */
+body, html, .landing-page {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+}
+
+/* CSS Variables for consistent color management */
+:root {
+    --primary-blue: #1E90FF;
+    --dark-blue: #00008B;
+    --accent-blue: #00BFFF;
+    --light-blue: #ADD8E6;
+    --accent-red: #FF4500;
+    --highlight-red: #FF6347;
+    --white: #FFFFFF;
+    --black: #000000;
+    --dark-gray: #333333;
+    --shadow-blue: rgba(30, 144, 255, 0.3);
+    --shadow-dark-blue: rgba(0, 0, 139, 0.5);
+    --overlay-opacity: 0.2;
+}
+
+/* Home Section */
+#home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 100vh;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    animation: fadeIn 1s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Logo Styling */
+.ghcache-logo {
+    max-width: 300px;
+    width: 100%;
+    height: auto;
+    margin-bottom: 20px;
+    display: block;
+    background-color: transparent;
+}
+
+@media (max-width: 1024px) {
+    .ghcache-logo {
+        max-width: 250px;
+    }
+}
+
+@media (max-width: 768px) {
+    .ghcache-logo {
+        max-width: 200px;
+    }
+}
+
+@media (max-width: 600px) {
+    .ghcache-logo {
+        max-width: 150px;
+    }
+}
+
+/* Animated Button Styles */
+.animated-button {
+    margin: 10px;
+    padding: 15px 30px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--white);
+    background-color: var(--primary-blue);
+    position: relative;
+    overflow: hidden;
+    transition: background-color 0.3s, transform 0.3s;
+    box-shadow: 0 4px 6px var(--shadow-blue);
+    display: inline-block;
+    z-index: 2;
+}
+
+.animated-button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: rgba(255, 255, 255, var(--overlay-opacity));
+    opacity: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.animated-button:hover::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.animated-button:hover {
+    background-color: var(--dark-blue);
+    transform: translateY(-3px);
+}
+
+.animated-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 139, 0.2);
+}
+
+/* Title inside modal */
+.modal-title {
+    margin-top: 0;
+    margin-bottom: 24px;
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 600;
+  }
+  
+  /* Full width utility */
+  .btn-full {
+    width: 100%;
+  }
+  
+  
+  /* Slightly tighter auth form spacing */
+  .auth-form .form-group {
+    margin-bottom: 16px;
+  }
+
+  
+/* Override Button Colors */
+/* Create Account button (btn-primary) becomes green */
+.btn.btn-primary.animated-button {
+    background-color: #28a745; /* Green */
+}
+.btn.btn-primary.animated-button:hover {
+    background-color: #218838; /* Darker green */
+}
+
+/* Log in button (btn-secondary) remains blue */
+.btn.btn-secondary.animated-button {
+    background-color: var(--primary-blue);
+}
+.btn.btn-secondary.animated-button:hover {
+    background-color: var(--dark-blue);
+}
+
+/* Fixed Buttons for Chat and Support */
+.fixed-buttons {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1001;
+    display: flex;
+    gap: 10px;
+}
+
+.fixed-buttons .btn {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.2s;
+    box-shadow: 0 4px 6px var(--shadow-blue);
+    position: relative;
+    overflow: hidden;
+}
+
+.fixed-buttons .btn-success {
+    background-color: var(--primary-blue);
+    color: var(--white);
+}
+
+.fixed-buttons .btn-success::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: rgba(255, 255, 255, var(--overlay-opacity));
+    opacity: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.fixed-buttons .btn-success:hover::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.fixed-buttons .btn-success:hover {
+    background-color: var(--dark-blue);
+    transform: translateY(-3px);
+}
+
+.fixed-buttons .btn-danger {
+    background-color: var(--accent-red);
+    color: var(--white);
+}
+
+.fixed-buttons .btn-danger::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: rgba(255, 255, 255, var(--overlay-opacity));
+    opacity: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.fixed-buttons .btn-danger:hover::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.fixed-buttons .btn-danger:hover {
+    background-color: var(--dark-blue);
+    transform: translateY(-3px);
+}
+
+/* Modal Overlay */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeInOverlay 0.5s ease-in-out;
+    padding: 10px;
+}
+
+@keyframes fadeInOverlay {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Modal Content */
+.modal-content {
+    background: var(--black);
+    padding: 40px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 5px 15px var(--shadow-dark-blue);
+    position: relative;
+    color: var(--white);
+    animation: popInModal 0.5s ease-out;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+@keyframes popInModal {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Modal Close Button */
+.modal-content .close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--primary-blue);
+    transition: color 0.3s, transform 0.2s;
+}
+
+.modal-content .close:hover,
+.modal-content .close:focus {
+    color: var(--highlight-red);
+    transform: rotate(90deg);
+}
+
+/* Form Styles in Modals */
+.form-group {
+    margin-bottom: 20px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    margin: 10px 0 5px;
+    color: var(--primary-blue);
+    font-size: 1rem;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea {
+    padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 2px solid var(--primary-blue);
+    border-radius: 4px;
+    background-color: var(--dark-gray);
+    color: var(--white);
+    transition: border-color 0.3s, box-shadow 0.3s;
+    font-size: 1rem;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+textarea:focus {
+    border-color: var(--dark-blue);
+    box-shadow: 0 0 10px rgba(0, 0, 139, 0.5);
+    outline: none;
+}
+
+textarea.form-control {
+    resize: vertical;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .ghcache-logo {
+        max-width: 200px;
+    }
+    .animated-button {
+        width: 80%;
+        max-width: 300px;
+        margin: 10px auto;
+        padding: 12px 18px;
+        font-size: 0.9rem;
+    }
+    #home button {
+        width: 80%;
+        margin: 10px 0;
+        display: block;
+    }
+    .fixed-buttons {
+        flex-direction: column;
+        right: 10px;
+        bottom: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .modal-content {
+        padding: 15px;
+    }
+    .animated-button {
+        padding: 12px 18px;
+        font-size: 0.9rem;
+    }
+    .ghcache-logo {
+        max-width: 150px;
+    }
+}
+
+/* Smooth scale for the icon-only Google button */

@@ -1,0 +1,392 @@
+/* src/App.css */
+
+@import './variables.css';
+
+/* =========================
+    1. Reset and Basic Styles
+========================= */
+
+/* Reset and basic styles */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body,
+html,
+#root,
+.App {
+    height: 100%;
+    font-family: 'Roboto', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    scroll-behavior: smooth;
+    transition: background-color var(--transition-duration) var(--transition-ease),
+                color var(--transition-duration) var(--transition-ease);
+}
+
+body {
+    padding-top: var(--top-bar-height); /* Add padding to prevent overlap with fixed Top Bar */
+}
+
+.App {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    text-align: center;
+}
+
+/* =========================
+    2. Header Styles
+========================= */
+
+/* Top Bar (Header) */
+.top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--top-bar-height);
+    background-color: var(--color-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--spacing-md);
+    box-shadow: var(--shadow-elevation-1);
+    z-index: var(--z-index-top-bar); /* Ensure it's above other elements */
+    transition: background-color var(--transition-duration) var(--transition-ease);
+}
+
+.top-bar:hover {
+    background-color: var(--color-primary-variant);
+}
+
+/* =========================
+    3. Logo with Spin Animation
+========================= */
+
+.App-logo {
+    height: 40vmin;
+    pointer-events: none;
+    animation: App-logo-spin infinite 20s linear;
+}
+
+@keyframes App-logo-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================
+    4. Links Styles
+========================= */
+
+.App-link {
+    color: var(--color-secondary);
+    text-decoration: none;
+    font-weight: bold;
+    transition: color var(--transition-duration) var(--transition-ease);
+}
+
+.App-link:hover {
+    color: var(--color-primary);
+}
+
+/* =========================
+    5. Container Styles
+========================= */
+
+.container {
+    flex: 1;
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =========================
+    6. Buttons Styles
+========================= */
+
+.button {
+    background-color: var(--color-primary);
+    border: none;
+    color: var(--color-text);
+    padding: var(--spacing-sm) var(--spacing-md);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    margin: var(--spacing-sm);
+    cursor: pointer;
+    border-radius: var(--border-radius-sm);
+    transition: background-color var(--transition-duration) var(--transition-ease), 
+                transform var(--transition-duration);
+}
+
+.button:hover {
+    background-color: var(--color-primary-variant);
+    transform: scale(1.05);
+}
+
+.button:active {
+    transform: scale(0.95);
+}
+
+/* =========================
+    7. Forms Styles
+========================= */
+
+form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 400px;
+    margin: var(--spacing-md) auto;
+}
+
+label {
+    margin: var(--spacing-xs) 0 var(--spacing-xxs) 0;
+    text-align: left;
+    font-size: var(--font-size-sm);
+}
+
+input, textarea {
+    padding: var(--spacing-xs);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    transition: border-color var(--transition-duration) var(--transition-ease);
+    font-size: var(--font-size-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+}
+
+input:focus, textarea:focus {
+    border-color: var(--color-primary);
+    outline: none;
+}
+
+button[type="submit"] {
+    margin-top: var(--spacing-md);
+    background-color: var(--color-primary);
+    color: var(--color-text);
+    border: none;
+    padding: var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    transition: background-color var(--transition-duration) var(--transition-ease), 
+                transform var(--transition-duration);
+}
+
+button[type="submit"]:hover {
+    background-color: var(--color-primary-variant);
+    transform: scale(1.05);
+}
+
+button[type="submit"]:active {
+    transform: scale(0.95);
+}
+
+/* =========================
+    8. Responsive Grid Layout
+========================= */
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-lg);
+    width: 100%;
+    max-width: 1200px;
+    margin: var(--spacing-lg) auto;
+}
+
+@media (min-width: 768px) {
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* =========================
+    9. Cards Styles
+========================= */
+
+.card {
+    background-color: var(--color-surface);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-elevation-1);
+    padding: var(--spacing-md);
+    transition: transform var(--transition-duration) var(--transition-ease), 
+                box-shadow var(--transition-duration) var(--transition-ease);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-elevation-2);
+}
+
+/* =========================
+    10. Animations Styles
+========================= */
+
+.fade-in {
+    animation: fadeIn 1s ease-in-out forwards;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================
+    11. Footer Styles
+========================= */
+
+.footer {
+    background-color: var(--color-surface);
+    padding: var(--spacing-sm);
+    color: var(--color-text-secondary);
+    text-align: center;
+    border-top: 1px solid var(--color-border);
+}
+
+/* =========================
+    12. Responsive Robot Logo
+========================= */
+
+.robot-logo {
+    width: 100%;
+    height: auto;
+    max-width: 700px; /* Adjust as needed */
+}
+
+/* =========================
+    13. Main Content Area Styles
+========================= */
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    padding: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background);
+}
+
+/* =========================
+    14. Additional Styles for Layout Adjustments
+========================= */
+
+/* Ensure the main content respects the top bar's height */
+.dashboard-container {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--top-bar-height));
+    padding-top: var(--top-bar-height); /* Pushes content below Top Bar */
+}
+
+/* Feeds Tabs */
+.feeds-tabs {
+    padding-top: var(--spacing-lg); /* Increased padding to account for Top Bar */
+    position: relative; /* Establishes a new stacking context */
+    z-index: 101; /* Ensure it's above other content but below modals */
+    margin-bottom: var(--spacing-lg); /* Adds space below the tabs */
+}
+
+/* Tab Buttons */
+.tab-button {
+    padding: var(--spacing-xs) var(--spacing-md);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    transition: background-color var(--transition-duration) var(--transition-ease), 
+                color var(--transition-duration) var(--transition-ease);
+    margin-right: var(--spacing-sm); /* Space between buttons */
+}
+
+.tab-button:last-child {
+    margin-right: 0; /* Remove right margin for the last button */
+}
+
+.tab-button.active {
+    background-color: var(--color-primary);
+    color: var(--color-text);
+}
+
+.tab-button:hover {
+    background-color: var(--color-hover);
+}
+
+/* =========================
+    15. Responsive Design Adjustments
+========================= */
+
+/* Adjustments for Medium Screens */
+@media (max-width: 1024px) {
+    .grid {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+}
+
+/* Adjustments for Small Screens */
+@media (max-width: 768px) {
+    /* Adjust main-content padding */
+    .main-content {
+        padding: var(--spacing-md);
+    }
+
+    /* Adjust Feeds Container */
+    .feeds-container {
+        grid-template-columns: 1fr;
+    }
+
+    .feed-section,
+    .live-feed-section {
+        min-width: 100%;
+        margin-top: var(--spacing-md);
+    }
+
+    .feeds-tabs {
+        padding-top: var(--spacing-md);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .tab-button {
+        padding: var(--spacing-xs) var(--spacing-sm);
+        font-size: var(--font-size-xs);
+    }
+
+    .floating-connections-button {
+        width: 50px;
+        height: 50px;
+        font-size: var(--font-size-lg);
+        bottom: var(--spacing-lg);
+        right: var(--spacing-lg);
+    }
+
+    .modal-content,
+    .popup-content {
+        width: 95%;
+        padding: var(--spacing-md);
+    }
+}
