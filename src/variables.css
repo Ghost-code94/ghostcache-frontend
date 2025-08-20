@@ -1,0 +1,111 @@
+/* src/variables.css */
+
+/* =========================
+    1. Light Theme Variables
+========================= */
+:root {
+    /* Top Bar Height */
+    --top-bar-height: 60px;
+    --top-bar-height-mobile: 50px;
+
+    /* Color Palette - Light Theme */
+    --color-background: #FFFFFF;
+    --color-surface: #F8F9FA;
+    --color-primary: #0D6EFD;
+    --color-primary-variant: #0B5ED7;
+    --color-secondary: #6C757D;
+    --color-secondary-variant: #495057;
+    --color-error: #DC3545;
+    --color-text: #212529;
+    --color-text-secondary: #6C757D;
+    --color-border: #CED4DA;
+    --color-hover: rgba(0, 0, 0, 0.05);
+    --color-shadow: rgba(0, 0, 0, 0.1);
+
+    /* Grey Palette */
+    --color-grey: #6c757d;
+    --color-grey-hover: #5a6268;
+    --color-grey-active: #545b62;
+
+    /* Spacing */
+    --spacing-xxs: 4px;
+    --spacing-xs: 8px;
+    --spacing-sm: 12px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-xxl: 48px;
+
+    /* Font Sizes */
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-size-xxl: 2rem;
+
+    /* Border Radius */
+    --border-radius-sm: 4px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 16px;
+
+    /* Shadows */
+    --shadow-elevation-1: 0px 1px 3px rgba(0,0,0,0.2);
+    --shadow-elevation-2: 0px 4px 6px rgba(0,0,0,0.3);
+    --shadow-elevation-3: 0px 10px 20px rgba(0,0,0,0.4);
+
+    /* Transition */
+    --transition-duration: 0.3s;
+    --transition-ease: ease-in-out;
+
+    /* Z-Index */
+    --z-index-top-bar: 1000;
+    --z-index-modal: 1000;
+    --z-index-floating-button: 2000;
+}
+
+/* =========================
+    2. Dark Theme Overrides - Glassy Metallic Sleek Look
+========================= */
+.dark-theme {
+    /* Core Backgrounds */
+    --color-background: rgba(18, 18, 18, 0.95);
+    --color-surface: rgba(28, 28, 28, 0.5);
+    --color-glass-surface: rgba(255, 255, 255, 0.05);
+
+    /* Accent Colors */
+    --color-primary: #A78BFA;           /* Metallic violet */
+    --color-primary-variant: #7C3AED;   /* Deep metallic accent */
+    --color-secondary: #4ADE80;         /* Fresh green metallic */
+    --color-secondary-variant: #22C55E; 
+    --color-error: #F87171;             /* Soft red accent */
+
+    /* Text Colors */
+    --color-text: #E0E0E0;              /* Slightly muted white */
+    --color-text-secondary: #A0A0A0;    /* Muted secondary text */
+
+    /* Borders & Shadows */
+    --color-border: rgba(255, 255, 255, 0.1);
+    --color-shadow: rgba(0, 0, 0, 0.9);
+
+    /* Hover & Interaction */
+    --color-hover: rgba(255, 255, 255, 0.1);
+
+    /* Grey Palette */
+    --color-grey: #9CA3AF;
+    --color-grey-hover: #6B7280;
+    --color-grey-active: #4B5563;
+
+    /* Backdrop & Effects */
+    --backdrop-filter: blur(20px);
+    --metallic-sheen: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 60%);
+}
+
+/* =========================
+    3. Mobile Adjustments
+========================= */
+@media (max-width: 768px) {
+    :root {
+        --top-bar-height: var(--top-bar-height-mobile);
+    }
+}
