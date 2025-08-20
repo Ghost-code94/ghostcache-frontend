@@ -8,7 +8,10 @@ on:
     branches: [ main ]
 
 env:
-  APP_DIR: '.'        # your package.json is at repo root
+  APP_DIR: '.'
+  CI: 'true'
+  # make npm behave like your Dockerfile install
+  NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
 
 permissions:
   contents: read
@@ -29,33 +32,26 @@ jobs:
         with:
           node-version: '20'
 
-      # Cache npm's download cache (works even without package-lock.json)
       - name: Cache npm cache
         uses: actions/cache@v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('**/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-
+          restore-keys: ${{ runner.os }}-npm-
 
-      - name: Install deps (no lockfile)
-        run: npm install --no-audit --no-fund
+      - name: Install deps (legacy peer deps, like Docker)
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Test (if present)
         run: npm run test --if-present -- --watch=false
-        env:
-          CI: true
 
       - name: Build
         run: npm run build
-        env:
-          CI: true
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: react-build-${{ github.sha }}
-          # CRA -> build/, Vite/others -> dist/. We include both.
           path: |
             ${{ env.APP_DIR }}/build/**
             ${{ env.APP_DIR }}/dist/**
