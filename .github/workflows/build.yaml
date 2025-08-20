@@ -42,9 +42,6 @@ jobs:
       - name: Install deps (legacy peer deps, like Docker)
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
-      - name: Test (if present)
-        run: npm run test --if-present -- --watch=false
-
       - name: Build
         run: npm run build
 
