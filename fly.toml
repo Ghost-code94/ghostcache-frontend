@@ -4,7 +4,7 @@ primary_region = "dfw"
 
 [build]
   [build.args]
-    REACT_APP_API_URL = "https://ghostcache-api.fly.dev"
+    REACT_APP_API_URL = "https://ghostcache-api.fly.dev/api"
     REACT_APP_WEBSOCKET_URL = "wss://ghostcache-api.fly.dev/ws"
 
 [http_service]
