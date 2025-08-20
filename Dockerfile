@@ -1,21 +1,25 @@
-# ---------- Stage 1 : build --------------------------------------------------
+# ---------- Stage 1 : build ----------
     FROM node:20-alpine AS build
     ENV NODE_ENV=production
     WORKDIR /app
     
-    # 1️⃣ Install *everything* declared above – deterministically
+    # 🚩 Accept build-time values and expose them to CRA build
+    ARG REACT_APP_API_URL
+    ARG REACT_APP_WEBSOCKET_URL
+    ENV REACT_APP_API_URL=${REACT_APP_API_URL}
+    ENV REACT_APP_WEBSOCKET_URL=${REACT_APP_WEBSOCKET_URL}
+    
     COPY package*.json ./
     COPY .babelrc ./
     RUN npm install --legacy-peer-deps
-        
-    # 2️⃣ Bring in the source and build it
+    
     COPY public ./public
     COPY src    ./src
     
+    # CRA picks up REACT_APP_* from env here
     RUN npm run build
     
-    
-    # ---------- Stage 2 : runtime ------------------------------------------------
+    # ---------- Stage 2 : runtime ----------
     FROM node:20-alpine AS production
     ENV NODE_ENV=production
     WORKDIR /app
