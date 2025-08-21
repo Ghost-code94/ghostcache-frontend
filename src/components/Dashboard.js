@@ -274,9 +274,9 @@ function Dashboard() {
 
           {/* Tab content */}
           <div className="feeds-container">
-            {activeTab === 'feed' && <FeedTabPanel {...feedProps} />}
-            {activeTab === 'live-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
             {activeTab === 'mind-map' && <MindMapTabPanel {...mindMapProps} />}
+            {activeTab === 'live-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
+            {activeTab === 'feed' && <FeedTabPanel {...feedProps} />}
             {activeTab === 'ask-ai' && <AskAiPanel />}
           </div>
         </div>
