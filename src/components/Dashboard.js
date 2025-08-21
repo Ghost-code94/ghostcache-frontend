@@ -19,7 +19,7 @@ import AskAiPanel from '../features/askAi/components/AskAiPanel';
 import NotificationsPopup from '../pages/notifications/NotificationsPopup';
 import StoryModal from '../pages/stories/StoryModal';
 import FeedTabPanel from '../pages/feed/FeedTabPanel';
-import LiveFeedTabPanel from '../pages/feed/LiveFeedTabPanel';
+import LiveFeedTabPanel from '../pages/feed/LiveFeedTabPanel'; // used as "Shared Feed"
 import MindMapTabPanel from '../pages/mindmap/MindMapTabPanel';
 
 function Dashboard() {
@@ -50,8 +50,8 @@ function Dashboard() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
 
-  // Tabs
-  const [activeTab, setActiveTab] = useState('feed');
+  // Tabs — default to Mind Map first
+  const [activeTab, setActiveTab] = useState('mind-map');
 
   // Feed state
   const [newPostContent, setNewPostContent] = useState('');
@@ -228,27 +228,8 @@ function Dashboard() {
         <div className="main-content" id="main-content" tabIndex="-1">
           {/* Tabs */}
           <div className="top-tabs-container">
-            <div className="feeds-tabs" role="tablist" aria-label="Feed Tabs">
-              <button
-                className={`tab-button ${activeTab === 'feed' ? 'active' : ''}`}
-                onClick={() => setActiveTab('feed')}
-                aria-selected={activeTab === 'feed'}
-                role="tab"
-                id="tab-feed"
-                aria-controls="feed"
-              >
-                Feed
-              </button>
-              <button
-                className={`tab-button ${activeTab === 'live-feed' ? 'active' : ''}`}
-                onClick={() => setActiveTab('live-feed')}
-                aria-selected={activeTab === 'live-feed'}
-                role="tab"
-                id="tab-live-feed"
-                aria-controls="live-feed"
-              >
-                Live Feed
-              </button>
+            <div className="feeds-tabs" role="tablist" aria-label="Main Tabs">
+              {/* 1) Mind Map (first) */}
               <button
                 className={`tab-button ${activeTab === 'mind-map' ? 'active' : ''}`}
                 onClick={() => setActiveTab('mind-map')}
@@ -259,6 +240,32 @@ function Dashboard() {
               >
                 Mind Map
               </button>
+
+              {/* 2) Shared Feed (second) — uses LiveFeedTabPanel UI */}
+              <button
+                className={`tab-button ${activeTab === 'shared-feed' ? 'active' : ''}`}
+                onClick={() => setActiveTab('shared-feed')}
+                aria-selected={activeTab === 'shared-feed'}
+                role="tab"
+                id="tab-shared-feed"
+                aria-controls="shared-feed"
+              >
+                Shared Feed
+              </button>
+
+              {/* 3) Feed (third) */}
+              <button
+                className={`tab-button ${activeTab === 'feed' ? 'active' : ''}`}
+                onClick={() => setActiveTab('feed')}
+                aria-selected={activeTab === 'feed'}
+                role="tab"
+                id="tab-feed"
+                aria-controls="feed"
+              >
+                Feed
+              </button>
+
+              {/* 4) Ask Ai (last) */}
               <button
                 className={`tab-button ${activeTab === 'ask-ai' ? 'active' : ''}`}
                 onClick={() => setActiveTab('ask-ai')}
@@ -274,10 +281,10 @@ function Dashboard() {
 
           {/* Tab content */}
           <div className="feeds-container">
-            {activeTab === 'mind-map' && <MindMapTabPanel {...mindMapProps} />}
-            {activeTab === 'live-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
-            {activeTab === 'feed' && <FeedTabPanel {...feedProps} />}
-            {activeTab === 'ask-ai' && <AskAiPanel />}
+            {activeTab === 'mind-map'   && <MindMapTabPanel {...mindMapProps} />}
+            {activeTab === 'shared-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
+            {activeTab === 'feed'       && <FeedTabPanel {...feedProps} />}
+            {activeTab === 'ask-ai'     && <AskAiPanel />}
           </div>
         </div>
 
