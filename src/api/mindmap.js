@@ -1,32 +1,28 @@
 // src/api/mindmap.js
-import { apiFetch } from '../utils/api';
+import { apiFetchRaw } from '../utils/api'; // see note below
 
 export const MindMapAPI = {
-  create: (title = 'Untitled Map', rootText = 'Central Idea') =>
-    apiFetch('maps', { method: 'POST', body: JSON.stringify({ title, rootText }) }),
-  get:   (id) => apiFetch(`maps/${id}`, { method: 'GET' }),
+  create: (title, rootText) =>
+    apiFetchRaw('maps', { method: 'POST', json: { title, rootText } }).then(r => r.json()),
 
-  addNode: (id, { text, x, y, parentId = null }) =>
-    apiFetch(`maps/${id}/nodes`, { method: 'POST', body: JSON.stringify({ text, x, y, parentId }) }),
-  updateNode: (id, nodeId, patch) =>
-    apiFetch(`maps/${id}/nodes/${nodeId}`, { method: 'PUT', body: JSON.stringify(patch) }),
-  deleteNode: (id, nodeId) =>
-    apiFetch(`maps/${id}/nodes/${nodeId}`, { method: 'DELETE' }),
-
-  addEdge: (id, { fromId, toId }) =>
-    apiFetch(`maps/${id}/edges`, { method: 'POST', body: JSON.stringify({ fromId, toId }) }),
-  deleteEdge: (id, edgeId) =>
-    apiFetch(`maps/${id}/edges/${edgeId}`, { method: 'DELETE' }),
+  get: (id) =>
+    apiFetchRaw(`maps/${id}`, { method: 'GET' }).then(r => r.json()),
 
   setShare: (id, isPublic) =>
-    apiFetch(`maps/${id}/share`, { method: 'POST', body: JSON.stringify({ isPublic }) }),
-  revokeShare: (id) =>
-    apiFetch(`maps/${id}/share/revoke`, { method: 'POST' }),
+    apiFetchRaw(`maps/${id}/share`, { method: 'POST', json: { isPublic: !!isPublic } }).then(r => r.json()),
 
-  exportMarkdown: (id, nodeId = null) =>
-    apiFetch(`maps/${id}/export/markdown`, {
-      method: 'POST',
-      body: JSON.stringify({ nodeId }),
-      rawText: true, // make apiFetch return text
-    }),
+  revokeShare: (id) =>
+    apiFetchRaw(`maps/${id}/share/revoke`, { method: 'POST' }).then(r => r.json()),
+
+  exportMarkdown: async (id, nodeId = null) => {
+    const r = await apiFetchRaw(`maps/${id}/export/markdown`, { method: 'POST', json: nodeId ? { nodeId } : {} });
+    // server returns text/markdown
+    if (!r.ok) {
+      const msg = await r.text().catch(() => '');
+      const err = new Error(msg || 'Export failed');
+      err.status = r.status;
+      throw err;
+    }
+    return r.text();
+  },
 };
