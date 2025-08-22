@@ -1,0 +1,6 @@
+.mm-canvas { position: relative; width: 100%; height: calc(100vh - 200px); background: #0b1020; overflow: hidden; }
+.mm-edges { position: absolute; inset: 0; pointer-events: none; }
+.mm-node { position: absolute; width: 160px; min-height: 48px; background: #11182b; border: 1px solid #26314f; border-radius: 12px; padding: 6px 28px 6px 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); color: #e6ebff; }
+.mm-node textarea { width: 100%; height: 60px; background: transparent; border: 0; color: inherit; resize: vertical; outline: none; }
+.mm-delete { position: absolute; right: 4px; top: 4px; background: transparent; border: 0; color: #7f8ab2; cursor: pointer; }
+.mm-delete:hover { color: #ff6b6b; }
