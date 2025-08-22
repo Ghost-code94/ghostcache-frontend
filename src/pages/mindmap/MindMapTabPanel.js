@@ -21,62 +21,134 @@ import { MindMapAPI } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
 
-/**
- * We keep the old props signature so Dashboard can keep passing
- * { centralUser, connectedUsers, onViewStory }. We just don't use them.
- */
-export default function MindMapTabPanel(/* { centralUser, connectedUsers, onViewStory } */) {
+const STORAGE_KEY = 'mindmap.defaultMapId';
+
+export default function MindMapTabPanel() {
   const [mapId, setMapId] = useState(() => {
-    const cached = localStorage.getItem('mindmap.defaultMapId');
-    return cached ? Number(cached) : null;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? Number(raw) : null;
   });
 
-  // Create a default map once if none exists
+  const setAndCacheMapId = useCallback((id) => {
+    setMapId(id);
+    if (id == null) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, String(id));
+  }, []);
+
+  const createDefault = useCallback(async () => {
+    const created = await MindMapAPI.create('My Map', 'Central Idea');
+    setAndCacheMapId(created.id);
+    return created.id;
+  }, [setAndCacheMapId]);
+
+  // Ensure we have a *valid* mapId. If not accessible (403/404), recreate.
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     (async () => {
-      if (mapId) return;
       try {
-        const created = await MindMapAPI.create('My Map', 'Central Idea');
-        if (!cancelled) {
-          setMapId(created.id);
-          localStorage.setItem('mindmap.defaultMapId', String(created.id));
+        if (!mapId) {
+          await createDefault();
+          return;
         }
+        await MindMapAPI.get(mapId);
       } catch (e) {
-        toast.error('Failed to create map');
+        if (!alive) return;
+        if (e.status === 403 || e.status === 404) {
+          console.warn(`[MindMap] map ${mapId} not accessible (${e.status}). Recreating…`);
+          setAndCacheMapId(null);
+          try {
+            await createDefault();
+            toast.info('Made you a fresh mind map.');
+          } catch (err) {
+            toast.error(err.message || 'Failed to create map');
+          }
+        } else {
+          toast.error(e.message || 'Failed to load map');
+        }
       }
     })();
-    return () => { cancelled = true; };
-  }, [mapId]);
+    return () => { alive = false; };
+  }, [mapId, createDefault, setAndCacheMapId]);
 
   const {
     status, peers,
     nodes, setNodes,
     edges, setEdges,
     sendCursor, addNode, updateNode, deleteNode, addEdge, deleteEdge
-  } = useMindMapSocket(mapId);
+  } = useMindMapSocket(mapId || undefined);
 
-  // Hard refresh from REST if needed (e.g., first paint while WS connects)
+  // Hydrate canvas data (also runs after auto-heal)
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     (async () => {
       if (!mapId) return;
       try {
         const dto = await MindMapAPI.get(mapId);
-        if (!cancelled) {
-          setNodes(dto.nodes || []);
-          setEdges(dto.edges || []);
-        }
+        if (!alive) return;
+        setNodes(dto.nodes || []);
+        setEdges(dto.edges || []);
       } catch (e) {
-        toast.error('Failed to load map');
+        if (e.status === 403 || e.status === 404) {
+          setAndCacheMapId(null);
+        } else {
+          toast.error(e.message || 'Failed to load map');
+        }
       }
     })();
-    return () => { cancelled = true; };
-  }, [mapId, setNodes, setEdges]);
+    return () => { alive = false; };
+  }, [mapId, setNodes, setEdges, setAndCacheMapId]);
 
-  const onAddNode = useCallback((payload) => addNode(payload), [addNode]);
-  const onUpdateNode = useCallback((id, patch) => updateNode(id, patch), [updateNode]);
-  const onDeleteNode = useCallback((id) => deleteNode(id), [deleteNode]);
+  const onAddNode    = useCallback((payload)     => addNode(payload),            [addNode]);
+  const onUpdateNode = useCallback((id, patch)   => updateNode(id, patch),       [updateNode]);
+  const onDeleteNode = useCallback((id)          => deleteNode(id),              [deleteNode]);
+
+  const onShare = useCallback(async () => {
+    if (!mapId) return;
+    try {
+      const r = await MindMapAPI.setShare(mapId, true);
+      toast.success(`Share link: ${window.location.origin}${r.shareUrlPath}`);
+    } catch (e) {
+      if (e.status === 403) {
+        toast.error('You don’t have permission to share this map. Creating a new one…');
+        setAndCacheMapId(null);
+      } else {
+        toast.error(e.message || 'Failed to share map');
+      }
+    }
+  }, [mapId, setAndCacheMapId]);
+
+  const onRevoke = useCallback(async () => {
+    if (!mapId) return;
+    try {
+      await MindMapAPI.revokeShare(mapId);
+      toast.info('Share revoked');
+    } catch (e) {
+      if (e.status === 403) {
+        toast.error('You don’t have permission on this map. Creating a new one…');
+        setAndCacheMapId(null);
+      } else {
+        toast.error(e.message || 'Failed to revoke share');
+      }
+    }
+  }, [mapId, setAndCacheMapId]);
+
+  const onExport = useCallback(async () => {
+    if (!mapId) return;
+    try {
+      const md = await MindMapAPI.exportMarkdown(mapId);
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'mindmap.md'; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      if (e.status === 403) {
+        toast.error('You don’t have permission to export this map.');
+      } else {
+        toast.error(e.message || 'Export failed');
+      }
+    }
+  }, [mapId]);
 
   return (
     <div className="mind-map-section" role="tabpanel" aria-labelledby="tab-mind-map">
@@ -84,24 +156,14 @@ export default function MindMapTabPanel(/* { centralUser, connectedUsers, onView
         <h2 style={{ margin: 0 }}>Mind Map</h2>
         <span style={{ opacity: 0.7 }}>WS: {status}</span>
         <span style={{ opacity: 0.7 }}>Peers: {peers.length}</span>
-
         {!!mapId && (
           <>
-            <button onClick={async () => {
-              const r = await MindMapAPI.setShare(mapId, true);
-              toast.success(`Share link: ${window.location.origin}${r.shareUrlPath}`);
-            }}>Share</button>
-            <button onClick={async () => { await MindMapAPI.revokeShare(mapId); toast.info('Share revoked'); }}>
-              Revoke Share
+            <button onClick={onShare}>Share</button>
+            <button onClick={onRevoke}>Revoke Share</button>
+            <button onClick={onExport}>Export Markdown</button>
+            <button onClick={() => { setAndCacheMapId(null); toast.info('Resetting map…'); }}>
+              Reset Map
             </button>
-            <button onClick={async () => {
-              const md = await MindMapAPI.exportMarkdown(mapId);
-              const blob = new Blob([md], { type: 'text/markdown' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url; a.download = 'mindmap.md'; a.click();
-              URL.revokeObjectURL(url);
-            }}>Export Markdown</button>
           </>
         )}
       </div>
