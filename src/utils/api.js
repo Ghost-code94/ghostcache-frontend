@@ -3,79 +3,59 @@
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
 
-// Cookie reader: returns the LAST non-empty value and URL-decodes it
 function getCookie(name) {
-  const parts = document.cookie
-    .split(';')
-    .map((v) => v.trim())
-    .filter(Boolean);
-
+  const parts = document.cookie.split(';').map((v) => v.trim()).filter(Boolean);
   const matches = parts
     .filter((p) => p.startsWith(name + '='))
     .map((p) => p.substring(name.length + 1))
-    .filter((v) => v !== ''); // ignore empty values
+    .filter((v) => v !== '');
 
   if (matches.length === 0) return undefined;
 
   const raw = matches[matches.length - 1];
   try {
-    // handle '+' → space before decode
     return decodeURIComponent(raw.replace(/\+/g, '%20'));
   } catch {
     return raw;
   }
 }
 
-/**
- * apiFetch(endpoint, options)
- *
- * Enhancements:
- * - Avoid double-stringifying bodies (strings pass through; objects are JSON-encoded).
- * - Add `rawText: true` to receive plain text (e.g., Markdown export).
- * - Keeps CSRF retry flow on 403.
- */
 export const apiFetch = async (endpoint, options = {}) => {
-  const {
-    rawText = false,            // <- NEW: return raw text when true
-    ...rest
-  } = options;
-
+  const { rawText = false, ...rest } = options;
   const apiUrl = process.env.REACT_APP_API_URL;
 
   const method = (rest.method || 'GET').toUpperCase();
   const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
-  // Build headers
   const headers = { ...(rest.headers || {}) };
 
-  // Add CSRF header for state-changing requests
   if (needsCsrf) {
-    const csrf = getCookie(CSRF_COOKIE); // must be readable (not HttpOnly)
-    if (csrf) headers[CSRF_HEADER] = csrf; // only attach if present
+    const csrf = getCookie(CSRF_COOKIE);
+    if (csrf) headers[CSRF_HEADER] = csrf;
   }
 
-  // Determine body & content-type
+  // Determine the request body and set Content-Type for any non-FormData body
   let body = rest.body;
-
   const isFormData = body instanceof FormData;
-  const isStringBody = typeof body === 'string' && !isFormData;
+  const isStringBody = typeof body === 'string';
 
-  // Only set Content-Type when we're sending JSON (not FormData, not string unless caller set it)
-  if (body && !isFormData && !isStringBody && !headers['Content-Type']) {
+  // ✅ Always send JSON content type when there's a body and it's not FormData.
+  //    This covers already-stringified JSON too.
+  if (body && !isFormData && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
   if (isFormData) {
-    // leave body as-is
+    // leave as-is
   } else if (isStringBody) {
-    // leave as provided
+    // leave string as-is (don't double-stringify)
   } else if (body) {
-    // JSON-encode plain objects
+    // stringify plain objects
     body = JSON.stringify(body);
   }
 
   const config = {
-    credentials: 'include', // send session cookie
+    credentials: 'include',
     ...rest,
     method,
     headers,
@@ -85,7 +65,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   try {
     let response = await fetch(`${apiUrl}/${endpoint}`, config);
 
-    // Optional: one-time retry if CSRF failed -> fetch fresh token, then retry
+    // One-time CSRF retry
     if (response.status === 403) {
       try {
         await fetch(`${apiUrl}/auth/csrf`, { credentials: 'include' });
@@ -94,20 +74,14 @@ export const apiFetch = async (endpoint, options = {}) => {
           config.headers[CSRF_HEADER] = refreshed;
           response = await fetch(`${apiUrl}/${endpoint}`, config);
         }
-      } catch {
-        // ignore; fall through to normal error handling
-      }
+      } catch { /* swallow; fall through */ }
     }
 
-    // No content
-    if (response.status === 204) {
-      return rawText ? '' : {};
-    }
+    if (response.status === 204) return rawText ? '' : {};
 
     const contentType = response.headers.get('content-type') || '';
     const isJson = contentType.includes('application/json');
 
-    // Choose how to read the body
     const data = rawText
       ? await response.text().catch(() => '')
       : isJson
@@ -115,7 +89,6 @@ export const apiFetch = async (endpoint, options = {}) => {
       : await response.text().catch(() => null);
 
     if (!response.ok) {
-      // Best-effort message
       const message =
         (isJson && data && (data.message || data.error)) ||
         (rawText && typeof data === 'string' && data) ||
@@ -129,7 +102,6 @@ export const apiFetch = async (endpoint, options = {}) => {
       throw err;
     }
 
-    // Success
     if (rawText) return typeof data === 'string' ? data : '';
     return isJson ? data ?? {} : {};
   } catch (error) {
