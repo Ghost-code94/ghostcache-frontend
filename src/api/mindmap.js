@@ -1,28 +1,88 @@
 // src/api/mindmap.js
-import { apiFetch } from '../utils/api'; // see note below
+import { apiFetch } from '../utils/api';
 
+/**
+ * MindMap REST wrapper.
+ * NOTE: apiFetch already returns parsed JSON (or raw text when rawText: true).
+ * Do NOT call .json() or .text() on its return value.
+ *
+ * Your REACT_APP_API_URL should already point at the /api base, e.g.
+ *   REACT_APP_API_URL=https://ghostcache.app/api
+ * so these endpoints become /api/maps/...
+ */
 export const MindMapAPI = {
-  create: (title, rootText) =>
-    apiFetch('maps', { method: 'POST', json: { title, rootText } }).then(r => r.json()),
+  async create(title = 'My Map', rootText = 'Central Idea') {
+    return apiFetch('maps', {
+      method: 'POST',
+      json: { title, rootText },
+    });
+  },
 
-  get: (id) =>
-    apiFetch(`maps/${id}`, { method: 'GET' }).then(r => r.json()),
+  async get(id) {
+    return apiFetch(`maps/${id}`, { method: 'GET' });
+  },
 
-  setShare: (id, isPublic) =>
-    apiFetch(`maps/${id}/share`, { method: 'POST', json: { isPublic: !!isPublic } }).then(r => r.json()),
+  async updateTitle(id, title) {
+    return apiFetch(`maps/${id}`, {
+      method: 'PUT',
+      json: { title },
+    });
+  },
 
-  revokeShare: (id) =>
-    apiFetch(`maps/${id}/share/revoke`, { method: 'POST' }).then(r => r.json()),
+  async delete(id) {
+    return apiFetch(`maps/${id}`, { method: 'DELETE' });
+  },
 
-  exportMarkdown: async (id, nodeId = null) => {
-    const r = await apiFetch(`maps/${id}/export/markdown`, { method: 'POST', json: nodeId ? { nodeId } : {} });
-    // server returns text/markdown
-    if (!r.ok) {
-      const msg = await r.text().catch(() => '');
-      const err = new Error(msg || 'Export failed');
-      err.status = r.status;
-      throw err;
-    }
-    return r.text();
+  async addNode(id, { text, x = 0, y = 0, parentId = null }) {
+    return apiFetch(`maps/${id}/nodes`, {
+      method: 'POST',
+      json: { text, x, y, parentId },
+    });
+  },
+
+  async updateNode(id, nodeId, patch /* { text?, x?, y?, parentId? } */) {
+    return apiFetch(`maps/${id}/nodes/${nodeId}`, {
+      method: 'PUT',
+      json: patch,
+    });
+  },
+
+  async deleteNode(id, nodeId) {
+    return apiFetch(`maps/${id}/nodes/${nodeId}`, { method: 'DELETE' });
+  },
+
+  async addEdge(id, fromId, toId) {
+    return apiFetch(`maps/${id}/edges`, {
+      method: 'POST',
+      json: { fromId, toId },
+    });
+  },
+
+  async deleteEdge(id, edgeId) {
+    return apiFetch(`maps/${id}/edges/${edgeId}`, { method: 'DELETE' });
+  },
+
+  async setShare(id, isPublic = true) {
+    // Server returns { shareUrlPath, shareToken } when public;
+    // or { message } when set private in other flows.
+    return apiFetch(`maps/${id}/share`, {
+      method: 'POST',
+      json: { isPublic: !!isPublic },
+    });
+  },
+
+  async revokeShare(id) {
+    return apiFetch(`maps/${id}/share/revoke`, { method: 'POST' });
+  },
+
+  async exportMarkdown(id, nodeId = null, includeEdges = false) {
+    // Returns a **string** (text/markdown)
+    const body =
+      nodeId !== null || includeEdges ? { nodeId, includeEdges } : {};
+    return apiFetch(`maps/${id}/export/markdown`, {
+      method: 'POST',
+      rawText: true,
+      json: body,
+    });
   },
 };
