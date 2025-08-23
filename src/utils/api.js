@@ -4,7 +4,7 @@ const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
 
 /**
- * Read a cookie value (last non-empty value), safely URL-decodes it.
+ * Read a cookie value (last non-empty), safely URL-decodes it.
  */
 function getCookie(name) {
   const parts = document.cookie
@@ -47,21 +47,22 @@ function joinUrl(base, path) {
  * - rawText: boolean. If true, returns response as text (e.g., markdown export).
  * - signal: AbortSignal
  *
- * Notes:
+ * Behavior:
  * - For state-changing requests, a CSRF header is automatically attached (if cookie present).
  * - One-time CSRF refresh retry on 403.
  * - 204 → returns {} or '' (when rawText).
  * - On error, throws Error with { status, errorCode, details }.
+ * - On success, returns parsed JSON object (or raw string if rawText = true).
  */
 export const apiFetch = async (endpoint, options = {}) => {
   const {
     method: _method,
     headers: _headers,
     body: _body,
-    json,                  // convenience: pass an object to send as JSON
-    rawText = false,       // set true for /export/markdown
+    json,
+    rawText = false,
     signal,
-    ...rest                // keep room for future flags without breaking
+    ...rest
   } = options;
 
   const apiUrl = process.env.REACT_APP_API_URL;
@@ -127,7 +128,7 @@ export const apiFetch = async (endpoint, options = {}) => {
         response = await fetch(url, { ...config, headers: retryHeaders });
       }
     } catch {
-      // ignore, fall through to error path below
+      // ignore; fall through to error handling
     }
   }
 
@@ -141,7 +142,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   const parseOk = async () => {
     if (rawText) return response.text(); // caller expects raw text (e.g., markdown)
     if (isJson) return response.json().catch(() => ({}));
-    // Fallback: try text, return {} if not useful
+    // Fallback: try text, return { message } if present
     const t = await response.text().catch(() => '');
     return t ? { message: t } : {};
   };
@@ -149,7 +150,6 @@ export const apiFetch = async (endpoint, options = {}) => {
   const payload = await parseOk();
 
   if (!response.ok) {
-    // Build a helpful error
     const message =
       (isJson && payload && (payload.message || payload.error)) ||
       (rawText && typeof payload === 'string' && payload) ||
@@ -161,7 +161,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     err.errorCode = (isJson && payload && payload.errorCode) || 'API_ERROR';
     err.details = payload;
     throw err;
-  }
+    }
 
   // Success
   return rawText
