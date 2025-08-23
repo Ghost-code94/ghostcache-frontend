@@ -42,7 +42,6 @@ export default function MindMapTabPanel() {
     return created.id;
   }, [setAndCacheMapId]);
 
-  // Ensure we have a *valid* mapId. If not accessible (403/404), recreate.
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -75,10 +74,12 @@ export default function MindMapTabPanel() {
     status, peers,
     nodes, setNodes,
     edges, setEdges,
-    sendCursor, addNode, updateNode, deleteNode, addEdge, deleteEdge
+    sendCursor,
+    // keep these around for WS use if/when you add server broadcast
+    addNode, updateNode, deleteNode, addEdge: addEdgeWS, deleteEdge
   } = useMindMapSocket(mapId || undefined);
 
-  // Hydrate canvas data (also runs after auto-heal)
+  // Hydrate
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -99,36 +100,59 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [mapId, setNodes, setEdges, setAndCacheMapId]);
 
-  const onAddNode    = useCallback((payload)     => addNode(payload),            [addNode]);
-  const onUpdateNode = useCallback((id, patch)   => updateNode(id, patch),       [updateNode]);
-  const onDeleteNode = useCallback((id)          => deleteNode(id),              [deleteNode]);
+  const onAddNode    = useCallback((payload)     => addNode(payload),      [addNode]);
+  const onUpdateNode = useCallback((id, patch)   => updateNode(id, patch), [updateNode]);
+  const onDeleteNode = useCallback((id)          => deleteNode(id),        [deleteNode]);
+
+  // ✅ Critical: persist the edge and update local state immediately.
+  const onAddEdge = useCallback(async ({ fromId, toId }) => {
+    if (!mapId) return;
+    try {
+      // avoid duplicates locally (either direction)
+      const exists = edges.some(e =>
+        (e.fromId === fromId && e.toId === toId) ||
+        (e.fromId === toId && e.toId === fromId)
+      );
+      if (exists) return;
+
+      // Use REST to create and get the canonical edge (with id)
+      const edge = await MindMapAPI.addEdge(mapId, fromId, toId);
+
+      // Push into local state so the line persists after dropping
+      setEdges(prev => {
+        const dup = prev.some(e =>
+          (e.fromId === edge.fromId && e.toId === edge.toId) ||
+          (e.fromId === edge.toId && e.toId === edge.fromId)
+        );
+        return dup ? prev : [...prev, edge];
+      });
+
+      // (Optional) also emit over WS so peers see it instantly
+      try { addEdgeWS?.({ fromId, toId }); } catch {}
+    } catch (e) {
+      if (e.status === 401) {
+        toast.error('Please sign in to add edges.', { containerId: TOAST_CONTAINER_ID });
+      } else if (e.status === 403) {
+        toast.error('You don’t have permission to edit this map.', { containerId: TOAST_CONTAINER_ID });
+      } else {
+        toast.error(e.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
+      }
+    }
+  }, [mapId, edges, setEdges, addEdgeWS]);
 
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
       const res = await MindMapAPI.setShare(mapId, true);
-      // When public, backend returns { shareUrlPath, shareToken }
       if (res?.shareUrlPath) {
         const url = `${window.location.origin}${res.shareUrlPath}`;
-
-        // Try to copy to clipboard; fall back to showing a clickable toast
         let copied = false;
-        try {
-          await navigator.clipboard.writeText(url);
-          copied = true;
-        } catch {
-          // Clipboard can fail on insecure origins or without permissions
-        }
-
-        const msg = copied ? 'Share link copied!' : 'Share link ready';
+        try { await navigator.clipboard.writeText(url); copied = true; } catch {}
         toast.success(
-          <span>
-            {msg} — <a href={url} target="_blank" rel="noreferrer">Open</a>
-          </span>,
+          <span>{copied ? 'Share link copied!' : 'Share link ready'} — <a href={url} target="_blank" rel="noreferrer">Open</a></span>,
           { containerId: TOAST_CONTAINER_ID }
         );
       } else if (res?.message) {
-        // e.g., toggled private elsewhere
         toast.info(res.message, { containerId: TOAST_CONTAINER_ID });
       } else {
         toast.error('Unexpected response from share endpoint.', { containerId: TOAST_CONTAINER_ID });
@@ -204,7 +228,7 @@ export default function MindMapTabPanel() {
         onAddNode={onAddNode}
         onUpdateNode={onUpdateNode}
         onDeleteNode={onDeleteNode}
-        onAddEdge={addEdge}
+        onAddEdge={onAddEdge}
         sendCursor={sendCursor}
       />
     </div>
