@@ -22,6 +22,7 @@ import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
+const TOAST_CONTAINER_ID = 'root-toaster';
 
 export default function MindMapTabPanel() {
   const [mapId, setMapId] = useState(() => {
@@ -58,12 +59,12 @@ export default function MindMapTabPanel() {
           setAndCacheMapId(null);
           try {
             await createDefault();
-            toast.info('Made you a fresh mind map.');
+            toast.info('Made you a fresh mind map.', { containerId: TOAST_CONTAINER_ID });
           } catch (err) {
-            toast.error(err.message || 'Failed to create map');
+            toast.error(err.message || 'Failed to create map', { containerId: TOAST_CONTAINER_ID });
           }
         } else {
-          toast.error(e.message || 'Failed to load map');
+          toast.error(e.message || 'Failed to load map', { containerId: TOAST_CONTAINER_ID });
         }
       }
     })();
@@ -91,7 +92,7 @@ export default function MindMapTabPanel() {
         if (e.status === 403 || e.status === 404) {
           setAndCacheMapId(null);
         } else {
-          toast.error(e.message || 'Failed to load map');
+          toast.error(e.message || 'Failed to load map', { containerId: TOAST_CONTAINER_ID });
         }
       }
     })();
@@ -110,7 +111,7 @@ export default function MindMapTabPanel() {
       if (res?.shareUrlPath) {
         const url = `${window.location.origin}${res.shareUrlPath}`;
 
-        // Try to copy to clipboard; fall back to just showing a clickable toast
+        // Try to copy to clipboard; fall back to showing a clickable toast
         let copied = false;
         try {
           await navigator.clipboard.writeText(url);
@@ -123,23 +124,24 @@ export default function MindMapTabPanel() {
         toast.success(
           <span>
             {msg} — <a href={url} target="_blank" rel="noreferrer">Open</a>
-          </span>
+          </span>,
+          { containerId: TOAST_CONTAINER_ID }
         );
       } else if (res?.message) {
         // e.g., toggled private elsewhere
-        toast.info(res.message);
+        toast.info(res.message, { containerId: TOAST_CONTAINER_ID });
       } else {
-        toast.error('Unexpected response from share endpoint.');
+        toast.error('Unexpected response from share endpoint.', { containerId: TOAST_CONTAINER_ID });
         console.error('Unexpected /share response:', res);
       }
     } catch (e) {
       if (e.status === 401) {
-        toast.error('Please sign in to share this map.');
+        toast.error('Please sign in to share this map.', { containerId: TOAST_CONTAINER_ID });
       } else if (e.status === 403) {
-        toast.error('You don’t have permission to share this map. Creating a new one…');
+        toast.error('You don’t have permission to share this map. Creating a new one…', { containerId: TOAST_CONTAINER_ID });
         setAndCacheMapId(null);
       } else {
-        toast.error(e.message || 'Failed to share map');
+        toast.error(e.message || 'Failed to share map', { containerId: TOAST_CONTAINER_ID });
       }
     }
   }, [mapId, setAndCacheMapId]);
@@ -148,13 +150,13 @@ export default function MindMapTabPanel() {
     if (!mapId) return;
     try {
       const res = await MindMapAPI.revokeShare(mapId);
-      toast.info(res?.message || 'Share revoked');
+      toast.info(res?.message || 'Share revoked', { containerId: TOAST_CONTAINER_ID });
     } catch (e) {
       if (e.status === 403) {
-        toast.error('You don’t have permission on this map. Creating a new one…');
+        toast.error('You don’t have permission on this map. Creating a new one…', { containerId: TOAST_CONTAINER_ID });
         setAndCacheMapId(null);
       } else {
-        toast.error(e.message || 'Failed to revoke share');
+        toast.error(e.message || 'Failed to revoke share', { containerId: TOAST_CONTAINER_ID });
       }
     }
   }, [mapId, setAndCacheMapId]);
@@ -168,12 +170,12 @@ export default function MindMapTabPanel() {
       const a = document.createElement('a');
       a.href = url; a.download = 'mindmap.md'; a.click();
       URL.revokeObjectURL(url);
-      toast.success('Exported mindmap.md');
+      toast.success('Exported mindmap.md', { containerId: TOAST_CONTAINER_ID });
     } catch (e) {
       if (e.status === 403) {
-        toast.error('You don’t have permission to export this map.');
+        toast.error('You don’t have permission to export this map.', { containerId: TOAST_CONTAINER_ID });
       } else {
-        toast.error(e.message || 'Export failed');
+        toast.error(e.message || 'Export failed', { containerId: TOAST_CONTAINER_ID });
       }
     }
   }, [mapId]);
@@ -189,7 +191,7 @@ export default function MindMapTabPanel() {
             <button onClick={onShare}>Share</button>
             <button onClick={onRevoke}>Revoke Share</button>
             <button onClick={onExport}>Export Markdown</button>
-            <button onClick={() => { setAndCacheMapId(null); toast.info('Resetting map…'); }}>
+            <button onClick={() => { setAndCacheMapId(null); toast.info('Resetting map…', { containerId: TOAST_CONTAINER_ID }); }}>
               Reset Map
             </button>
           </>
