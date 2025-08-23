@@ -105,10 +105,37 @@ export default function MindMapTabPanel() {
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
-      const r = await MindMapAPI.setShare(mapId, true);
-      toast.success(`Share link: ${window.location.origin}${r.shareUrlPath}`);
+      const res = await MindMapAPI.setShare(mapId, true);
+      // When public, backend returns { shareUrlPath, shareToken }
+      if (res?.shareUrlPath) {
+        const url = `${window.location.origin}${res.shareUrlPath}`;
+
+        // Try to copy to clipboard; fall back to just showing a clickable toast
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        } catch {
+          // Clipboard can fail on insecure origins or without permissions
+        }
+
+        const msg = copied ? 'Share link copied!' : 'Share link ready';
+        toast.success(
+          <span>
+            {msg} — <a href={url} target="_blank" rel="noreferrer">Open</a>
+          </span>
+        );
+      } else if (res?.message) {
+        // e.g., toggled private elsewhere
+        toast.info(res.message);
+      } else {
+        toast.error('Unexpected response from share endpoint.');
+        console.error('Unexpected /share response:', res);
+      }
     } catch (e) {
-      if (e.status === 403) {
+      if (e.status === 401) {
+        toast.error('Please sign in to share this map.');
+      } else if (e.status === 403) {
         toast.error('You don’t have permission to share this map. Creating a new one…');
         setAndCacheMapId(null);
       } else {
@@ -120,8 +147,8 @@ export default function MindMapTabPanel() {
   const onRevoke = useCallback(async () => {
     if (!mapId) return;
     try {
-      await MindMapAPI.revokeShare(mapId);
-      toast.info('Share revoked');
+      const res = await MindMapAPI.revokeShare(mapId);
+      toast.info(res?.message || 'Share revoked');
     } catch (e) {
       if (e.status === 403) {
         toast.error('You don’t have permission on this map. Creating a new one…');
@@ -141,6 +168,7 @@ export default function MindMapTabPanel() {
       const a = document.createElement('a');
       a.href = url; a.download = 'mindmap.md'; a.click();
       URL.revokeObjectURL(url);
+      toast.success('Exported mindmap.md');
     } catch (e) {
       if (e.status === 403) {
         toast.error('You don’t have permission to export this map.');
