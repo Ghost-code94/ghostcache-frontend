@@ -1,3 +1,4 @@
+// src/pages/mindmap/MindMapCanvas.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './MindMapCanvas.css';
 
@@ -11,7 +12,8 @@ export default function MindMapCanvas({
   onUpdateNode,
   onDeleteNode,
   onAddEdge,
-  sendCursor
+  sendCursor,
+  readOnly = false
 }) {
   const containerRef = useRef(null);
   const [drag, setDrag] = useState(null); // { id, dx, dy }
@@ -52,12 +54,13 @@ export default function MindMapCanvas({
   }, [measureAll]);
 
   const handleDoubleClick = useCallback((e) => {
+    if (readOnly) return;
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = Math.round(e.clientX - rect.left);
     const y = Math.round(e.clientY - rect.top);
     onAddNode?.({ text: 'New Node', x, y, parentId: null });
-  }, [onAddNode]);
+  }, [onAddNode, readOnly]);
 
   const centerOf = useCallback((n) => {
     const size = nodeSizeRef.current.get(String(n.id)) || { w: 160, h: 48 };
@@ -77,6 +80,8 @@ export default function MindMapCanvas({
   }, [nodes, centerOf]);
 
   const onPointerDown = (id) => (e) => {
+    if (readOnly) return;
+
     // Shift+click connect
     if (e.shiftKey) {
       if (pendingFromId == null) {
@@ -97,6 +102,8 @@ export default function MindMapCanvas({
   };
 
   const onPointerMove = (e) => {
+    if (readOnly) return;
+
     if (!drag) {
       sendCursor?.({ x: e.clientX, y: e.clientY });
       return;
@@ -130,6 +137,7 @@ export default function MindMapCanvas({
   };
 
   const onPointerUp = (e) => {
+    if (readOnly) return;
     if (!drag) return;
 
     const x = Math.round(e.clientX - drag.dx);
@@ -170,7 +178,7 @@ export default function MindMapCanvas({
   return (
     <div
       ref={containerRef}
-      className="mm-canvas"
+      className={`mm-canvas ${readOnly ? 'mm-canvas--readonly' : ''}`}
       onDoubleClick={handleDoubleClick}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -214,10 +222,18 @@ export default function MindMapCanvas({
           >
             <textarea
               defaultValue={n.text}
-              onBlur={(e) => onUpdateNode?.(n.id, { text: e.target.value.slice(0, 2000) })}
+              readOnly={readOnly}
+              disabled={readOnly}
+              onBlur={readOnly ? undefined : (e) =>
+                onUpdateNode?.(n.id, { text: e.target.value.slice(0, 2000) })
+              }
             />
-            <button className="mm-delete" onClick={() => onDeleteNode?.(n.id)}>×</button>
-            <div className="mm-node-hint"><kbd>⇧</kbd> click to connect</div>
+            {!readOnly && (
+              <>
+                <button className="mm-delete" onClick={() => onDeleteNode?.(n.id)}>×</button>
+                <div className="mm-node-hint"><kbd>⇧</kbd> click to connect</div>
+              </>
+            )}
           </div>
         );
       })}
