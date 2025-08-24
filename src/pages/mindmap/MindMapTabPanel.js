@@ -31,6 +31,7 @@ export default function MindMapTabPanel() {
   });
   const [pickerOpen, setPickerOpen] = useState(() => !localStorage.getItem(STORAGE_KEY));
   const [mapsList, setMapsList] = useState([]);
+  const [mapTitle, setMapTitle] = useState('Mind Map'); // show current title
 
   const setAndCacheMapId = useCallback((id) => {
     setMapId(id);
@@ -52,26 +53,29 @@ export default function MindMapTabPanel() {
     addNode, updateNode, deleteNode, addEdge: addEdgeWS, deleteEdge
   } = useMindMapSocket(mapId || undefined);
 
-  // Baseline snapshot
   const baselineRef = useRef({ nodes: [], edges: [] });
 
-  // Load list when picker opens
+  /* ---------- load list when picker opens ---------- */
+  const refreshMapsList = useCallback(async () => {
+    try {
+      const arr = await listAccessibleMaps();
+      setMapsList(arr);
+    } catch (e) {
+      toast.error(e?.message || 'Failed to load maps', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, []);
+
   useEffect(() => {
     let alive = true;
     if (!pickerOpen) return;
     (async () => {
-      try {
-        const arr = await listAccessibleMaps();
-        if (!alive) return;
-        setMapsList(arr);
-      } catch (e) {
-        toast.error(e?.message || 'Failed to load maps', { containerId: TOAST_CONTAINER_ID });
-      }
+      await refreshMapsList();
+      if (!alive) return;
     })();
     return () => { alive = false; };
-  }, [pickerOpen]);
+  }, [pickerOpen, refreshMapsList]);
 
-  // Hydrate selected map & set baseline
+  /* ---------- hydrate selected map ---------- */
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -79,6 +83,7 @@ export default function MindMapTabPanel() {
       try {
         const dto = await MindMapAPI.get(mapId);
         if (!alive) return;
+        setMapTitle(dto.title || 'Mind Map');
         setNodes(dto.nodes || []);
         setEdges(dto.edges || []);
         baselineRef.current = {
@@ -88,7 +93,8 @@ export default function MindMapTabPanel() {
       } catch (e) {
         if (e.status === 403 || e.status === 404) {
           setAndCacheMapId(null);
-          toast.info('You don’t have access to that map anymore.', { containerId: TOAST_CONTAINER_ID });
+          setMapTitle('Mind Map');
+          toast.info('You no longer have access to that map.', { containerId: TOAST_CONTAINER_ID });
           setPickerOpen(true);
         } else {
           toast.error(e.message || 'Failed to load map', { containerId: TOAST_CONTAINER_ID });
@@ -98,15 +104,13 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [mapId, setNodes, setEdges, setAndCacheMapId]);
 
-  // Editing
+  /* ---------- editing ---------- */
   const onAddNode    = useCallback((payload)   => addNode(payload),        [addNode]);
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch),   [updateNode]);
   const onDeleteNode = useCallback((id)        => deleteNode(id),          [deleteNode]);
 
-  // Add edge (WS-first, REST fallback)
   const onAddEdge = useCallback(async ({ fromId, toId }) => {
     if (!mapId) return;
-
     const dup = edges.some(e =>
       (e.fromId === fromId && e.toId === toId) ||
       (e.fromId === toId && e.toId === fromId)
@@ -144,7 +148,7 @@ export default function MindMapTabPanel() {
     }
   }, [mapId, edges, setEdges, addEdgeWS]);
 
-  // SAVE (diff-based)
+  /* ---------- save ---------- */
   const onSave = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -164,12 +168,14 @@ export default function MindMapTabPanel() {
         edges: (fresh.edges || []).map(e => ({ ...e })),
       };
       toast.success('Map saved.', { containerId: TOAST_CONTAINER_ID });
+      // keep list fresh so updatedAt/title reflect changes
+      if (pickerOpen) refreshMapsList();
     } catch (e) {
       toast.error(e?.message || 'Failed to save map', { containerId: TOAST_CONTAINER_ID });
     }
-  }, [mapId, nodes, edges, setNodes, setEdges]);
+  }, [mapId, nodes, edges, setNodes, setEdges, pickerOpen, refreshMapsList]);
 
-  // Share / Revoke / Export
+  /* ---------- share/revoke/export ---------- */
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -232,7 +238,77 @@ export default function MindMapTabPanel() {
     }
   }, [mapId]);
 
-  // Picker handlers
+  /* ---------- rename / delete (current map) ---------- */
+  const renameCurrent = useCallback(async () => {
+    if (!mapId) return;
+    const newTitle = window.prompt('Rename map to:', mapTitle || '');
+    if (newTitle == null) return; // cancelled
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
+      toast.info('Title unchanged.', { containerId: TOAST_CONTAINER_ID });
+      return;
+    }
+    try {
+      const dto = await MindMapAPI.updateTitle(mapId, trimmed);
+      setMapTitle(dto.title || trimmed);
+      toast.success('Map renamed.', { containerId: TOAST_CONTAINER_ID });
+      // refresh list so the new title appears
+      refreshMapsList();
+    } catch (e) {
+      toast.error(e?.message || 'Failed to rename map', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId, mapTitle, refreshMapsList]);
+
+  const deleteCurrent = useCallback(async () => {
+    if (!mapId) return;
+    const ok = window.confirm('Delete this map permanently? This cannot be undone.');
+    if (!ok) return;
+    try {
+      await MindMapAPI.delete(mapId);
+      toast.success('Map deleted.', { containerId: TOAST_CONTAINER_ID });
+      setAndCacheMapId(null);
+      setMapTitle('Mind Map');
+      setPickerOpen(true);
+      refreshMapsList();
+    } catch (e) {
+      toast.error(e?.message || 'Failed to delete map', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId, refreshMapsList, setAndCacheMapId]);
+
+  /* ---------- picker actions (per-map rename/delete) ---------- */
+  const handleRenameInPicker = useCallback(async (m) => {
+    const newTitle = window.prompt('Rename map to:', m.title || '');
+    if (newTitle == null) return;
+    const trimmed = newTitle.trim();
+    if (!trimmed) return;
+    try {
+      await MindMapAPI.updateTitle(m.id, trimmed);
+      toast.success('Map renamed.', { containerId: TOAST_CONTAINER_ID });
+      await refreshMapsList();
+      // if it's the currently open map, reflect new title
+      if (m.id === mapId) setMapTitle(trimmed);
+    } catch (e) {
+      toast.error(e?.message || 'Failed to rename map', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId, refreshMapsList]);
+
+  const handleDeleteInPicker = useCallback(async (m) => {
+    const ok = window.confirm(`Delete “${m.title}”? This cannot be undone.`);
+    if (!ok) return;
+    try {
+      await MindMapAPI.delete(m.id);
+      toast.success('Map deleted.', { containerId: TOAST_CONTAINER_ID });
+      await refreshMapsList();
+      if (m.id === mapId) {
+        setAndCacheMapId(null);
+        setMapTitle('Mind Map');
+      }
+    } catch (e) {
+      toast.error(e?.message || 'Failed to delete map', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId, refreshMapsList, setAndCacheMapId]);
+
+  /* ---------- picker open/close/select ---------- */
   const openPicker   = useCallback(() => setPickerOpen(true), []);
   const closePicker  = useCallback(() => setPickerOpen(false), []);
   const selectMap    = useCallback((m) => { setAndCacheMapId(m.id); setPickerOpen(false); }, [setAndCacheMapId]);
@@ -241,28 +317,32 @@ export default function MindMapTabPanel() {
       const id = await createDefault();
       setPickerOpen(false);
       toast.success('New map created', { containerId: TOAST_CONTAINER_ID });
+      await refreshMapsList();
       return id;
     } catch (e) {
       toast.error(e?.message || 'Failed to create map', { containerId: TOAST_CONTAINER_ID });
     }
-  }, [createDefault]);
+  }, [createDefault, refreshMapsList]);
 
   return (
     <div className="mind-map-section" role="tabpanel" aria-labelledby="tab-mind-map">
-      <div style={{ display:'flex', gap:12, alignItems:'center', marginBottom:12 }}>
-        <h2 style={{ margin: 0 }}>Mind Map</h2>
+      <div style={{ display:'flex', gap:12, alignItems:'center', marginBottom:12, flexWrap:'wrap' }}>
+        <h2 style={{ margin: 0 }}>{mapTitle}</h2>
         <span style={{ opacity: 0.7 }}>WS: {status}</span>
         <span style={{ opacity: 0.7 }}>Peers: {peers.length}</span>
         <button onClick={openPicker}>My Maps</button>
         {!!mapId && (
           <>
             <button onClick={onSave}>Save</button>
+            <button onClick={renameCurrent}>Rename</button>
+            <button onClick={deleteCurrent}>Delete</button>
             <button onClick={onShare}>Share</button>
             <button onClick={onRevoke}>Revoke Share</button>
             <button onClick={onExport}>Export Markdown</button>
             <button
               onClick={() => {
                 setAndCacheMapId(null);
+                setMapTitle('Mind Map');
                 setPickerOpen(true);
                 toast.info('Select a map to open…', { containerId: TOAST_CONTAINER_ID });
               }}
@@ -279,6 +359,8 @@ export default function MindMapTabPanel() {
           onSelect={selectMap}
           onCreate={createMap}
           onClose={closePicker}
+          onRenameMap={handleRenameInPicker}
+          onDeleteMap={handleDeleteInPicker}
         />
       )}
 

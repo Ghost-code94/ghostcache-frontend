@@ -1,6 +1,15 @@
 import React from 'react';
 
-export default function MyMapsPicker({ maps, onSelect, onCreate, onClose }) {
+export default function MyMapsPicker({
+  maps,
+  onSelect,
+  onCreate,
+  onClose,
+  onRenameMap,   // new
+  onDeleteMap    // new
+}) {
+  const canDelete = (m) => (m.role === 'OWNER' || m.role === 'owner'); // backend sends MapRole
+
   return (
     <div
       style={{
@@ -11,7 +20,7 @@ export default function MyMapsPicker({ maps, onSelect, onCreate, onClose }) {
     >
       <div
         style={{
-          background: '#fff', borderRadius: 12, padding: 16, width: 520, maxHeight: '70vh', overflow: 'auto'
+          background: '#fff', borderRadius: 12, padding: 16, width: 560, maxHeight: '70vh', overflow: 'auto'
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -29,21 +38,27 @@ export default function MyMapsPicker({ maps, onSelect, onCreate, onClose }) {
             {maps.map(m => (
               <li key={m.id}
                   style={{
-                    border:'1px solid #eee', borderRadius:8, padding:10, marginBottom:8,
-                    display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer'
+                    border:'1px solid #eee', borderRadius:8, padding:10, marginBottom:8
                   }}
-                  onClick={() => onSelect(m)}
               >
-                <div>
-                  <div style={{ fontWeight:600 }}>{m.title}</div>
-                  <div style={{ fontSize:12, opacity:0.7 }}>
-                    Role: {m.role?.toLowerCase?.() || String(m.role)}
-                    {" · "}
-                    Updated: {new Date(m.updatedAt).toLocaleString()}
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12 }}>
+                  <div style={{ flex: 1, cursor:'pointer' }} onClick={() => onSelect(m)}>
+                    <div style={{ fontWeight:600 }}>{m.title}</div>
+                    <div style={{ fontSize:12, opacity:0.7 }}>
+                      Role: {(m.role?.toLowerCase?.() || String(m.role))} · Updated: {new Date(m.updatedAt).toLocaleString()}
+                    </div>
                   </div>
-                </div>
-                <div style={{ fontSize:12, opacity:0.6 }}>
-                  #{m.id}
+                  <div style={{ display:'flex', gap:8 }}>
+                    <button onClick={() => onRenameMap(m)}>Rename</button>
+                    <button
+                      onClick={() => onDeleteMap(m)}
+                      disabled={!canDelete(m)}
+                      title={!canDelete(m) ? 'Only the owner can delete this map' : 'Delete map'}
+                    >
+                      Delete
+                    </button>
+                    <button onClick={() => onSelect(m)}>Open</button>
+                  </div>
                 </div>
               </li>
             ))}
