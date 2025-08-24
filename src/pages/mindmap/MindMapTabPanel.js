@@ -105,30 +105,41 @@ export default function MindMapTabPanel() {
   const onDeleteNode = useCallback((id)          => deleteNode(id),        [deleteNode]);
 
   // ✅ Critical: persist the edge and update local state immediately.
+  // ✅ WS-first, REST fallback
   const onAddEdge = useCallback(async ({ fromId, toId }) => {
     if (!mapId) return;
+
+    // block self edges + dupes
+    const dup = edges.some(e =>
+      (e.fromId === fromId && e.toId === toId) ||
+      (e.fromId === toId && e.toId === fromId)
+    );
+    if (dup || fromId === toId) return;
+
+    // If WS is available, let it create+broadcast
+    if (typeof addEdgeWS === 'function') {
+      // optimistic local add (temp id)
+      setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
+      try {
+        await addEdgeWS({ fromId, toId }); // server persists & broadcasts "edge.added"
+      } catch (e) {
+        // rollback optimistic add on failure
+        setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
+        toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
+      }
+      return;
+    }
+
+    // Fallback: REST (idempotent wrapper returns existing edge if dup)
     try {
-      // avoid duplicates locally (either direction)
-      const exists = edges.some(e =>
-        (e.fromId === fromId && e.toId === toId) ||
-        (e.fromId === toId && e.toId === fromId)
-      );
-      if (exists) return;
-
-      // Use REST to create and get the canonical edge (with id)
-      const edge = await MindMapAPI.addEdge(mapId, fromId, toId);
-
-      // Push into local state so the line persists after dropping
+      const edge = await MindMapAPI.addEdge(mapId, fromId, toId, { existingEdges: edges });
       setEdges(prev => {
-        const dup = prev.some(e =>
+        const exists = prev.some(e =>
           (e.fromId === edge.fromId && e.toId === edge.toId) ||
           (e.fromId === edge.toId && e.toId === edge.fromId)
         );
-        return dup ? prev : [...prev, edge];
+        return exists ? prev : [...prev, edge];
       });
-
-      // (Optional) also emit over WS so peers see it instantly
-      try { addEdgeWS?.({ fromId, toId }); } catch {}
     } catch (e) {
       if (e.status === 401) {
         toast.error('Please sign in to add edges.', { containerId: TOAST_CONTAINER_ID });
@@ -139,6 +150,7 @@ export default function MindMapTabPanel() {
       }
     }
   }, [mapId, edges, setEdges, addEdgeWS]);
+
 
   const onShare = useCallback(async () => {
     if (!mapId) return;

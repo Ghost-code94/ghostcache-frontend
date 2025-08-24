@@ -2,14 +2,38 @@
 import { apiFetch } from '../utils/api';
 
 /**
- * MindMap REST wrapper.
+ * MindMap REST wrapper (idempotent-safe).
  * NOTE: apiFetch already returns parsed JSON (or raw text when rawText: true).
  * Do NOT call .json() or .text() on its return value.
  *
- * Your REACT_APP_API_URL should already point at the /api base, e.g.
- *   REACT_APP_API_URL=https://ghostcache.app/api
+ * REACT_APP_API_URL should point at /api base (e.g. https://ghostcache.app/api)
  * so these endpoints become /api/maps/...
  */
+
+function isDuplicateEdgeError(err) {
+  // Heuristics: servers may return 409, 400 with a constraint message, or even 500 on unique violation
+  const msg = (err?.message || '').toLowerCase();
+  return (
+    err?.status === 409 ||
+    (err?.status === 400 && (msg.includes('duplicate') || msg.includes('already') || msg.includes('exists'))) ||
+    (err?.status === 500 && (msg.includes('duplicate') || msg.includes('unique') || msg.includes('already')))
+  );
+}
+
+/** Return true if a (fromId,toId) edge exists in either direction in a list. */
+function hasEdgeUndirected(edges = [], a, b) {
+  return edges?.some(e =>
+    (e.fromId === a && e.toId === b) || (e.fromId === b && e.toId === a)
+  );
+}
+
+/** Build absolute share URL from server payload. */
+export function buildShareUrl(res) {
+  if (!res?.shareUrlPath) return null;
+  const base = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${base}${res.shareUrlPath}`;
+}
+
 export const MindMapAPI = {
   async create(title = 'My Map', rootText = 'Central Idea') {
     return apiFetch('maps', {
@@ -51,11 +75,58 @@ export const MindMapAPI = {
     return apiFetch(`maps/${id}/nodes/${nodeId}`, { method: 'DELETE' });
   },
 
-  async addEdge(id, fromId, toId) {
-    return apiFetch(`maps/${id}/edges`, {
-      method: 'POST',
-      json: { fromId, toId },
-    });
+  /**
+   * Idempotent-safe edge creation.
+   * - Guards against self-edge.
+   * - Skips duplicate if `existingEdges` says it’s already present.
+   * - If server returns a duplicate/constraint error, re-fetches the map and
+   *   returns the existing edge if found.
+   *
+   * @param {number} id          Map id
+   * @param {number} fromId
+   * @param {number} toId
+   * @param {object} [opts]
+   * @param {Array}  [opts.existingEdges] Optional list to pre-check duplicates locally
+   * @returns {Promise<{id:number, fromId:number, toId:number}>}
+   */
+  async addEdge(id, fromId, toId, opts = {}) {
+    const { existingEdges } = opts;
+
+    if (fromId === toId) {
+      const err = new Error('Cannot connect a node to itself.');
+      err.status = 400;
+      throw err;
+    }
+
+    // Local duplicate check if the caller provided edges
+    if (Array.isArray(existingEdges) && hasEdgeUndirected(existingEdges, fromId, toId)) {
+      // find & return the existing edge if possible
+      const found = existingEdges.find(e =>
+        (e.fromId === fromId && e.toId === toId) || (e.fromId === toId && e.toId === fromId)
+      );
+      return found || { fromId, toId };
+    }
+
+    try {
+      return await apiFetch(`maps/${id}/edges`, {
+        method: 'POST',
+        json: { fromId, toId },
+      });
+    } catch (err) {
+      // If the server says "duplicate" (or unique violation), try to return the existing edge
+      if (isDuplicateEdgeError(err)) {
+        try {
+          const map = await apiFetch(`maps/${id}`, { method: 'GET' });
+          const existing = (map?.edges || []).find(e =>
+            (e.fromId === fromId && e.toId === toId) || (e.fromId === toId && e.toId === fromId)
+          );
+          if (existing) return existing;
+        } catch {
+          // swallow and rethrow original error
+        }
+      }
+      throw err;
+    }
   },
 
   async deleteEdge(id, edgeId) {
