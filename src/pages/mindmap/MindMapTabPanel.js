@@ -17,7 +17,7 @@
 // src/pages/mindmap/MindMapTabPanel.jsx
 import React, { useEffect, useState, useCallback } from 'react';
 import MindMapCanvas from './MindMapCanvas';
-import { MindMapAPI } from '../../api/mindmap';
+import { MindMapAPI, buildShareUrl } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
 
@@ -157,7 +157,7 @@ export default function MindMapTabPanel() {
     try {
       const res = await MindMapAPI.setShare(mapId, true);
       if (res?.shareUrlPath) {
-        const url = `${window.location.origin}${res.shareUrlPath}`;
+        const url = buildShareUrl(res);
         let copied = false;
         try { await navigator.clipboard.writeText(url); copied = true; } catch {}
         toast.success(
