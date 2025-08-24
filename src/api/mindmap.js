@@ -279,4 +279,19 @@ export const MindMapAPI = {
     // 9) Reload from server to return a canonical snapshot
     return this.get(mapId);
   },
+
+  async listCollaborators(id) {
+    return apiFetch(`maps/${id}/collaborators`, { method: 'GET' });
+  },
+
+  async upsertCollaborator(id, userId, role = 'editor') {
+    return apiFetch(`maps/${id}/collaborators`, {
+      method: 'POST',
+      json: { userId, role },
+    });
+  },
+
+  async removeCollaborator(id, userId) {
+    return apiFetch(`maps/${id}/collaborators/${userId}`, { method: 'DELETE' });
+  },
 };
