@@ -14,10 +14,10 @@
 //   );
 // }
 
-// src/pages/mindmap/MindMapTabPanel.jsx
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import MindMapCanvas from './MindMapCanvas';
 import { MindMapAPI, buildShareUrl } from '../../api/mindmap';
+import { ConnectionsAPI } from '../../api/connections';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
 
@@ -29,6 +29,9 @@ export default function MindMapTabPanel() {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? Number(raw) : null;
   });
+  const [showPicker, setShowPicker] = useState(false);
+  const [accepted, setAccepted] = useState([]);        // accepted connections
+  const [collabs, setCollabs] = useState([]);          // current collaborators
 
   const setAndCacheMapId = useCallback((id) => {
     setMapId(id);
@@ -47,14 +50,12 @@ export default function MindMapTabPanel() {
     nodes, setNodes,
     edges, setEdges,
     sendCursor,
-    // WS helpers (present if your WS layer supports these ops)
     addNode, updateNode, deleteNode, addEdge: addEdgeWS, deleteEdge
   } = useMindMapSocket(mapId || undefined);
 
-  // 🔹 Baseline snapshot (what the server last knew)
   const baselineRef = useRef({ nodes: [], edges: [] });
 
-  // Ensure we have a map, then hydrate & set baseline
+  // Ensure we have a map; hydrate state & collaborator list
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -71,6 +72,10 @@ export default function MindMapTabPanel() {
           nodes: (dto.nodes || []).map(n => ({ ...n })),
           edges: (dto.edges || []).map(e => ({ ...e })),
         };
+        // load collaborators
+        const coll = await MindMapAPI.listCollaborators(mapId);
+        if (!alive) return;
+        setCollabs(coll.collaborators || []);
       } catch (e) {
         if (e.status === 403 || e.status === 404) {
           setAndCacheMapId(null);
@@ -83,16 +88,23 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [mapId, createDefault, setAndCacheMapId, setNodes, setEdges]);
 
-  // Editing callbacks (local/WS)
+  // Load accepted connections when opening picker
+  const openPicker = useCallback(async () => {
+    try {
+      const res = await ConnectionsAPI.getAccepted();
+      setAccepted(res.acceptedConnections || []);
+      setShowPicker(true);
+    } catch (e) {
+      toast.error(e?.message || 'Failed to load connections', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, []);
+
   const onAddNode    = useCallback((payload)   => addNode(payload),        [addNode]);
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch),   [updateNode]);
   const onDeleteNode = useCallback((id)        => deleteNode(id),          [deleteNode]);
 
-  // Add edge (WS-first, REST fallback)
   const onAddEdge = useCallback(async ({ fromId, toId }) => {
     if (!mapId) return;
-
-    // block self edges + dupes (local check)
     const dup = edges.some(e =>
       (e.fromId === fromId && e.toId === toId) ||
       (e.fromId === toId && e.toId === fromId)
@@ -100,19 +112,15 @@ export default function MindMapTabPanel() {
     if (dup || fromId === toId) return;
 
     if (typeof addEdgeWS === 'function') {
-      // optimistic add
       setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
-      try {
-        await addEdgeWS({ fromId, toId }); // server persists & broadcasts
-      } catch (e) {
-        // rollback on failure
+      try { await addEdgeWS({ fromId, toId }); }
+      catch (e) {
         setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
         toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
       }
       return;
     }
 
-    // REST fallback (idempotent)
     try {
       const edge = await MindMapAPI.addEdge(mapId, fromId, toId, { existingEdges: edges });
       setEdges(prev => {
@@ -123,17 +131,13 @@ export default function MindMapTabPanel() {
         return exists ? prev : [...prev, edge];
       });
     } catch (e) {
-      if (e.status === 401) {
-        toast.error('Please sign in to add edges.', { containerId: TOAST_CONTAINER_ID });
-      } else if (e.status === 403) {
-        toast.error('You don’t have permission to edit this map.', { containerId: TOAST_CONTAINER_ID });
-      } else {
-        toast.error(e.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
-      }
+      if (e.status === 401) toast.error('Please sign in to add edges.', { containerId: TOAST_CONTAINER_ID });
+      else if (e.status === 403) toast.error('You don’t have permission to edit this map.', { containerId: TOAST_CONTAINER_ID });
+      else toast.error(e.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
     }
   }, [mapId, edges, setEdges, addEdgeWS]);
 
-  // 🔹 SAVE = diff baselineRef vs current state and persist via REST
+  // Save diff
   const onSave = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -146,21 +150,19 @@ export default function MindMapTabPanel() {
         prevNodes, prevEdges, nextNodes, nextEdges,
       });
 
-      // Update UI & baseline to canonical server data
       setNodes(fresh.nodes || []);
       setEdges(fresh.edges || []);
       baselineRef.current = {
         nodes: (fresh.nodes || []).map(n => ({ ...n })),
         edges: (fresh.edges || []).map(e => ({ ...e })),
       };
-
       toast.success('Map saved.', { containerId: TOAST_CONTAINER_ID });
     } catch (e) {
       toast.error(e?.message || 'Failed to save map', { containerId: TOAST_CONTAINER_ID });
     }
   }, [mapId, nodes, edges, setNodes, setEdges]);
 
-  // Share / Revoke / Export (unchanged behavior)
+  // Share
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -169,6 +171,7 @@ export default function MindMapTabPanel() {
         const url = buildShareUrl(res);
         let copied = false;
         try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+        if (copied) toast.success('Link has been copied to clipboard', { containerId: TOAST_CONTAINER_ID });
         toast.success(
           <span>{copied ? 'Share link copied!' : 'Share link ready'} — <a href={url} target="_blank" rel="noreferrer">Open</a></span>,
           { containerId: TOAST_CONTAINER_ID }
@@ -180,14 +183,11 @@ export default function MindMapTabPanel() {
         console.error('Unexpected /share response:', res);
       }
     } catch (e) {
-      if (e.status === 401) {
-        toast.error('Please sign in to share this map.', { containerId: TOAST_CONTAINER_ID });
-      } else if (e.status === 403) {
+      if (e.status === 401) toast.error('Please sign in to share this map.', { containerId: TOAST_CONTAINER_ID });
+      else if (e.status === 403) {
         toast.error('You don’t have permission to share this map. Creating a new one…', { containerId: TOAST_CONTAINER_ID });
         setAndCacheMapId(null);
-      } else {
-        toast.error(e.message || 'Failed to share map', { containerId: TOAST_CONTAINER_ID });
-      }
+      } else toast.error(e.message || 'Failed to share map', { containerId: TOAST_CONTAINER_ID });
     }
   }, [mapId, setAndCacheMapId]);
 
@@ -225,6 +225,31 @@ export default function MindMapTabPanel() {
     }
   }, [mapId]);
 
+  // add / remove collaborator
+  const addCollaborator = useCallback(async (userId, role = 'editor') => {
+    if (!mapId) return;
+    try {
+      await MindMapAPI.upsertCollaborator(mapId, userId, role);
+      const { collaborators } = await MindMapAPI.listCollaborators(mapId);
+      setCollabs(collaborators || []);
+      toast.success('Collaborator added', { containerId: TOAST_CONTAINER_ID });
+    } catch (e) {
+      toast.error(e?.message || 'Failed to add collaborator', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId]);
+
+  const removeCollaborator = useCallback(async (userId) => {
+    if (!mapId) return;
+    try {
+      await MindMapAPI.removeCollaborator(mapId, userId);
+      const { collaborators } = await MindMapAPI.listCollaborators(mapId);
+      setCollabs(collaborators || []);
+      toast.info('Collaborator removed', { containerId: TOAST_CONTAINER_ID });
+    } catch (e) {
+      toast.error(e?.message || 'Failed to remove collaborator', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId]);
+
   return (
     <div className="mind-map-section" role="tabpanel" aria-labelledby="tab-mind-map">
       <div style={{ display:'flex', gap:12, alignItems:'center', marginBottom:12 }}>
@@ -237,6 +262,7 @@ export default function MindMapTabPanel() {
             <button onClick={onShare}>Share</button>
             <button onClick={onRevoke}>Revoke Share</button>
             <button onClick={onExport}>Export Markdown</button>
+            <button onClick={openPicker}>Collaborate</button>
             <button
               onClick={() => {
                 setAndCacheMapId(null);
@@ -248,6 +274,60 @@ export default function MindMapTabPanel() {
           </>
         )}
       </div>
+
+      {/* Simple collaborator panel */}
+      {showPicker && (
+        <div style={{
+          border:'1px solid #ddd', borderRadius:8, padding:12, marginBottom:12,
+          display:'grid', gap:12, gridTemplateColumns:'1fr 1fr'
+        }}>
+          <div>
+            <h4 style={{margin:'4px 0'}}>Your Connections</h4>
+            <div style={{maxHeight:220, overflow:'auto', border:'1px solid #eee', borderRadius:6, padding:8}}>
+              {accepted.length === 0 && <div style={{opacity:0.7}}>No accepted connections.</div>}
+              {accepted.map(u => (
+                <div key={u.id} style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px dashed #eee'}}>
+                  <div style={{display:'flex', alignItems:'center', gap:8}}>
+                    {u.avatarUrl && <img src={u.avatarUrl} alt="" width={24} height={24} style={{borderRadius:'50%'}} />}
+                    <div>
+                      <div style={{fontWeight:600}}>{u.name || u.email}</div>
+                      <div style={{fontSize:12, opacity:0.7}}>{u.email}</div>
+                    </div>
+                  </div>
+                  <div style={{display:'flex', gap:6}}>
+                    <button onClick={() => addCollaborator(u.id, 'viewer')}>Add Viewer</button>
+                    <button onClick={() => addCollaborator(u.id, 'editor')}>Add Editor</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{marginTop:8}}>
+              <button onClick={() => setShowPicker(false)}>Close</button>
+            </div>
+          </div>
+
+          <div>
+            <h4 style={{margin:'4px 0'}}>Collaborators</h4>
+            <div style={{maxHeight:220, overflow:'auto', border:'1px solid #eee', borderRadius:6, padding:8}}>
+              {collabs.length === 0 && <div style={{opacity:0.7}}>No collaborators yet.</div>}
+              {collabs.map(c => (
+                <div key={`${c.userId}-${c.role}`} style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px dashed #eee'}}>
+                  <div style={{display:'flex', alignItems:'center', gap:8}}>
+                    {c.avatarUrl && <img src={c.avatarUrl} alt="" width={24} height={24} style={{borderRadius:'50%'}} />}
+                    <div>
+                      <div style={{fontWeight:600}}>{c.name || c.email}</div>
+                      <div style={{fontSize:12, opacity:0.7}}>{c.email} · {c.role?.toLowerCase()}</div>
+                    </div>
+                  </div>
+                  {c.role !== 'OWNER' && (
+                    <button onClick={() => removeCollaborator(c.userId)}>Remove</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <MindMapCanvas
         nodes={nodes}
@@ -261,4 +341,3 @@ export default function MindMapTabPanel() {
     </div>
   );
 }
-
