@@ -295,3 +295,17 @@ export const MindMapAPI = {
     return apiFetch(`maps/${id}/collaborators/${userId}`, { method: 'DELETE' });
   },
 };
+
+export async function listAccessibleMaps() {
+  const res = await apiFetch('maps', { method: 'GET' });
+  // returns { maps: MapSummaryDTO[] }
+  return res?.maps || [];
+}
+
+/** For completeness if you still use tokens elsewhere */
+export async function resolveMapIdFromToken(token) {
+  if (!token) throw new Error('Missing token');
+  const dto = await apiFetch(`maps/view/${token}`, { method: 'GET' });
+  if (!dto?.id) throw new Error('Invalid share token');
+  return dto.id;
+}
