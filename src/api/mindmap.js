@@ -163,4 +163,120 @@ export const MindMapAPI = {
       json: body,
     });
   },
+
+  async saveDiff(mapId, {
+    prevNodes = [],
+    prevEdges = [],
+    nextNodes = [],
+    nextEdges = [],
+  }) {
+    // Quick index helpers
+    const byId = (arr) => {
+      const m = new Map();
+      arr.forEach(n => { if (n?.id != null) m.set(Number(n.id), n); });
+      return m;
+    };
+    const prevNodeById = byId(prevNodes);
+    const nextNodeById = byId(nextNodes);
+
+    // 1) figure out new vs updated vs deleted nodes
+    const tempNodes = nextNodes.filter(n => n.id == null || isNaN(Number(n.id)));
+    const keptOrUpdated = nextNodes.filter(n => n.id != null && !isNaN(Number(n.id)));
+    const deletedNodeIds = prevNodes
+      .filter(n => n.id != null && !nextNodeById.has(Number(n.id)))
+      .map(n => Number(n.id));
+
+    // 2) figure out edges
+    const key = (e) => {
+      const a = Number(e.fromId), b = Number(e.toId);
+      return a < b ? `${a}-${b}` : `${b}-${a}`;
+    };
+    const prevEdgesKey = new Set(prevEdges.map(key));
+    const nextEdgesKey = new Set(nextEdges.map(key));
+    const toAddEdges   = nextEdges.filter(e => !prevEdgesKey.has(key(e)));
+    const toDelEdges   = prevEdges.filter(e => !nextEdgesKey.has(key(e)));
+
+    // 3) Create new nodes first, record tempId -> serverId mapping
+    const tempIdMap = new Map(); // any (string/neg/undefined) -> server int id
+    for (const n of tempNodes) {
+      // If parent is also new, we’ll set parent later in an update
+      const parentIdIsTemp = n.parentId != null && (n.parentId == null || isNaN(Number(n.parentId)));
+      const parentId = parentIdIsTemp ? null : (n.parentId ?? null);
+
+      const server = await this.addNode(mapId, {
+        text: n.text ?? 'New Node',
+        x: Number.isFinite(n.x) ? n.x : 0,
+        y: Number.isFinite(n.y) ? n.y : 0,
+        parentId,
+      });
+      tempIdMap.set(n.id, server.id); // n.id may be undefined or a temp key
+    }
+
+    // 4) Update nodes that exist (pos/text/parent), including fixing parent for newly-added parents
+    const isDifferent = (a, b, fields) => fields.some(f => (a?.[f] ?? null) !== (b?.[f] ?? null));
+
+    for (const n of keptOrUpdated) {
+      const id = Number(n.id);
+      const prev = prevNodeById.get(id);
+      if (!prev) continue;
+
+      // Map parent if it refers to a temp node
+      let parentId = n.parentId ?? prev.parentId ?? null;
+      if (parentId != null && (isNaN(Number(parentId)) || !Number.isInteger(Number(parentId)))) {
+        const mapped = tempIdMap.get(parentId);
+        parentId = mapped ?? null;
+      }
+
+      const patch = {};
+      if (isDifferent(n, prev, ['text'])) patch.text = n.text ?? '';
+      if (isDifferent(n, prev, ['x']))    patch.x    = Number.isFinite(n.x) ? n.x : prev.x;
+      if (isDifferent(n, prev, ['y']))    patch.y    = Number.isFinite(n.y) ? n.y : prev.y;
+      if ((prev.parentId ?? null) !== (parentId ?? null)) patch.parentId = parentId;
+
+      if (Object.keys(patch).length > 0) {
+        await this.updateNode(mapId, id, patch);
+      }
+    }
+
+    // 5) Fix parents for newly-created nodes whose parent was also new
+    for (const n of tempNodes) {
+      if (n.parentId == null) continue;
+      const newId = tempIdMap.get(n.id);
+      const maybeParent = n.parentId;
+      if (maybeParent == null) continue;
+      const mappedParent = isNaN(Number(maybeParent)) ? tempIdMap.get(maybeParent) : Number(maybeParent);
+      if (mappedParent != null) {
+        await this.updateNode(mapId, newId, { parentId: mappedParent });
+      }
+    }
+
+    // 6) Add edges (map endpoints if they used temp ids)
+    for (const e of toAddEdges) {
+      const from = tempIdMap.has(e.fromId) ? tempIdMap.get(e.fromId) : Number(e.fromId);
+      const to   = tempIdMap.has(e.toId)   ? tempIdMap.get(e.toId)   : Number(e.toId);
+      if (!Number.isInteger(from) || !Number.isInteger(to)) continue;
+      if (from === to) continue;
+      try {
+        await this.addEdge(mapId, from, to, { existingEdges: [] });
+      } catch (_) {
+        // ignore duplicate errors; server wrapper handles this too
+      }
+    }
+
+    // 7) Delete edges
+    // NOTE: we need real ids to delete; if your EdgeDTO always has id, great.
+    for (const e of toDelEdges) {
+      if (e.id != null) {
+        await this.deleteEdge(mapId, e.id);
+      }
+    }
+
+    // 8) Delete nodes LAST (safe to remove after we’ve created new edges)
+    for (const nodeId of deletedNodeIds) {
+      await this.deleteNode(mapId, nodeId);
+    }
+
+    // 9) Reload from server to return a canonical snapshot
+    return this.get(mapId);
+  },
 };

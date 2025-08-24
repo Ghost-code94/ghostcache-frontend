@@ -15,7 +15,7 @@
 // }
 
 // src/pages/mindmap/MindMapTabPanel.jsx
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import MindMapCanvas from './MindMapCanvas';
 import { MindMapAPI, buildShareUrl } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
@@ -42,6 +42,19 @@ export default function MindMapTabPanel() {
     return created.id;
   }, [setAndCacheMapId]);
 
+  const {
+    status, peers,
+    nodes, setNodes,
+    edges, setEdges,
+    sendCursor,
+    // WS helpers (present if your WS layer supports these ops)
+    addNode, updateNode, deleteNode, addEdge: addEdgeWS, deleteEdge
+  } = useMindMapSocket(mapId || undefined);
+
+  // 🔹 Baseline snapshot (what the server last knew)
+  const baselineRef = useRef({ nodes: [], edges: [] });
+
+  // Ensure we have a map, then hydrate & set baseline
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -50,87 +63,56 @@ export default function MindMapTabPanel() {
           await createDefault();
           return;
         }
-        await MindMapAPI.get(mapId);
-      } catch (e) {
-        if (!alive) return;
-        if (e.status === 403 || e.status === 404) {
-          console.warn(`[MindMap] map ${mapId} not accessible (${e.status}). Recreating…`);
-          setAndCacheMapId(null);
-          try {
-            await createDefault();
-            toast.info('Made you a fresh mind map.', { containerId: TOAST_CONTAINER_ID });
-          } catch (err) {
-            toast.error(err.message || 'Failed to create map', { containerId: TOAST_CONTAINER_ID });
-          }
-        } else {
-          toast.error(e.message || 'Failed to load map', { containerId: TOAST_CONTAINER_ID });
-        }
-      }
-    })();
-    return () => { alive = false; };
-  }, [mapId, createDefault, setAndCacheMapId]);
-
-  const {
-    status, peers,
-    nodes, setNodes,
-    edges, setEdges,
-    sendCursor,
-    // keep these around for WS use if/when you add server broadcast
-    addNode, updateNode, deleteNode, addEdge: addEdgeWS, deleteEdge
-  } = useMindMapSocket(mapId || undefined);
-
-  // Hydrate
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      if (!mapId) return;
-      try {
         const dto = await MindMapAPI.get(mapId);
         if (!alive) return;
         setNodes(dto.nodes || []);
         setEdges(dto.edges || []);
+        baselineRef.current = {
+          nodes: (dto.nodes || []).map(n => ({ ...n })),
+          edges: (dto.edges || []).map(e => ({ ...e })),
+        };
       } catch (e) {
         if (e.status === 403 || e.status === 404) {
           setAndCacheMapId(null);
+          toast.info('Made you a fresh mind map.', { containerId: TOAST_CONTAINER_ID });
         } else {
           toast.error(e.message || 'Failed to load map', { containerId: TOAST_CONTAINER_ID });
         }
       }
     })();
     return () => { alive = false; };
-  }, [mapId, setNodes, setEdges, setAndCacheMapId]);
+  }, [mapId, createDefault, setAndCacheMapId, setNodes, setEdges]);
 
-  const onAddNode    = useCallback((payload)     => addNode(payload),      [addNode]);
-  const onUpdateNode = useCallback((id, patch)   => updateNode(id, patch), [updateNode]);
-  const onDeleteNode = useCallback((id)          => deleteNode(id),        [deleteNode]);
+  // Editing callbacks (local/WS)
+  const onAddNode    = useCallback((payload)   => addNode(payload),        [addNode]);
+  const onUpdateNode = useCallback((id, patch) => updateNode(id, patch),   [updateNode]);
+  const onDeleteNode = useCallback((id)        => deleteNode(id),          [deleteNode]);
 
-  // ✅ Critical: persist the edge and update local state immediately.
-  // ✅ WS-first, REST fallback
+  // Add edge (WS-first, REST fallback)
   const onAddEdge = useCallback(async ({ fromId, toId }) => {
     if (!mapId) return;
 
-    // block self edges + dupes
+    // block self edges + dupes (local check)
     const dup = edges.some(e =>
       (e.fromId === fromId && e.toId === toId) ||
       (e.fromId === toId && e.toId === fromId)
     );
     if (dup || fromId === toId) return;
 
-    // If WS is available, let it create+broadcast
     if (typeof addEdgeWS === 'function') {
-      // optimistic local add (temp id)
+      // optimistic add
       setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
       try {
-        await addEdgeWS({ fromId, toId }); // server persists & broadcasts "edge.added"
+        await addEdgeWS({ fromId, toId }); // server persists & broadcasts
       } catch (e) {
-        // rollback optimistic add on failure
+        // rollback on failure
         setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
         toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
       }
       return;
     }
 
-    // Fallback: REST (idempotent wrapper returns existing edge if dup)
+    // REST fallback (idempotent)
     try {
       const edge = await MindMapAPI.addEdge(mapId, fromId, toId, { existingEdges: edges });
       setEdges(prev => {
@@ -151,7 +133,34 @@ export default function MindMapTabPanel() {
     }
   }, [mapId, edges, setEdges, addEdgeWS]);
 
+  // 🔹 SAVE = diff baselineRef vs current state and persist via REST
+  const onSave = useCallback(async () => {
+    if (!mapId) return;
+    try {
+      const prevNodes = baselineRef.current.nodes || [];
+      const prevEdges = baselineRef.current.edges || [];
+      const nextNodes = nodes || [];
+      const nextEdges = edges || [];
 
+      const fresh = await MindMapAPI.saveDiff(mapId, {
+        prevNodes, prevEdges, nextNodes, nextEdges,
+      });
+
+      // Update UI & baseline to canonical server data
+      setNodes(fresh.nodes || []);
+      setEdges(fresh.edges || []);
+      baselineRef.current = {
+        nodes: (fresh.nodes || []).map(n => ({ ...n })),
+        edges: (fresh.edges || []).map(e => ({ ...e })),
+      };
+
+      toast.success('Map saved.', { containerId: TOAST_CONTAINER_ID });
+    } catch (e) {
+      toast.error(e?.message || 'Failed to save map', { containerId: TOAST_CONTAINER_ID });
+    }
+  }, [mapId, nodes, edges, setNodes, setEdges]);
+
+  // Share / Revoke / Export (unchanged behavior)
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -224,10 +233,16 @@ export default function MindMapTabPanel() {
         <span style={{ opacity: 0.7 }}>Peers: {peers.length}</span>
         {!!mapId && (
           <>
+            <button onClick={onSave}>Save</button>
             <button onClick={onShare}>Share</button>
             <button onClick={onRevoke}>Revoke Share</button>
             <button onClick={onExport}>Export Markdown</button>
-            <button onClick={() => { setAndCacheMapId(null); toast.info('Resetting map…', { containerId: TOAST_CONTAINER_ID }); }}>
+            <button
+              onClick={() => {
+                setAndCacheMapId(null);
+                toast.info('Resetting map…', { containerId: TOAST_CONTAINER_ID });
+              }}
+            >
               Reset Map
             </button>
           </>
@@ -246,3 +261,4 @@ export default function MindMapTabPanel() {
     </div>
   );
 }
+
