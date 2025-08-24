@@ -1,23 +1,8 @@
-// import React from 'react';
-// import MindMap from '../../components/mindmap/MindMap';
-
-// export default function MindMapTabPanel({ centralUser, connectedUsers, onViewStory }) {
-//   return (
-//     <div className="mind-map-section" role="tabpanel" aria-labelledby="tab-mind-map">
-//       <h2>Mind Map</h2>
-//       <MindMap
-//         centralUser={centralUser}
-//         connectedUsers={connectedUsers}
-//         onViewStory={onViewStory}
-//       />
-//     </div>
-//   );
-// }
-
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import MindMapCanvas from './MindMapCanvas';
 import MyMapsPicker from './MyMapsPicker';
-import { MindMapAPI, buildShareUrl, listAccessibleMaps } from '../../api/mindmap';
+import CollaboratorsPanel from './CollaboratorsPanel';
+import { MindMapAPI, buildShareUrl, listAccessibleMaps, listCollaborators as apiListCollaborators } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
 
@@ -31,7 +16,10 @@ export default function MindMapTabPanel() {
   });
   const [pickerOpen, setPickerOpen] = useState(() => !localStorage.getItem(STORAGE_KEY));
   const [mapsList, setMapsList] = useState([]);
-  const [mapTitle, setMapTitle] = useState('Mind Map'); // show current title
+  const [mapTitle, setMapTitle] = useState('Mind Map'); // current title
+
+  // 🔹 collaborators state
+  const [collaborators, setCollaborators] = useState([]);
 
   const setAndCacheMapId = useCallback((id) => {
     setMapId(id);
@@ -75,7 +63,7 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [pickerOpen, refreshMapsList]);
 
-  /* ---------- hydrate selected map ---------- */
+  /* ---------- hydrate selected map (and collaborators) ---------- */
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -83,6 +71,7 @@ export default function MindMapTabPanel() {
       try {
         const dto = await MindMapAPI.get(mapId);
         if (!alive) return;
+
         setMapTitle(dto.title || 'Mind Map');
         setNodes(dto.nodes || []);
         setEdges(dto.edges || []);
@@ -90,10 +79,26 @@ export default function MindMapTabPanel() {
           nodes: (dto.nodes || []).map(n => ({ ...n })),
           edges: (dto.edges || []).map(e => ({ ...e })),
         };
+
+        // Prefer collaborators from DTO if present; otherwise try API helper.
+        if (Array.isArray(dto.collaborators)) {
+          setCollaborators(dto.collaborators);
+        } else if (typeof apiListCollaborators === 'function') {
+          try {
+            const list = await apiListCollaborators(mapId);
+            if (alive) setCollaborators(Array.isArray(list) ? list : []);
+          } catch {
+            // silently ignore if route not available
+            setCollaborators([]);
+          }
+        } else {
+          setCollaborators([]);
+        }
       } catch (e) {
         if (e.status === 403 || e.status === 404) {
           setAndCacheMapId(null);
           setMapTitle('Mind Map');
+          setCollaborators([]);
           toast.info('You no longer have access to that map.', { containerId: TOAST_CONTAINER_ID });
           setPickerOpen(true);
         } else {
@@ -103,6 +108,30 @@ export default function MindMapTabPanel() {
     })();
     return () => { alive = false; };
   }, [mapId, setNodes, setEdges, setAndCacheMapId]);
+
+  // 🔁 manual refresh in response to add/remove from panel
+  const refreshCollaborators = useCallback(async () => {
+    if (!mapId) return;
+    // If your GET /api/maps/{id} returns collaborators, prefer that:
+    try {
+      const dto = await MindMapAPI.get(mapId);
+      if (Array.isArray(dto.collaborators)) {
+        setCollaborators(dto.collaborators);
+        return;
+      }
+    } catch {
+      // fall through to the dedicated route if present
+    }
+    // Otherwise try dedicated listCollaborators (if you exported it)
+    if (typeof apiListCollaborators === 'function') {
+      try {
+        const list = await apiListCollaborators(mapId);
+        setCollaborators(Array.isArray(list) ? list : []);
+      } catch {
+        // keep current collaborators if route missing
+      }
+    }
+  }, [mapId]);
 
   /* ---------- editing ---------- */
   const onAddNode    = useCallback((payload)   => addNode(payload),        [addNode]);
@@ -192,6 +221,7 @@ export default function MindMapTabPanel() {
         toast.info(res.message, { containerId: TOAST_CONTAINER_ID });
       } else {
         toast.error('Unexpected response from share endpoint.', { containerId: TOAST_CONTAINER_ID });
+        // eslint-disable-next-line no-console
         console.error('Unexpected /share response:', res);
       }
     } catch (e) {
@@ -252,7 +282,6 @@ export default function MindMapTabPanel() {
       const dto = await MindMapAPI.updateTitle(mapId, trimmed);
       setMapTitle(dto.title || trimmed);
       toast.success('Map renamed.', { containerId: TOAST_CONTAINER_ID });
-      // refresh list so the new title appears
       refreshMapsList();
     } catch (e) {
       toast.error(e?.message || 'Failed to rename map', { containerId: TOAST_CONTAINER_ID });
@@ -268,6 +297,7 @@ export default function MindMapTabPanel() {
       toast.success('Map deleted.', { containerId: TOAST_CONTAINER_ID });
       setAndCacheMapId(null);
       setMapTitle('Mind Map');
+      setCollaborators([]);
       setPickerOpen(true);
       refreshMapsList();
     } catch (e) {
@@ -285,7 +315,6 @@ export default function MindMapTabPanel() {
       await MindMapAPI.updateTitle(m.id, trimmed);
       toast.success('Map renamed.', { containerId: TOAST_CONTAINER_ID });
       await refreshMapsList();
-      // if it's the currently open map, reflect new title
       if (m.id === mapId) setMapTitle(trimmed);
     } catch (e) {
       toast.error(e?.message || 'Failed to rename map', { containerId: TOAST_CONTAINER_ID });
@@ -302,6 +331,7 @@ export default function MindMapTabPanel() {
       if (m.id === mapId) {
         setAndCacheMapId(null);
         setMapTitle('Mind Map');
+        setCollaborators([]);
       }
     } catch (e) {
       toast.error(e?.message || 'Failed to delete map', { containerId: TOAST_CONTAINER_ID });
@@ -331,6 +361,16 @@ export default function MindMapTabPanel() {
         <span style={{ opacity: 0.7 }}>WS: {status}</span>
         <span style={{ opacity: 0.7 }}>Peers: {peers.length}</span>
         <button onClick={openPicker}>My Maps</button>
+
+        {/* 🔹 Collaborators UI (works even if only add/remove is needed) */}
+        {!!mapId && (
+          <CollaboratorsPanel
+            mapId={mapId}
+            currentCollaborators={collaborators}
+            onChange={refreshCollaborators}
+          />
+        )}
+
         {!!mapId && (
           <>
             <button onClick={onSave}>Save</button>
@@ -343,6 +383,7 @@ export default function MindMapTabPanel() {
               onClick={() => {
                 setAndCacheMapId(null);
                 setMapTitle('Mind Map');
+                setCollaborators([]);
                 setPickerOpen(true);
                 toast.info('Select a map to open…', { containerId: TOAST_CONTAINER_ID });
               }}
