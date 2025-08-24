@@ -7,11 +7,10 @@ import { apiFetch } from '../utils/api';
  * Do NOT call .json() or .text() on its return value.
  *
  * REACT_APP_API_URL should point at /api base (e.g. https://ghostcache.app/api)
- * so these endpoints become /api/maps/...
+ * so these endpoints become /api/...
  */
 
 function isDuplicateEdgeError(err) {
-  // Heuristics: servers may return 409, 400 with a constraint message, or even 500 on unique violation
   const msg = (err?.message || '').toLowerCase();
   return (
     err?.status === 409 ||
@@ -31,7 +30,6 @@ function hasEdgeUndirected(edges = [], a, b) {
 export function buildShareUrl(res) {
   if (!res?.shareUrlPath) return null;
   let path = res.shareUrlPath || '';
-  // If backend ever returns an API path, convert to front-route
   if (path.startsWith('/api/')) path = path.replace(/^\/api\//, '/');
   const base = typeof window !== 'undefined' ? window.location.origin : '';
   return `${base}${path}`;
@@ -42,6 +40,7 @@ export const MindMapAPI = {
     const t = Date.now();
     return apiFetch(`maps/view/${encodeURIComponent(token)}?t=${t}`, { method: 'GET' });
   },
+
   async create(title = 'My Map', rootText = 'Central Idea') {
     return apiFetch('maps', {
       method: 'POST',
@@ -71,7 +70,7 @@ export const MindMapAPI = {
     });
   },
 
-  async updateNode(id, nodeId, patch /* { text?, x?, y?, parentId? } */) {
+  async updateNode(id, nodeId, patch) {
     return apiFetch(`maps/${id}/nodes/${nodeId}`, {
       method: 'PUT',
       json: patch,
@@ -83,18 +82,7 @@ export const MindMapAPI = {
   },
 
   /**
-   * Idempotent-safe edge creation.
-   * - Guards against self-edge.
-   * - Skips duplicate if `existingEdges` says it’s already present.
-   * - If server returns a duplicate/constraint error, re-fetches the map and
-   *   returns the existing edge if found.
-   *
-   * @param {number} id          Map id
-   * @param {number} fromId
-   * @param {number} toId
-   * @param {object} [opts]
-   * @param {Array}  [opts.existingEdges] Optional list to pre-check duplicates locally
-   * @returns {Promise<{id:number, fromId:number, toId:number}>}
+   * Idempotent-safe edge creation (guards dupes/self-edge; recovers existing).
    */
   async addEdge(id, fromId, toId, opts = {}) {
     const { existingEdges } = opts;
@@ -105,9 +93,7 @@ export const MindMapAPI = {
       throw err;
     }
 
-    // Local duplicate check if the caller provided edges
     if (Array.isArray(existingEdges) && hasEdgeUndirected(existingEdges, fromId, toId)) {
-      // find & return the existing edge if possible
       const found = existingEdges.find(e =>
         (e.fromId === fromId && e.toId === toId) || (e.fromId === toId && e.toId === fromId)
       );
@@ -120,7 +106,6 @@ export const MindMapAPI = {
         json: { fromId, toId },
       });
     } catch (err) {
-      // If the server says "duplicate" (or unique violation), try to return the existing edge
       if (isDuplicateEdgeError(err)) {
         try {
           const map = await apiFetch(`maps/${id}`, { method: 'GET' });
@@ -128,9 +113,7 @@ export const MindMapAPI = {
             (e.fromId === fromId && e.toId === toId) || (e.fromId === toId && e.toId === fromId)
           );
           if (existing) return existing;
-        } catch {
-          // swallow and rethrow original error
-        }
+        } catch { /* fall through */ }
       }
       throw err;
     }
@@ -141,8 +124,6 @@ export const MindMapAPI = {
   },
 
   async setShare(id, isPublic = true) {
-    // Server returns { shareUrlPath, shareToken } when public;
-    // or { message } when set private in other flows.
     return apiFetch(`maps/${id}/share`, {
       method: 'POST',
       json: { isPublic: !!isPublic },
@@ -154,9 +135,7 @@ export const MindMapAPI = {
   },
 
   async exportMarkdown(id, nodeId = null, includeEdges = false) {
-    // Returns a **string** (text/markdown)
-    const body =
-      nodeId !== null || includeEdges ? { nodeId, includeEdges } : {};
+    const body = nodeId !== null || includeEdges ? { nodeId, includeEdges } : {};
     return apiFetch(`maps/${id}/export/markdown`, {
       method: 'POST',
       rawText: true,
@@ -164,13 +143,16 @@ export const MindMapAPI = {
     });
   },
 
+  /**
+   * Save by diffing client state vs baseline and applying REST ops.
+   * Returns fresh canonical map from server.
+   */
   async saveDiff(mapId, {
     prevNodes = [],
     prevEdges = [],
     nextNodes = [],
     nextEdges = [],
   }) {
-    // Quick index helpers
     const byId = (arr) => {
       const m = new Map();
       arr.forEach(n => { if (n?.id != null) m.set(Number(n.id), n); });
@@ -179,14 +161,12 @@ export const MindMapAPI = {
     const prevNodeById = byId(prevNodes);
     const nextNodeById = byId(nextNodes);
 
-    // 1) figure out new vs updated vs deleted nodes
     const tempNodes = nextNodes.filter(n => n.id == null || isNaN(Number(n.id)));
     const keptOrUpdated = nextNodes.filter(n => n.id != null && !isNaN(Number(n.id)));
     const deletedNodeIds = prevNodes
       .filter(n => n.id != null && !nextNodeById.has(Number(n.id)))
       .map(n => Number(n.id));
 
-    // 2) figure out edges
     const key = (e) => {
       const a = Number(e.fromId), b = Number(e.toId);
       return a < b ? `${a}-${b}` : `${b}-${a}`;
@@ -196,10 +176,9 @@ export const MindMapAPI = {
     const toAddEdges   = nextEdges.filter(e => !prevEdgesKey.has(key(e)));
     const toDelEdges   = prevEdges.filter(e => !nextEdgesKey.has(key(e)));
 
-    // 3) Create new nodes first, record tempId -> serverId mapping
-    const tempIdMap = new Map(); // any (string/neg/undefined) -> server int id
+    // 3) create new nodes
+    const tempIdMap = new Map();
     for (const n of tempNodes) {
-      // If parent is also new, we’ll set parent later in an update
       const parentIdIsTemp = n.parentId != null && (n.parentId == null || isNaN(Number(n.parentId)));
       const parentId = parentIdIsTemp ? null : (n.parentId ?? null);
 
@@ -209,18 +188,16 @@ export const MindMapAPI = {
         y: Number.isFinite(n.y) ? n.y : 0,
         parentId,
       });
-      tempIdMap.set(n.id, server.id); // n.id may be undefined or a temp key
+      tempIdMap.set(n.id, server.id);
     }
 
-    // 4) Update nodes that exist (pos/text/parent), including fixing parent for newly-added parents
+    // 4) update existing nodes (text/pos/parent)
     const isDifferent = (a, b, fields) => fields.some(f => (a?.[f] ?? null) !== (b?.[f] ?? null));
-
     for (const n of keptOrUpdated) {
       const id = Number(n.id);
       const prev = prevNodeById.get(id);
       if (!prev) continue;
 
-      // Map parent if it refers to a temp node
       let parentId = n.parentId ?? prev.parentId ?? null;
       if (parentId != null && (isNaN(Number(parentId)) || !Number.isInteger(Number(parentId)))) {
         const mapped = tempIdMap.get(parentId);
@@ -238,7 +215,7 @@ export const MindMapAPI = {
       }
     }
 
-    // 5) Fix parents for newly-created nodes whose parent was also new
+    // 5) fix parents for newly-created nodes whose parent was also new
     for (const n of tempNodes) {
       if (n.parentId == null) continue;
       const newId = tempIdMap.get(n.id);
@@ -250,7 +227,7 @@ export const MindMapAPI = {
       }
     }
 
-    // 6) Add edges (map endpoints if they used temp ids)
+    // 6) add edges
     for (const e of toAddEdges) {
       const from = tempIdMap.has(e.fromId) ? tempIdMap.get(e.fromId) : Number(e.fromId);
       const to   = tempIdMap.has(e.toId)   ? tempIdMap.get(e.toId)   : Number(e.toId);
@@ -258,29 +235,28 @@ export const MindMapAPI = {
       if (from === to) continue;
       try {
         await this.addEdge(mapId, from, to, { existingEdges: [] });
-      } catch (_) {
-        // ignore duplicate errors; server wrapper handles this too
-      }
+      } catch (_) { /* ignore dupes */ }
     }
 
-    // 7) Delete edges
-    // NOTE: we need real ids to delete; if your EdgeDTO always has id, great.
+    // 7) delete edges
     for (const e of toDelEdges) {
       if (e.id != null) {
         await this.deleteEdge(mapId, e.id);
       }
     }
 
-    // 8) Delete nodes LAST (safe to remove after we’ve created new edges)
+    // 8) delete nodes last
     for (const nodeId of deletedNodeIds) {
       await this.deleteNode(mapId, nodeId);
     }
 
-    // 9) Reload from server to return a canonical snapshot
+    // 9) return fresh snapshot
     return this.get(mapId);
   },
 
+  /** Optional dedicated collaborators endpoints (if you expose them). */
   async listCollaborators(id) {
+    // If you have GET /api/maps/{id}/collaborators on the server:
     return apiFetch(`maps/${id}/collaborators`, { method: 'GET' });
   },
 
@@ -296,9 +272,12 @@ export const MindMapAPI = {
   },
 };
 
+/**
+ * Maps the current user can access (owner or collaborator).
+ * Expecting server route GET /api/maps to return { maps: MapSummaryDTO[] }.
+ */
 export async function listAccessibleMaps() {
   const res = await apiFetch('maps', { method: 'GET' });
-  // returns { maps: MapSummaryDTO[] }
   return res?.maps || [];
 }
 
@@ -308,4 +287,43 @@ export async function resolveMapIdFromToken(token) {
   const dto = await apiFetch(`maps/view/${token}`, { method: 'GET' });
   if (!dto?.id) throw new Error('Invalid share token');
   return dto.id;
+}
+
+/* =======================================================================
+ * 👇 Your requested helpers (thin wrappers) for convenience in the UI
+ * ======================================================================= */
+
+/** List accepted connections to choose from when adding collaborators. */
+export async function listAcceptedConnections() {
+  // returns { acceptedConnections: ConnectedUser[] }
+  return apiFetch('connections/accepted', { method: 'GET' })
+    .then(r => r.acceptedConnections || []);
+}
+
+/** Add / remove collaborators on a map (UI-friendly wrappers). */
+export async function addCollaborator(mapId, userId, role = 'editor') {
+  return MindMapAPI.upsertCollaborator(mapId, userId, role);
+}
+
+export async function removeCollaborator(mapId, userId) {
+  return MindMapAPI.removeCollaborator(mapId, userId);
+}
+
+/**
+ * (Optional) list collaborators to show current people on this map.
+ * Prefers collaborators from the map DTO; falls back to the dedicated route.
+ */
+export async function listCollaborators(mapId) {
+  try {
+    const dto = await MindMapAPI.get(mapId);
+    if (Array.isArray(dto?.collaborators)) return dto.collaborators;
+  } catch {
+    // ignore and try fallback
+  }
+  // fallback if your backend exposes /maps/{id}/collaborators
+  try {
+    return await MindMapAPI.listCollaborators(mapId);
+  } catch {
+    return [];
+  }
 }
