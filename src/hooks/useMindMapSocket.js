@@ -1,155 +1,240 @@
-// src/hooks/useMindMapSocket.js
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { v4 as uuid } from 'uuid';
 
-const throttle = (fn, ms) => {
-  let t = 0;
-  return (...args) => {
-    const now = Date.now();
-    if (now - t >= ms) { t = now; fn(...args); }
-  };
-};
+// Expect REACT_APP_WEBSOCKET_URL to be something like: wss://your-host/ws
+// We'll derive the per-map url as `${WS_BASE}/maps/${mapId}?clientId=${...}`
+const WS_BASE = process.env.REACT_APP_WEBSOCKET_URL;
 
 export function useMindMapSocket(mapId) {
-  const [status, setStatus] = useState('idle'); // idle|connecting|open|closed
-  const [peers, setPeers] = useState([]);
-  const [nodes, setNodes] = useState([]);
-  const [edges, setEdges] = useState([]);
-  const [clientId, setClientId] = useState('');
-  const wsRef = useRef(null);
-  const tempIdMap = useRef(new Map()); // clientTempId -> serverId
+  const [status, setStatus] = useState('idle');        // idle | connecting | open | closed
+  const [peers, setPeers]   = useState([]);            // [{clientId,userId,email,name}]
+  const [nodes, setNodes]   = useState([]);
+  const [edges, setEdges]   = useState([]);
 
-  const connect = useCallback(() => {
-    if (!mapId) return;
+  const wsRef      = useRef(null);
+  const clientId   = useRef(`${Math.random().toString(36).slice(2)}-${Date.now()}`);
+  const reconnect  = useRef({ attempts: 0, timer: null });
+
+  // ──────────────────────────────────────────────────────────────────────
+  // connect / reconnect when mapId changes
+  // ──────────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    // close previous
+    if (wsRef.current) {
+      try { wsRef.current.close(); } catch {}
+      wsRef.current = null;
+    }
+    setPeers([]);
+    if (!mapId || !WS_BASE) { setStatus('idle'); return; }
+
+    const url = `${WS_BASE.replace(/\/$/, '')}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
     setStatus('connecting');
-    const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const url = `${wsProto}://${window.location.host}/ws/maps/${mapId}?clientId=${uuid()}`;
-    const ws = new WebSocket(url);
-    wsRef.current = ws;
 
-    ws.onopen = () => setStatus('open');
-    ws.onclose = () => { setStatus('closed'); };
-    ws.onerror = () => { setStatus('closed'); };
+    const socket = new WebSocket(url);
+    wsRef.current = socket;
 
-    ws.onmessage = (evt) => {
-      const msg = JSON.parse(evt.data);
-      switch (msg.type) {
-        case 'init': {
-          setClientId(msg.clientId);
-          setPeers(msg.payload.peers || []);
-          const m = msg.payload.map;
-          setNodes(m.nodes || []);
-          setEdges(m.edges || []);
-          break;
-        }
-        case 'presence': {
-          const { action, peer } = msg.payload || {};
-          setPeers((prev) => {
-            const dict = new Map(prev.map(p => [p.clientId, p]));
-            if (action === 'join') dict.set(peer.clientId, peer);
-            if (action === 'leave') dict.delete(peer.clientId);
-            return Array.from(dict.values());
-          });
-          break;
-        }
-        case 'cursor': {
-          // Optional: keep a cursor map in state if you want to draw peer cursors
-          break;
-        }
-        case 'ack': {
-          const { clientTempId, serverId } = msg.payload || {};
-          if (clientTempId && serverId) {
-            tempIdMap.current.set(clientTempId, serverId);
-            // Replace temp node id in local state
-            setNodes((prev) => prev.map(n => (n.id === clientTempId ? { ...n, id: serverId } : n)));
+    socket.onopen = () => {
+      reconnect.current.attempts = 0;
+      setStatus('open');
+    };
+
+    socket.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        switch (msg.type) {
+          case 'init': {
+            const map = msg.payload?.map || {};
+            const p   = msg.payload?.peers || [];
+            setPeers(p);
+            setNodes(Array.isArray(map.nodes) ? map.nodes : []);
+            setEdges(Array.isArray(map.edges) ? map.edges : []);
+            break;
           }
-          break;
-        }
-        case 'op': {
-          const { kind } = msg.payload || {};
-          if (kind === 'node.added') {
-            const { node } = msg.payload;
-            setNodes((prev) => {
-              // If a temp copy exists, replace by id; else append
-              const hasTemp = prev.some(n => n.id === node.id);
-              return hasTemp ? prev.map(n => (n.id === node.id ? node : n)) : [...prev, node];
+          case 'presence': {
+            const { action, peer } = msg.payload || {};
+            if (!peer?.clientId) break;
+            setPeers(prev => {
+              const exists = prev.some(x => x.clientId === peer.clientId);
+              if (action === 'join') return exists ? prev : [...prev, peer];
+              if (action === 'leave') return prev.filter(x => x.clientId !== peer.clientId);
+              return prev;
             });
-          } else if (kind === 'node.updated') {
-            const { node } = msg.payload;
-            setNodes((prev) => prev.map(n => (n.id === node.id ? node : n)));
-          } else if (kind === 'node.deleted') {
-            const { id } = msg.payload;
-            setNodes((prev) => prev.filter(n => n.id !== id));
-          } else if (kind === 'edge.added') {
-            const { edge } = msg.payload;
-            setEdges((prev) => [...prev, edge]);
-          } else if (kind === 'edge.deleted') {
-            const { id } = msg.payload;
-            setEdges((prev) => prev.filter(e => e.id !== id));
+            break;
           }
-          break;
+          case 'cursor': {
+            // If you want remote cursors, forward to your canvas layer here.
+            // msg.payload: { x,y, userId, clientId, ... }
+            break;
+          }
+          case 'op': {
+            const { kind } = msg.payload || {};
+            if (kind === 'node.added') {
+              const { node } = msg.payload;
+              if (node?.id != null) {
+                setNodes(prev => {
+                  if (prev.some(n => n.id === node.id)) return prev;
+                  return [...prev, node];
+                });
+              }
+            } else if (kind === 'node.updated') {
+              const { node } = msg.payload;
+              if (node?.id != null) {
+                setNodes(prev => prev.map(n => (n.id === node.id ? node : n)));
+              }
+            } else if (kind === 'node.deleted') {
+              const { id } = msg.payload || {};
+              if (id != null) {
+                setNodes(prev => prev.filter(n => n.id !== id));
+                setEdges(prev => prev.filter(e => e.fromId !== id && e.toId !== id));
+              }
+            } else if (kind === 'edge.added') {
+              const { edge } = msg.payload;
+              if (edge?.id != null) {
+                setEdges(prev => {
+                  const dup = prev.some(e =>
+                    (e.fromId === edge.fromId && e.toId === edge.toId) ||
+                    (e.fromId === edge.toId   && e.toId === edge.fromId)
+                  );
+                  return dup ? prev : [...prev, edge];
+                });
+              }
+            } else if (kind === 'edge.deleted') {
+              const { id } = msg.payload || {};
+              if (id != null) setEdges(prev => prev.filter(e => e.id !== id));
+            }
+            break;
+          }
+          case 'ack': {
+            // Only needed if you do optimistic creates with temp ids.
+            // Shape: { payload: { clientTempId, serverId } } or edge.exists / edge.added
+            // We don’t need it in this hook because we let the server broadcast the final entity,
+            // but you can handle temp id remapping here if you use local optimistic nodes.
+            break;
+          }
+          case 'error': {
+            console.warn('MindMap WS error:', msg.message || msg);
+            break;
+          }
+          default:
+            // ignore
+            break;
         }
-        case 'error': {
-          console.warn('MindMap WS error:', msg.message);
-          break;
-        }
-        default:
-          break;
+      } catch (e) {
+        console.error('MindMap WS parse error:', e);
       }
+    };
+
+    socket.onerror = (e) => {
+      console.error('MindMap WS error', e);
+    };
+
+    socket.onclose = () => {
+      setStatus('closed');
+      if (!mapId) return; // no reconnect when map closed
+      // simple capped backoff
+      const n = Math.min(8, reconnect.current.attempts++);
+      const ms = 500 * Math.pow(2, n);
+      reconnect.current.timer = setTimeout(() => {
+        // force re-run effect by bumping a dummy param? We simply recreate by setting wsRef null and calling the effect body:
+        // The effect dependencies include mapId only, so we “manually” reconnect:
+        const evt = new Event('manual-reconnect'); // no-op, just clarity
+        window.dispatchEvent(evt);
+        // re-run logic:
+        if (wsRef.current) try { wsRef.current.close(); } catch {}
+        wsRef.current = null;
+        // create a new WebSocket
+        const retry = new WebSocket(url);
+        wsRef.current = retry;
+        retry.onopen = socket.onopen;
+        retry.onmessage = socket.onmessage;
+        retry.onerror = socket.onerror;
+        retry.onclose = socket.onclose;
+      }, ms);
+    };
+
+    return () => {
+      clearTimeout(reconnect.current.timer);
+      try { socket.close(); } catch {}
+      wsRef.current = null;
+      setStatus('closed');
     };
   }, [mapId]);
 
-  useEffect(() => {
-    connect();
-    return () => { wsRef.current?.close(); };
-  }, [connect]);
-
-  const send = useCallback((obj) => {
+  // ──────────────────────────────────────────────────────────────────────
+  // outgoing helpers (send ops & cursor)
+  // ──────────────────────────────────────────────────────────────────────
+  const sendJson = useCallback((obj) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
   }, []);
 
-  const sendCursor = useMemo(() => throttle((payload) => {
-    send({ type: 'cursor', payload });
-  }, 60), [send]);
+  const sendCursor = useCallback((payload) => {
+    // payload: { x, y } etc.
+    if (!mapId) return;
+    sendJson({ type: 'cursor', mapId, payload });
+  }, [mapId, sendJson]);
 
-  // Optimistic ops
-  const addNode = useCallback(({ text, x, y, parentId = null }) => {
-    const opId = uuid();
-    const clientTempId = `temp-${uuid()}`;
-    // Optimistic insert
-    setNodes((prev) => [...prev, { id: clientTempId, mapId, text, x, y, parentId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }]);
-    send({ type: 'op', opId, payload: { kind: 'node.add', text, x, y, parentId, clientTempId } });
-  }, [mapId, send]);
+  // WS-first ops
+  const addNode = useCallback((payload /* { text, x, y, parentId? } */) => {
+    if (!mapId) return;
+    sendJson({
+      type: 'op',
+      mapId,
+      opId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      payload: { kind: 'node.add', ...payload }
+    });
+  }, [mapId, sendJson]);
 
   const updateNode = useCallback((id, patch) => {
-    const opId = uuid();
-    const serverId = tempIdMap.current.get(id) || id;
-    setNodes((prev) => prev.map(n => (n.id === id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n)));
-    send({ type: 'op', opId, payload: { kind: 'node.update', id: serverId, ...patch } });
-  }, [send]);
+    if (!mapId) return;
+    sendJson({
+      type: 'op',
+      mapId,
+      opId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      payload: { kind: 'node.update', id, ...patch }
+    });
+  }, [mapId, sendJson]);
 
   const deleteNode = useCallback((id) => {
-    const opId = uuid();
-    const serverId = tempIdMap.current.get(id) || id;
-    setNodes((prev) => prev.filter(n => n.id !== id));
-    send({ type: 'op', opId, payload: { kind: 'node.delete', id: serverId } });
-  }, [send]);
+    if (!mapId) return;
+    sendJson({
+      type: 'op',
+      mapId,
+      opId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      payload: { kind: 'node.delete', id }
+    });
+  }, [mapId, sendJson]);
 
-  const addEdge = useCallback((fromId, toId) => {
-    const opId = uuid();
-    send({ type: 'op', opId, payload: { kind: 'edge.add', fromId, toId } });
-  }, [send]);
+  const addEdge = useCallback(({ fromId, toId }) => {
+    if (!mapId) return;
+    if (fromId === toId) return;
+    sendJson({
+      type: 'op',
+      mapId,
+      opId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      payload: { kind: 'edge.add', fromId, toId }
+    });
+  }, [mapId, sendJson]);
 
-  const deleteEdge = useCallback((edgeId) => {
-    const opId = uuid();
-    send({ type: 'op', opId, payload: { kind: 'edge.delete', id: edgeId } });
-  }, [send]);
+  const deleteEdge = useCallback((id) => {
+    if (!mapId) return;
+    sendJson({
+      type: 'op',
+      mapId,
+      opId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      payload: { kind: 'edge.delete', id }
+    });
+  }, [mapId, sendJson]);
 
-  return {
-    status, clientId, peers,
+  return useMemo(() => ({
+    status, peers,
     nodes, setNodes,
     edges, setEdges,
+    sendCursor,
+    addNode, updateNode, deleteNode, addEdge, deleteEdge,
+  }), [
+    status, peers, nodes, edges,
     sendCursor, addNode, updateNode, deleteNode, addEdge, deleteEdge,
-  };
+  ]);
 }
