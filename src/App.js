@@ -23,6 +23,7 @@ const ProfilePage       = lazy(() => import('./pages/profile'));
 const UserProfilePage   = lazy(() => import('./pages/user-profile'));
 const SharedFeedPage    = lazy(() => import('./pages/shared-feed'));
 const UserFeedPage      = lazy(() => import('./pages/user-feed'));
+const PublicMindMapPage      = lazy(() => import('./pages/mindmap/PublicMindMapPage'));
 const PrivateRoute        = lazy(() => import('./components/PrivateRoute'));
 const ProtectedLayout     = lazy(() => import('./components/ProtectedLayout'));
 const Login               = lazy(() => import('./pages/login'));
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/maps/view/:token" element={<PublicMindMapPage />} />
 
           {/* Protected (pathless parent, NO index route, children are ABSOLUTE paths) */}
           <Route

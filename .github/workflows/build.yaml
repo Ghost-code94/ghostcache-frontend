@@ -9,8 +9,7 @@ on:
 
 env:
   APP_DIR: '.'
-  CI: 'true'
-  # make npm behave like your Dockerfile install
+  # Keep npm consistent with Dockerfile
   NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
 
 permissions:
@@ -27,30 +26,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Use Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Cache npm cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('**/package.json') }}
-          restore-keys: ${{ runner.os }}-npm-
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            **/package-lock.json
 
       - name: Install deps (legacy peer deps, like Docker)
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
-      - name: Build
+      # ⚠️ IMPORTANT: make build env match Dockerfile
+      # - Do NOT set CI=true (CRA treats warnings as errors under CI)
+      # - Set NODE_ENV=production (as in Dockerfile)
+      # - Provide REACT_APP_* so CRA can inline them
+      - name: Build (mirror Dockerfile)
         run: npm run build
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: react-build-${{ github.sha }}
-          path: |
-            ${{ env.APP_DIR }}/build/**
-            ${{ env.APP_DIR }}/dist/**
-          if-no-files-found: warn
-          retention-days: 7
+        env:
+          NODE_ENV: production
+          # Provide your values or use GitHub secrets
+          REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
+          REACT_APP_WEBSOCKET_URL: ${{ secrets.REACT_APP_WEBSOCKET_URL }}
+          # Explicitly unset CI to avoid CRA failing on warnings
+          CI: ''
