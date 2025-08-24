@@ -39,8 +39,8 @@ export function buildShareUrl(res) {
 
 export const MindMapAPI = {
   async getPublicByToken(token) {
-    // apiFetch base is /api, so this hits GET /api/maps/view/:token
-    return apiFetch(`maps/view/${token}`, { method: 'GET' });
+    const t = Date.now();
+    return apiFetch(`maps/view/${encodeURIComponent(token)}?t=${t}`, { method: 'GET' });
   },
   async create(title = 'My Map', rootText = 'Central Idea') {
     return apiFetch('maps', {
