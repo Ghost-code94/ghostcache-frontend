@@ -30,11 +30,18 @@ function hasEdgeUndirected(edges = [], a, b) {
 /** Build absolute share URL from server payload. */
 export function buildShareUrl(res) {
   if (!res?.shareUrlPath) return null;
+  let path = res.shareUrlPath || '';
+  // If backend ever returns an API path, convert to front-route
+  if (path.startsWith('/api/')) path = path.replace(/^\/api\//, '/');
   const base = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${base}${res.shareUrlPath}`;
+  return `${base}${path}`;
 }
 
 export const MindMapAPI = {
+  async getPublicByToken(token) {
+    // apiFetch base is /api, so this hits GET /api/maps/view/:token
+    return apiFetch(`maps/view/${token}`, { method: 'GET' });
+  },
   async create(title = 'My Map', rootText = 'Central Idea') {
     return apiFetch('maps', {
       method: 'POST',
