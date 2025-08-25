@@ -16,9 +16,7 @@ export default function MindMapTabPanel() {
   });
   const [pickerOpen, setPickerOpen] = useState(() => !localStorage.getItem(STORAGE_KEY));
   const [mapsList, setMapsList] = useState([]);
-  const [mapTitle, setMapTitle] = useState('Mind Map'); // current title
-
-  // 🔹 collaborators state
+  const [mapTitle, setMapTitle] = useState('Mind Map');
   const [collaborators, setCollaborators] = useState([]);
 
   const setAndCacheMapId = useCallback((id) => {
@@ -43,7 +41,6 @@ export default function MindMapTabPanel() {
 
   const baselineRef = useRef({ nodes: [], edges: [] });
 
-  /* ---------- load list when picker opens ---------- */
   const refreshMapsList = useCallback(async () => {
     try {
       const arr = await listAccessibleMaps();
@@ -63,7 +60,7 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [pickerOpen, refreshMapsList]);
 
-  /* ---------- hydrate selected map (and collaborators) ---------- */
+  // hydrate map + collaborators
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -80,7 +77,6 @@ export default function MindMapTabPanel() {
           edges: (dto.edges || []).map(e => ({ ...e })),
         };
 
-        // Prefer collaborators from DTO if present; otherwise try API helper.
         if (Array.isArray(dto.collaborators)) {
           setCollaborators(dto.collaborators);
         } else if (typeof apiListCollaborators === 'function') {
@@ -88,7 +84,6 @@ export default function MindMapTabPanel() {
             const list = await apiListCollaborators(mapId);
             if (alive) setCollaborators(Array.isArray(list) ? list : []);
           } catch {
-            // silently ignore if route not available
             setCollaborators([]);
           }
         } else {
@@ -109,31 +104,24 @@ export default function MindMapTabPanel() {
     return () => { alive = false; };
   }, [mapId, setNodes, setEdges, setAndCacheMapId]);
 
-  // 🔁 manual refresh in response to add/remove from panel
   const refreshCollaborators = useCallback(async () => {
     if (!mapId) return;
-    // If your GET /api/maps/{id} returns collaborators, prefer that:
     try {
       const dto = await MindMapAPI.get(mapId);
       if (Array.isArray(dto.collaborators)) {
         setCollaborators(dto.collaborators);
         return;
       }
-    } catch {
-      // fall through to the dedicated route if present
-    }
-    // Otherwise try dedicated listCollaborators (if you exported it)
+    } catch {}
     if (typeof apiListCollaborators === 'function') {
       try {
         const list = await apiListCollaborators(mapId);
         setCollaborators(Array.isArray(list) ? list : []);
-      } catch {
-        // keep current collaborators if route missing
-      }
+      } catch {}
     }
   }, [mapId]);
 
-  /* ---------- editing ---------- */
+  // editing
   const onAddNode    = useCallback((payload)   => addNode(payload),        [addNode]);
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch),   [updateNode]);
   const onDeleteNode = useCallback((id)        => deleteNode(id),          [deleteNode]);
@@ -146,38 +134,16 @@ export default function MindMapTabPanel() {
     );
     if (dup || fromId === toId) return;
 
-    if (typeof addEdgeWS === 'function') {
-      setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
-      try {
-        await addEdgeWS({ fromId, toId });
-      } catch (e) {
-        setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
-        toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
-      }
-      return;
-    }
-
+    // optimistic temp edge; server will broadcast real edge
+    setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
     try {
-      const edge = await MindMapAPI.addEdge(mapId, fromId, toId, { existingEdges: edges });
-      setEdges(prev => {
-        const exists = prev.some(e =>
-          (e.fromId === edge.fromId && e.toId === edge.toId) ||
-          (e.fromId === edge.toId && e.toId === edge.fromId)
-        );
-        return exists ? prev : [...prev, edge];
-      });
+      await addEdgeWS({ fromId, toId });
     } catch (e) {
-      if (e.status === 401) {
-        toast.error('Please sign in to add edges.', { containerId: TOAST_CONTAINER_ID });
-      } else if (e.status === 403) {
-        toast.error('You don’t have permission to edit this map.', { containerId: TOAST_CONTAINER_ID });
-      } else {
-        toast.error(e.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
-      }
+      setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
+      toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
     }
   }, [mapId, edges, setEdges, addEdgeWS]);
 
-  /* ---------- save ---------- */
   const onSave = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -197,14 +163,12 @@ export default function MindMapTabPanel() {
         edges: (fresh.edges || []).map(e => ({ ...e })),
       };
       toast.success('Map saved.', { containerId: TOAST_CONTAINER_ID });
-      // keep list fresh so updatedAt/title reflect changes
       if (pickerOpen) refreshMapsList();
     } catch (e) {
       toast.error(e?.message || 'Failed to save map', { containerId: TOAST_CONTAINER_ID });
     }
   }, [mapId, nodes, edges, setNodes, setEdges, pickerOpen, refreshMapsList]);
 
-  /* ---------- share/revoke/export ---------- */
   const onShare = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -221,7 +185,6 @@ export default function MindMapTabPanel() {
         toast.info(res.message, { containerId: TOAST_CONTAINER_ID });
       } else {
         toast.error('Unexpected response from share endpoint.', { containerId: TOAST_CONTAINER_ID });
-        // eslint-disable-next-line no-console
         console.error('Unexpected /share response:', res);
       }
     } catch (e) {
@@ -268,11 +231,10 @@ export default function MindMapTabPanel() {
     }
   }, [mapId]);
 
-  /* ---------- rename / delete (current map) ---------- */
   const renameCurrent = useCallback(async () => {
     if (!mapId) return;
     const newTitle = window.prompt('Rename map to:', mapTitle || '');
-    if (newTitle == null) return; // cancelled
+    if (newTitle == null) return;
     const trimmed = newTitle.trim();
     if (!trimmed) {
       toast.info('Title unchanged.', { containerId: TOAST_CONTAINER_ID });
@@ -305,7 +267,6 @@ export default function MindMapTabPanel() {
     }
   }, [mapId, refreshMapsList, setAndCacheMapId]);
 
-  /* ---------- picker actions (per-map rename/delete) ---------- */
   const handleRenameInPicker = useCallback(async (m) => {
     const newTitle = window.prompt('Rename map to:', m.title || '');
     if (newTitle == null) return;
@@ -338,7 +299,6 @@ export default function MindMapTabPanel() {
     }
   }, [mapId, refreshMapsList, setAndCacheMapId]);
 
-  /* ---------- picker open/close/select ---------- */
   const openPicker   = useCallback(() => setPickerOpen(true), []);
   const closePicker  = useCallback(() => setPickerOpen(false), []);
   const selectMap    = useCallback((m) => { setAndCacheMapId(m.id); setPickerOpen(false); }, [setAndCacheMapId]);
@@ -362,7 +322,6 @@ export default function MindMapTabPanel() {
         <span style={{ opacity: 0.7 }}>Peers: {peers.length}</span>
         <button onClick={openPicker}>My Maps</button>
 
-        {/* 🔹 Collaborators UI (works even if only add/remove is needed) */}
         {!!mapId && (
           <CollaboratorsPanel
             mapId={mapId}
