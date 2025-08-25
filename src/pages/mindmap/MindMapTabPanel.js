@@ -126,23 +126,11 @@ export default function MindMapTabPanel() {
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch),   [updateNode]);
   const onDeleteNode = useCallback((id)        => deleteNode(id),          [deleteNode]);
 
-  const onAddEdge = useCallback(async ({ fromId, toId }) => {
+  const onAddEdge = useCallback(({ fromId, toId }) => {
     if (!mapId) return;
-    const dup = edges.some(e =>
-      (e.fromId === fromId && e.toId === toId) ||
-      (e.fromId === toId && e.toId === fromId)
-    );
-    if (dup || fromId === toId) return;
-
-    // optimistic temp edge; server will broadcast real edge
-    setEdges(prev => [...prev, { id: `tmp-${fromId}-${toId}`, fromId, toId }]);
-    try {
-      await addEdgeWS({ fromId, toId });
-    } catch (e) {
-      setEdges(prev => prev.filter(e2 => e2.id !== `tmp-${fromId}-${toId}`));
-      toast.error(e?.message || 'Failed to add edge', { containerId: TOAST_CONTAINER_ID });
-    }
-  }, [mapId, edges, setEdges, addEdgeWS]);
+    addEdgeWS({ fromId, toId });
+  }, [mapId, addEdgeWS]);
+  
 
   const onSave = useCallback(async () => {
     if (!mapId) return;
