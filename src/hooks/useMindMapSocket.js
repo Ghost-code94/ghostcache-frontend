@@ -14,6 +14,7 @@ export function useMindMapSocket(mapId) {
   const wsRef      = useRef(null);
   const clientId   = useRef(`${Math.random().toString(36).slice(2)}-${Date.now()}`);
   const reconnect  = useRef({ attempts: 0, timer: null });
+  const noReconnectRef = useRef(false); // guard to stop reconnecting on terminal conditions
 
   // ──────────────────────────────────────────────────────────────────────
   // Optimistic state bookkeeping
@@ -38,6 +39,16 @@ export function useMindMapSocket(mapId) {
     }
   }, []);
 
+  // Helper: decide whether a server error/close reason is terminal
+  const isTerminalReason = (reason = '') => {
+    const r = reason.toLowerCase();
+    return r.includes('map deleted') || r.includes('forbidden') || r.includes('not found') || r.includes('invalid map');
+  };
+  const isTerminalCode = (code) => {
+    // 1008 = POLICY_VIOLATION, 1003 = CANNOT_ACCEPT
+    return code === 1008 || code === 1003;
+  };
+
   // ──────────────────────────────────────────────────────────────────────
   // connect / reconnect when mapId changes
   // ──────────────────────────────────────────────────────────────────────
@@ -47,7 +58,10 @@ export function useMindMapSocket(mapId) {
       try { wsRef.current.close(); } catch {}
       wsRef.current = null;
     }
+    // reset presence and terminal guard on map switch
     setPeers([]);
+    noReconnectRef.current = false;
+
     if (!mapId || !WS_BASE) { setStatus('idle'); return; }
 
     const url = `${WS_BASE.replace(/\/$/, '')}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
@@ -208,7 +222,13 @@ export function useMindMapSocket(mapId) {
           }
 
           case 'error': {
-            console.warn('MindMap WS error:', msg.message || msg);
+            // If the server tells us something terminal, stop reconnecting and close.
+            const message = (msg.message || '').toString();
+            if (isTerminalReason(message)) {
+              noReconnectRef.current = true;
+              try { wsRef.current?.close(); } catch {}
+            }
+            console.warn('MindMap WS error:', message || msg);
             break;
           }
 
@@ -225,9 +245,19 @@ export function useMindMapSocket(mapId) {
       console.error('MindMap WS error', e);
     };
 
-    socket.onclose = () => {
+    socket.onclose = (ev) => {
       setStatus('closed');
-      if (!mapId) return; // no reconnect when map closed
+      // If user closed the map or we've been told not to reconnect, stop.
+      if (!mapId) return;
+
+      const reason = (ev?.reason || '');
+      const code   = ev?.code;
+      const terminal = noReconnectRef.current || isTerminalCode(code) || isTerminalReason(reason);
+
+      if (terminal) {
+        return; // do not reconnect
+      }
+
       // simple capped backoff
       const n = Math.min(8, reconnect.current.attempts++);
       const ms = 500 * Math.pow(2, n);
@@ -249,10 +279,10 @@ export function useMindMapSocket(mapId) {
       wsRef.current = null;
       setStatus('closed');
     };
-  }, [mapId]);
+  }, [mapId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ──────────────────────────────────────────────────────────────────────
-  // outgoing helpers (send ops & cursor) — now OPTIMISTIC
+  // outgoing helpers (send ops & cursor) — OPTIMISTIC
   // ──────────────────────────────────────────────────────────────────────
   const sendCursor = useCallback((payload) => {
     if (!mapId) return;
@@ -274,8 +304,6 @@ export function useMindMapSocket(mapId) {
       _pending: true,
     };
     setNodes(prev => [...prev, optimistic]);
-
-    // If parent is a temp id, keep it for now; server should fix parent with its own logic or via a follow-up update.
 
     pendingOps.current.set(opId, {
       kind: 'node.add',
