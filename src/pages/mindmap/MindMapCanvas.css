@@ -12,6 +12,20 @@
     -webkit-tap-highlight-color: transparent;
   }
   
+  /* Pan/zoom layers — match how the JS transforms them */
+  .mm-viewport,
+  .mm-stage {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;   /* scale/translate from top-left */
+    will-change: transform;   /* perf hint for GPU compositing */
+    backface-visibility: hidden; /* smoother transforms on low-end devices */
+  }
+  
+  /* Keep absolutely-positioned nodes/edges anchored within the stage.
+     (We keep .mm-stage absolute so it fills the canvas; absolute also creates
+     a containing block for its absolutely positioned children.) */
+  
   /* When dragging, avoid accidental text selection */
   .mm-canvas--dragging,
   .mm-canvas--dragging * {
@@ -44,6 +58,11 @@
     color: inherit;
     resize: vertical;
     outline: none;
+  
+    /* Make typing/selecting inside textareas feel normal on touch */
+    touch-action: auto;            /* override the canvas' none */
+    -webkit-user-select: text;     /* iOS text selection friendliness */
+    user-select: text;
   }
   
   /* Delete button (desktop baseline) */
@@ -89,6 +108,7 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
+    overflow: visible;  /* prevents accidental clipping of curves */
   }
   
   .mm-edge-line {

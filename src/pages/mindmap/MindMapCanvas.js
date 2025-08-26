@@ -31,13 +31,11 @@ export default function MindMapCanvas({
   readOnly = false
 }) {
   const containerRef = useRef(null);
-  const viewportRef  = useRef(null); // translate layer
-  const stageRef     = useRef(null); // scale layer
+  const viewportRef  = useRef(null);
+  const stageRef     = useRef(null);
 
-  // Node size cache in WORLD units (pre-scale)
-  const nodeSizeRef  = useRef(new Map()); // id -> { w, h }
+  const nodeSizeRef  = useRef(new Map()); // id -> { w, h } in WORLD units
 
-  // View transform (pan/zoom)
   const [view, _setView] = useState({ scale: 1, tx: 0, ty: 0 });
   const viewRef = useRef(view);
   const setView = useCallback((v) => {
@@ -45,7 +43,6 @@ export default function MindMapCanvas({
     _setView(viewRef.current);
   }, []);
 
-  // Container size (for viewport calculations / minimap)
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = containerRef.current;
@@ -58,11 +55,10 @@ export default function MindMapCanvas({
     return () => ro.disconnect();
   }, []);
 
-  const [pendingFromId, setPendingFromId] = useState(null); // connect source
-  const [rubber, setRubber]               = useState(null);  // { fromId, toId, axW, ayW, bxW, byW } (WORLD)
+  const [pendingFromId, setPendingFromId] = useState(null);
+  const [rubber, setRubber]               = useState(null);  // { fromId, toId, axW, ayW, bxW, byW }
   const [isDragging, setIsDragging]       = useState(false);
 
-  // Single place to track the active gesture
   const gestureRef = useRef({
     pointerId: null,
     pointerType: '',
@@ -73,21 +69,13 @@ export default function MindMapCanvas({
     lastY: 0,
     moved: false,
     target: 'none',        // 'node' | 'canvas' | 'pinch' | 'none'
-    activeNodeId: null,    // node we pressed on
-    draggingNodeId: null,  // node id when dragging after threshold
-
-    // For node drag (WORLD delta at pointer down)
+    activeNodeId: null,
+    draggingNodeId: null,
     dxW: 0,
     dyW: 0,
-
-    // For canvas pan
     panStartTx: 0,
     panStartTy: 0,
-
-    // For pinch
     pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy, worldAtFocal }
-
-    // Touch add helpers
     longPressTimer: null,
     longPressFired: false,
   });
@@ -111,7 +99,7 @@ export default function MindMapCanvas({
     );
   }, [edges]);
 
-  // ───────────────────────── helpers: coords, sizes & anchors ─────────────────────────
+  // ───────────────── helpers: coords, sizes, ports ─────────────────
 
   const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
@@ -137,7 +125,6 @@ export default function MindMapCanvas({
     return nodeSizeRef.current.get(String(id)) || { w: 160, h: 48 };
   }, []);
 
-  // Ports for a node (WORLD coords). Optionally override node top-left with posOverride {x,y}
   const getPortsWorld = useCallback((node, posOverride) => {
     const sz = getSize(node.id);
     const x = (posOverride ? posOverride.x : node.x);
@@ -150,8 +137,6 @@ export default function MindMapCanvas({
     ];
   }, [getSize]);
 
-  // Compute the best (nearest in SCREEN px) port-to-port anchor pair between two nodes.
-  // Optional posAOverride/posBOverride to use during dragging.
   const computeAnchorPair = useCallback((nodeA, nodeB, posAOverride, posBOverride) => {
     const portsA = getPortsWorld(nodeA, posAOverride);
     const portsB = getPortsWorld(nodeB, posBOverride);
@@ -174,7 +159,6 @@ export default function MindMapCanvas({
     return best ? { axW: best.a.xW, ayW: best.a.yW, bxW: best.b.xW, byW: best.b.yW, d2: best.d2 } : null;
   }, [getPortsWorld, worldToLocal]);
 
-  // size cache in WORLD units
   const measureAll = useCallback(() => {
     const m = nodeSizeRef.current;
     const s = viewRef.current.scale || 1;
@@ -203,7 +187,7 @@ export default function MindMapCanvas({
     return () => ro.disconnect();
   }, [nodes]);
 
-  // ───────────────────────── double-click add (desktop) ─────────────────────────
+  // ───────────── double-click add (desktop) ─────────────
   const handleDoubleClick = useCallback((e) => {
     if (readOnly) return;
     const maybeTouch = (e.nativeEvent && typeof e.nativeEvent.pointerType === 'string')
@@ -216,7 +200,7 @@ export default function MindMapCanvas({
     if (onAddNode) onAddNode({ text: 'New Node', x: w.x, y: w.y, parentId: null });
   }, [onAddNode, readOnly, toLocal, localToWorld]);
 
-  // ───────────────────────── node gestures (drag / connect) ──────────────────────
+  // ───────────── node gestures (drag / connect) ─────────────
   const startNodeGesture = useCallback((id, e) => {
     const g = gestureRef.current;
     const n = byId[String(id)];
@@ -236,11 +220,10 @@ export default function MindMapCanvas({
     g.target      = 'node';
     g.activeNodeId   = id;
     g.draggingNodeId = null;
-    g.dxW = world.x - n.x; // WORLD delta at touch-down
+    g.dxW = world.x - n.x;
     g.dyW = world.y - n.y;
     g.longPressFired = false;
 
-    // Desktop: Shift+click to connect (preserve old UX)
     if (!isTouchDevice && e.shiftKey) {
       if (pendingFromId == null) setPendingFromId(id);
       else if (pendingFromId !== id) {
@@ -255,7 +238,7 @@ export default function MindMapCanvas({
 
   const onNodePointerDown = (id) => (e) => {
     if (readOnly) return;
-    if (e.pointerType === 'touch') e.preventDefault(); // prevent page scroll during gesture
+    if (e.pointerType === 'touch') e.preventDefault();
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     startNodeGesture(id, e);
   };
@@ -264,18 +247,15 @@ export default function MindMapCanvas({
     const g = gestureRef.current;
     if (readOnly) return;
 
-    // Broadcast cursor when nothing active
     if (!g.draggingNodeId && g.target !== 'node' && sendCursor) {
       sendCursor({ x: e.clientX, y: e.clientY });
     }
-
     if (g.target !== 'node' || g.pointerId !== e.pointerId) return;
 
     const movedX = e.clientX - g.startX;
     const movedY = e.clientY - g.startY;
     const movedDist = Math.hypot(movedX, movedY);
 
-    // Start dragging after threshold
     if (g.draggingNodeId == null && movedDist >= DRAG_START_PX) {
       g.draggingNodeId = g.activeNodeId;
       setIsDragging(true);
@@ -286,22 +266,18 @@ export default function MindMapCanvas({
 
     if (g.draggingNodeId != null) {
       const id = g.draggingNodeId;
-
-      // Current moving node top-left in WORLD
       const local = toLocal(e.clientX, e.clientY);
       const world = localToWorld(local.x, local.y);
       const moveXW = Math.round(world.x - g.dxW);
       const moveYW = Math.round(world.y - g.dyW);
 
-      // Visual move
       const el = document.getElementById('node-' + id);
-      if (el) el.style.transform = 'translate3d(' + moveXW + 'px, ' + moveYW + 'px, 0)';
+      if (el) el.style.transform = `translate3d(${moveXW}px, ${moveYW}px, 0)`;
 
-      // Find nearest neighbor by shortest SCREEN distance between any ports
+      // find best side-port pair in SCREEN px
       let best = null;
       let bestDistSq = Infinity;
       const movingNode = byId[String(id)];
-
       for (const n of nodes) {
         if (n.id === id) continue;
         const pair = computeAnchorPair(movingNode, n, { x: moveXW, y: moveYW }, undefined);
@@ -311,7 +287,6 @@ export default function MindMapCanvas({
           best = { toId: n.id, axW: pair.axW, ayW: pair.ayW, bxW: pair.bxW, byW: pair.byW };
         }
       }
-
       if (best) {
         const dist = Math.sqrt(bestDistSq);
         if (dist <= NEAR_THRESHOLD) {
@@ -323,7 +298,7 @@ export default function MindMapCanvas({
         setRubber(null);
       }
 
-      if (e.pointerType === 'touch') e.preventDefault(); // avoid page scroll while dragging
+      if (e.pointerType === 'touch') e.preventDefault();
     }
   }, [byId, nodes, readOnly, sendCursor, toLocal, localToWorld, computeAnchorPair]);
 
@@ -336,7 +311,6 @@ export default function MindMapCanvas({
     const movedDist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
 
     if (g.draggingNodeId != null) {
-      // finalize move
       const id = g.draggingNodeId;
       const local = toLocal(e.clientX, e.clientY);
       const world = localToWorld(local.x, local.y);
@@ -344,19 +318,44 @@ export default function MindMapCanvas({
       const yW = Math.round(world.y - g.dyW);
       if (onUpdateNode) onUpdateNode(id, { x: xW, y: yW });
 
-      // finalize rubber edge if close enough (threshold uses screen px)
+      let connected = false;
+
+      // 1) connect if rubber is active & close
       if (rubber && rubber.fromId === id) {
         const aS = worldToLocal(rubber.axW, rubber.ayW);
         const bS = worldToLocal(rubber.bxW, rubber.byW);
         const dist = Math.hypot(bS.x - aS.x, bS.y - aS.y);
         if (dist <= NEAR_THRESHOLD && !hasEdge(rubber.fromId, rubber.toId) && onAddEdge) {
           onAddEdge({ fromId: rubber.fromId, toId: rubber.toId });
+          connected = true;
         }
       }
+
+      // 2) fallback: recompute best pair at final position and connect if close
+      if (!connected) {
+        let bestId = null;
+        let bestPair = null;
+        let bestDist = Infinity;
+        const movingNode = byId[String(id)];
+
+        for (const n of nodes) {
+          if (n.id === id) continue;
+          const pair = computeAnchorPair(movingNode, n, { x: xW, y: yW }, undefined);
+          if (!pair) continue;
+          const aS = worldToLocal(pair.axW, pair.ayW);
+          const bS = worldToLocal(pair.bxW, pair.byW);
+          const d = Math.hypot(bS.x - aS.x, bS.y - aS.y);
+          if (d < bestDist) { bestDist = d; bestId = n.id; bestPair = pair; }
+        }
+
+        if (bestPair && bestDist <= NEAR_THRESHOLD && !hasEdge(id, bestId) && onAddEdge) {
+          onAddEdge({ fromId: id, toId: bestId });
+        }
+      }
+
       setRubber(null);
       setIsDragging(false);
 
-      // re-measure in case size changed
       const el = document.getElementById('node-' + id);
       if (el) {
         const rect = el.getBoundingClientRect();
@@ -364,7 +363,6 @@ export default function MindMapCanvas({
         nodeSizeRef.current.set(String(id), { w: rect.width / s, h: rect.height / s });
       }
     } else if (g.target === 'node' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
-      // TAP on a node → tap-to-connect for touch (and mouse w/o Shift)
       const tappedId = g.activeNodeId;
       if (tappedId != null) {
         if (pendingFromId == null) {
@@ -378,7 +376,6 @@ export default function MindMapCanvas({
       }
     }
 
-    // clear gesture
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); }
     gestureRef.current = {
       pointerId: null, pointerType: '', downAt: 0,
@@ -388,9 +385,9 @@ export default function MindMapCanvas({
       dxW: 0, dyW: 0, panStartTx: 0, panStartTy: 0,
       pinchStart: null, longPressTimer: null, longPressFired: false
     };
-  }, [hasEdge, onAddEdge, onUpdateNode, pendingFromId, readOnly, rubber, toLocal, localToWorld, worldToLocal]);
+  }, [byId, computeAnchorPair, hasEdge, nodes, onAddEdge, onUpdateNode, readOnly, rubber, toLocal, localToWorld, worldToLocal]);
 
-  // ───────────────────────── canvas gestures: pan / pinch / add ──────────────────
+  // ───────────── canvas gestures: pan / pinch / add ─────────────
   const beginPan = useCallback(() => {
     const g = gestureRef.current;
     g.panStartTx = viewRef.current.tx;
@@ -405,13 +402,7 @@ export default function MindMapCanvas({
     const d0 = Math.hypot(dx, dy);
     const v0 = viewRef.current;
     const worldAtFocal = localToWorld(cx, cy);
-
-    gestureRef.current.pinchStart = {
-      scale0: v0.scale,
-      tx0: v0.tx,
-      ty0: v0.ty,
-      d0, cx, cy, worldAtFocal,
-    };
+    gestureRef.current.pinchStart = { scale0: v0.scale, tx0: v0.tx, ty0: v0.ty, d0, cx, cy, worldAtFocal };
     gestureRef.current.target = 'pinch';
   }, [localToWorld]);
 
@@ -421,7 +412,6 @@ export default function MindMapCanvas({
     const dx = p2.x - p1.x, dy = p2.y - p1.y;
     const d = Math.max(10, Math.hypot(dx, dy));
     let s = clampScale(ps.scale0 * (d / Math.max(10, ps.d0)));
-
     const tx = ps.cx - s * ps.worldAtFocal.x;
     const ty = ps.cy - s * ps.worldAtFocal.y;
     setView({ scale: s, tx, ty });
@@ -445,7 +435,6 @@ export default function MindMapCanvas({
     g.longPressFired = false;
     g.pinchStart     = null;
 
-    // On touch: set timer for long-press add; switch to pan if move exceeds threshold
     if (g.pointerType === 'touch') {
       const local = toLocal(e.clientX, e.clientY);
       g.longPressTimer = window.setTimeout(() => {
@@ -469,21 +458,17 @@ export default function MindMapCanvas({
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
     const movedDist = Math.hypot(dx, dy);
-
     if (g.target === 'pinch') return;
 
-    // Pan starts after tiny movement
     if (g.target === 'canvas' && movedDist >= DRAG_START_PX) {
       g.moved = true;
       if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
-      // Apply pan in LOCAL px (translate layer is in local px)
       const tx = g.panStartTx + dx;
       const ty = g.panStartTy + dy;
       setView((v) => ({ ...v, tx, ty }));
       if (e.pointerType === 'touch') e.preventDefault();
     }
 
-    // broadcast cursor even when on canvas
     if (sendCursor) sendCursor({ x: e.clientX, y: e.clientY });
   }, [readOnly, sendCursor, setView]);
 
@@ -499,9 +484,8 @@ export default function MindMapCanvas({
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
 
     if (g.longPressFired) {
-      // already added node via long-press
+      // already added via long-press
     } else if (g.pointerType === 'touch' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
-      // double-tap to add (LOCAL -> WORLD)
       const last = lastTapRef.current;
       const local = toLocal(e.clientX, e.clientY);
       const timeOk = now - last.t <= DOUBLE_TAP_MS;
@@ -515,7 +499,6 @@ export default function MindMapCanvas({
       }
     }
 
-    // reset canvas gesture state
     gestureRef.current.target = 'none';
   }, [localToWorld, onAddNode, readOnly, toLocal]);
 
@@ -534,7 +517,7 @@ export default function MindMapCanvas({
     };
   }, []);
 
-  // ───────────────────────── wheel zoom ─────────────────────────
+  // ───────────── wheel zoom ─────────────
   const onWheel = useCallback((e) => {
     if (readOnly) return;
     e.preventDefault();
@@ -552,7 +535,7 @@ export default function MindMapCanvas({
     setView({ scale: s1, tx, ty });
   }, [localToWorld, readOnly, setView, toLocal]);
 
-  // ───────────────────────── pinch (capture) ─────────────────────────
+  // ───────────── pinch (capture) ─────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
 
   const onContainerPointerDownCapture = useCallback((e) => {
@@ -583,7 +566,7 @@ export default function MindMapCanvas({
     if (activeTouchesRef.current.size === 2 && gestureRef.current.target === 'pinch') {
       const pts = Array.from(activeTouchesRef.current.values());
       applyPinch(pts[0], pts[1]);
-      e.preventDefault(); // prevent browser zoom/pan
+      e.preventDefault();
     }
   }, [applyPinch, readOnly, toLocal]);
 
@@ -594,22 +577,18 @@ export default function MindMapCanvas({
     activeTouchesRef.current.delete(e.pointerId);
 
     if (activeTouchesRef.current.size < 2 && gestureRef.current.target === 'pinch') {
-      // End pinch
       gestureRef.current.target = 'none';
       gestureRef.current.pinchStart = null;
     }
   }, [readOnly]);
 
-  // ───────────────────────── fit/reset helpers ─────────────────────────
+  // ───────────── fit/reset helpers ─────────────
   const contentBounds = useMemo(() => {
     if (!nodes || nodes.length === 0) return { x: 0, y: 0, w: 1, h: 1 };
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const n of nodes) {
       const sz = getSize(n.id);
-      const x0 = n.x;
-      const y0 = n.y;
-      const x1 = n.x + sz.w;
-      const y1 = n.y + sz.h;
+      const x0 = n.x, y0 = n.y, x1 = n.x + sz.w, y1 = n.y + sz.h;
       if (x0 < minX) minX = x0;
       if (y0 < minY) minY = y0;
       if (x1 > maxX) maxX = x1;
@@ -641,15 +620,6 @@ export default function MindMapCanvas({
     setView({ scale: 1, tx: 0, ty: 0 });
   }, [setView]);
 
-  // Rubber path (WORLD coords)
-  const rubberPath = useMemo(() => {
-    if (!rubber) return null;
-    const ax = rubber.axW, ay = rubber.ayW, bx = rubber.bxW, by = rubber.byW;
-    const cx = ax + (bx - ax) * RUBBER_STIFFNESS;
-    const cy = ay + (by - ay) * RUBBER_STIFFNESS;
-    return 'M ' + ax + ' ' + ay + ' Q ' + cx + ' ' + cy + ' ' + bx + ' ' + by;
-  }, [rubber]);
-
   return (
     <div
       ref={containerRef}
@@ -669,22 +639,22 @@ export default function MindMapCanvas({
       onPointerMoveCapture={onContainerPointerMoveCapture}
       onPointerUpCapture={onContainerPointerUpCapture}
     >
-      {/* Translate layer */}
       <div
         ref={viewportRef}
         className="mm-viewport"
-        style={{ transform: 'translate3d(' + view.tx + 'px,' + view.ty + 'px,0)' }}
+        style={{ transform: `translate3d(${view.tx}px, ${view.ty}px, 0)` }}
       >
-        {/* Scale layer */}
         <div
           ref={stageRef}
           className="mm-stage"
-          style={{ transform: 'scale(' + view.scale + ')' }}
+          style={{ transform: `scale(${view.scale})` }}
         >
           <EdgesLayer
             edges={edges}
             byId={byId}
             computeAnchorPair={computeAnchorPair}
+            rubber={rubber}
+            rubberStiffness={RUBBER_STIFFNESS}
           />
 
           <NodesLayer
