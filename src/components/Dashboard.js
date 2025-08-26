@@ -44,20 +44,18 @@ function Dashboard() {
   // UI state
   const [showNotificationsPopup, setShowNotificationsPopup] = useState(false);
 
-  // Ask AI (kept for future usage)
-  const [aiQuestion, setAiQuestion] = useState('');
-  const [aiAnswer, setAiAnswer] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState('');
-
   // Tabs — default to Mind Map first
   const [activeTab, setActiveTab] = useState('mind-map');
 
-  // NEW: Drawing Mode toggle (Ask AI)
+  // Drawing Mode (Ask AI)
   const [isDrawingMode, setIsDrawingMode] = useState(false);
   const toggleDrawingMode = useCallback(() => {
     setIsDrawingMode((p) => !p);
   }, []);
+
+  // Map dropdown state (Ask AI)
+  const [userMaps, setUserMaps] = useState([]);
+  const [selectedMapName, setSelectedMapName] = useState('');
 
   // Feed state
   const [newPostContent, setNewPostContent] = useState('');
@@ -129,8 +127,35 @@ function Dashboard() {
         }
       }
     })();
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, [user]);
+
+  // Load the user's maps (for Ask AI dropdown)
+  useEffect(() => {
+    let ignore = false;
+    (async () => {
+      try {
+        const data = await apiFetch('maps', { method: 'GET' }); // backend: GET /api/maps
+        if (ignore) return;
+        const list = Array.isArray(data?.maps) ? data.maps : [];
+        setUserMaps(list);
+        if (list.length && !selectedMapName) {
+          setSelectedMapName(list[0].title || '');
+        }
+      } catch (e) {
+        if (!ignore) {
+          console.error('Failed to load maps:', e);
+          setUserMaps([]);
+          setSelectedMapName('');
+        }
+      }
+    })();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedMapName]);
 
   // Central user for MindMap (must exist before building mindMapProps)
   const centralUser = {
@@ -226,16 +251,18 @@ function Dashboard() {
     onViewStory: handleViewStory,
   };
 
-  // Ask AI props (pass Drawing Mode down so the panel/hook can prepend `/draw`)
+  // Ask AI props (pass Drawing Mode + selected map name)
   const askAiProps = {
     isDrawingMode,
-    toggleDrawingMode,
+    selectedMapName,
   };
   // --------------------------------------------------------------
 
   return (
     <div className="dashboard-page">
-      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <div className="dashboard-container">
         <div className="main-content" id="main-content" tabIndex="-1">
           {/* Tabs */}
@@ -293,25 +320,47 @@ function Dashboard() {
 
           {/* Tab content */}
           <div className="feeds-container">
-            {activeTab === 'mind-map'   && <MindMapTabPanel {...mindMapProps} />}
+            {activeTab === 'mind-map' && <MindMapTabPanel {...mindMapProps} />}
             {activeTab === 'shared-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
-            {activeTab === 'feed'       && <FeedTabPanel {...feedProps} />}
+            {activeTab === 'feed' && <FeedTabPanel {...feedProps} />}
 
             {activeTab === 'ask-ai' && (
               <>
-                {/* Beautiful Drawing Mode toggle bar (only visible on Ask Ai tab) */}
-                <div className="drawing-toggle" role="group" aria-label="Drawing Mode">
-                  <span className="drawing-toggle__label">Drawing Mode</span>
-                  <label className="drawing-toggle__switch" aria-hidden="true">
-                    <input
-                      type="checkbox"
-                      className="drawing-toggle__checkbox"
-                      checked={isDrawingMode}
-                      onChange={toggleDrawingMode}
-                      aria-label="Toggle Drawing Mode"
-                    />
-                    <span className="drawing-toggle__thumb" />
-                  </label>
+                {/* Ask AI toolbar: target map + drawing toggle */}
+                <div className="askai-toolbar" role="group" aria-label="Ask AI toolbar">
+                  <div className="map-picker">
+                    <label htmlFor="mapNameSelect" className="map-picker__label">
+                      Target map
+                    </label>
+                    <select
+                      id="mapNameSelect"
+                      className="map-picker__select"
+                      value={selectedMapName}
+                      onChange={(e) => setSelectedMapName(e.target.value)}
+                      aria-label="Select target mind map"
+                    >
+                      {userMaps.length === 0 && <option value="" disabled>Loading maps…</option>}
+                      {userMaps.map((m) => (
+                        <option key={m.id} value={m.title}>
+                          {m.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="drawing-toggle" role="group" aria-label="Drawing Mode">
+                    <span className="drawing-toggle__label">Drawing Mode</span>
+                    <label className="drawing-toggle__switch" aria-hidden="true">
+                      <input
+                        type="checkbox"
+                        className="drawing-toggle__checkbox"
+                        checked={isDrawingMode}
+                        onChange={toggleDrawingMode}
+                        aria-label="Toggle Drawing Mode"
+                      />
+                      <span className="drawing-toggle__thumb" />
+                    </label>
+                  </div>
                 </div>
 
                 <AskAiPanel {...askAiProps} />
@@ -321,12 +370,7 @@ function Dashboard() {
         </div>
 
         {/* Story modal */}
-        {showStoryModal && (
-          <StoryModal
-            storyUserId={storyUserId}
-            onClose={() => setShowStoryModal(false)}
-          />
-        )}
+        {showStoryModal && <StoryModal storyUserId={storyUserId} onClose={() => setShowStoryModal(false)} />}
 
         {/* Notifications Popup */}
         {showNotificationsPopup && (
