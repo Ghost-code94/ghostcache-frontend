@@ -17,6 +17,289 @@ const MIN_SCALE = 0.25;
 const MAX_SCALE = 3.0;
 const WHEEL_ZOOM_STEP = 1.1;     // zoom speed per wheel "notch"
 
+// ──────────────────────────────────────────────────────────────────────
+// Minimap (internal component)
+// ──────────────────────────────────────────────────────────────────────
+function Minimap({
+  nodes,
+  edges,
+  nodeSizeRef,
+  view,
+  setView,
+  containerW,
+  containerH,
+  width = 168,
+  height = 128,
+  padding = 8,
+}) {
+  const boxW = width;
+  const boxH = height;
+  const innerW = boxW - padding * 2;
+  const innerH = boxH - padding * 2;
+
+  // World content bounds (with padding)
+  const bounds = useMemo(() => {
+    if (!nodes || nodes.length === 0) {
+      return { x: 0, y: 0, w: 1, h: 1 };
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      const key = String(n.id);
+      const sz = (nodeSizeRef && nodeSizeRef.current && nodeSizeRef.current.get(key)) || { w: 160, h: 48 };
+      const x0 = n.x;
+      const y0 = n.y;
+      const x1 = n.x + sz.w;
+      const y1 = n.y + sz.h;
+      if (x0 < minX) minX = x0;
+      if (y0 < minY) minY = y0;
+      if (x1 > maxX) maxX = x1;
+      if (y1 > maxY) maxY = y1;
+    }
+    const pad = 40;
+    const x = minX - pad;
+    const y = minY - pad;
+    const w = Math.max(1, (maxX - minX) + pad * 2);
+    const h = Math.max(1, (maxY - minY) + pad * 2);
+    return { x, y, w, h };
+  }, [nodes, nodeSizeRef]);
+
+  const miniScale = Math.min(innerW / bounds.w, innerH / bounds.h);
+
+  const toMini = useCallback((wx, wy) => {
+    return {
+      x: padding + (wx - bounds.x) * miniScale,
+      y: padding + (wy - bounds.y) * miniScale,
+    };
+  }, [bounds, miniScale, padding]);
+
+  const fromMini = useCallback((mx, my) => {
+    return {
+      x: bounds.x + (mx - padding) / miniScale,
+      y: bounds.y + (my - padding) / miniScale,
+    };
+  }, [bounds, miniScale, padding]);
+
+  // Current world viewport -> mini rect
+  const worldX0 = (-view.tx) / (view.scale || 1);
+  const worldY0 = (-view.ty) / (view.scale || 1);
+  const worldW  = (containerW > 0 ? containerW : 1) / (view.scale || 1);
+  const worldH  = (containerH > 0 ? containerH : 1) / (view.scale || 1);
+
+  const tl = toMini(worldX0, worldY0);
+  const br = toMini(worldX0 + worldW, worldY0 + worldH);
+  const vp = { x: tl.x, y: tl.y, w: br.x - tl.x, h: br.y - tl.y };
+
+  // Drag-to-pan in minimap
+  const draggingRef = useRef(false);
+
+  const centerToMiniPoint = useCallback((mx, my) => {
+    const world = fromMini(mx, my);
+    const cx = containerW / 2;
+    const cy = containerH / 2;
+    const s  = view.scale || 1;
+    const tx = cx - s * world.x;
+    const ty = cy - s * world.y;
+    setView({ scale: s, tx, ty });
+  }, [containerH, containerW, fromMini, setView, view.scale]);
+
+  const onPointerDown = useCallback((e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    draggingRef.current = true;
+    centerToMiniPoint(mx, my);
+    e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }, [centerToMiniPoint]);
+
+  const onPointerMove = useCallback((e) => {
+    if (!draggingRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    centerToMiniPoint(e.clientX - rect.left, e.clientY - rect.top);
+    e.preventDefault();
+  }, [centerToMiniPoint]);
+
+  const onPointerUp = useCallback((e) => {
+    draggingRef.current = false;
+    e.preventDefault();
+  }, []);
+
+  // Wheel zoom in minimap (zoom around wheel position)
+  const onWheelMini = useCallback((e) => {
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    // mini -> world focal
+    const focalW = fromMini(mx, my);
+
+    // zoom factor
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const factor = dir > 0 ? WHEEL_ZOOM_STEP : (1 / WHEEL_ZOOM_STEP);
+    const s0 = view.scale || 1;
+    let s1 = Math.min(MAX_SCALE, Math.max(MIN_SCALE, s0 * factor));
+
+    // keep focal under cursor stable
+    const tx = (mx) - (s1 * (focalW.x - bounds.x) * miniScale) - padding + (padding - (bounds.x * miniScale)) /* canceling extra terms */;
+    // The above gets complicated because we're mixing mini coords; instead compute with main canvas math:
+    // We want local = tx' + s' * world. local should equal the main canvas local at (cx,cy).
+    // Use main approach: position focal at same screen center:
+    const cx = containerW / 2;
+    const cy = containerH / 2;
+    const newTx = cx - s1 * focalW.x;
+    const newTy = cy - s1 * focalW.y;
+
+    setView({ scale: s1, tx: newTx, ty: newTy });
+  }, [bounds, containerH, containerW, fromMini, setView, view.scale]);
+
+  // Simple pinch-to-zoom inside the minimap
+  const touchesRef = useRef(new Map());
+  const pinchStartRef = useRef(null);
+
+  const beginPinchMini = useCallback((p1, p2) => {
+    const cx = (p1.x + p2.x) / 2;
+    const cy = (p1.y + p2.y) / 2;
+    const dx = p2.x - p1.x; const dy = p2.y - p1.y;
+    const d0 = Math.max(10, Math.hypot(dx, dy));
+    const s0 = view.scale || 1;
+    // world focal under minimap point (cx,cy)
+    const world = fromMini(cx, cy);
+    pinchStartRef.current = { d0, s0, cx, cy, world };
+  }, [fromMini, view.scale]);
+
+  const applyPinchMini = useCallback((p1, p2) => {
+    if (!pinchStartRef.current) return;
+    const ps = pinchStartRef.current;
+    const dx = p2.x - p1.x; const dy = p2.y - p1.y;
+    const d  = Math.max(10, Math.hypot(dx, dy));
+    let s1 = Math.min(MAX_SCALE, Math.max(MIN_SCALE, ps.s0 * (d / ps.d0)));
+
+    const cx = containerW / 2;
+    const cy = containerH / 2;
+    const tx = cx - s1 * ps.world.x;
+    const ty = cy - s1 * ps.world.y;
+    setView({ scale: s1, tx, ty });
+  }, [containerW, containerH, setView]);
+
+  const onMiniPointerDown = useCallback((e) => {
+    if (e.pointerType === 'touch') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      touchesRef.current.set(e.pointerId, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      if (touchesRef.current.size === 2) {
+        const pts = Array.from(touchesRef.current.values());
+        beginPinchMini(pts[0], pts[1]);
+      }
+    }
+  }, [beginPinchMini]);
+
+  const onMiniPointerMove = useCallback((e) => {
+    if (e.pointerType === 'touch' && touchesRef.current.has(e.pointerId)) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      touchesRef.current.set(e.pointerId, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      if (touchesRef.current.size === 2) {
+        const pts = Array.from(touchesRef.current.values());
+        applyPinchMini(pts[0], pts[1]);
+        e.preventDefault();
+      }
+    }
+  }, [applyPinchMini]);
+
+  const onMiniPointerUp = useCallback((e) => {
+    if (e.pointerType === 'touch') {
+      touchesRef.current.delete(e.pointerId);
+      if (touchesRef.current.size < 2) {
+        pinchStartRef.current = null;
+      }
+    }
+  }, []);
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        right: 12,
+        bottom: 12,
+        width: boxW,
+        height: boxH,
+        background: 'rgba(0,0,0,0.35)',
+        border: '1px solid #26314f',
+        borderRadius: 8,
+        backdropFilter: 'blur(2px)',
+        touchAction: 'none',
+        zIndex: 5
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onWheel={onWheelMini}
+      onPointerDownCapture={onMiniPointerDown}
+      onPointerMoveCapture={onMiniPointerMove}
+      onPointerUpCapture={onMiniPointerUp}
+      aria-label="Minimap"
+    >
+      <svg width={boxW} height={boxH} style={{ display: 'block' }}>
+        {/* content frame */}
+        <rect x={padding} y={padding} width={innerW} height={innerH}
+              fill="#0b1020" stroke="rgba(180,196,255,0.25)"/>
+        {/* edges (tiny strokes) */}
+        {edges.map((e, i) => {
+          const a = nodes.find(n => n.id === e.fromId);
+          const b = nodes.find(n => n.id === e.toId);
+          if (!a || !b) return null;
+          const aw = toMini(a.x + 80, a.y + 24);
+          const bw = toMini(b.x + 80, b.y + 24);
+          return (
+            <line
+              key={'mini-e-' + i}
+              x1={aw.x}
+              y1={aw.y}
+              x2={bw.x}
+              y2={bw.y}
+              stroke="rgba(180,196,255,0.35)"
+              strokeWidth="1"
+            />
+          );
+        })}
+        {/* nodes */}
+        {nodes.map((n) => {
+          const key = String(n.id);
+          const sz = (nodeSizeRef && nodeSizeRef.current && nodeSizeRef.current.get(key)) || { w: 160, h: 48 };
+          const p  = toMini(n.x, n.y);
+          const w  = Math.max(12, sz.w * miniScale);
+          const h  = Math.max(8,  sz.h * miniScale);
+          return (
+            <rect
+              key={'mini-n-' + n.id}
+              x={p.x}
+              y={p.y}
+              width={w}
+              height={h}
+              rx="2"
+              ry="2"
+              fill="#11182b"
+              stroke="#26314f"
+            />
+          );
+        })}
+        {/* viewport */}
+        <rect
+          x={vp.x}
+          y={vp.y}
+          width={Math.max(6, vp.w)}
+          height={Math.max(6, vp.h)}
+          fill="rgba(106,166,255,0.15)"
+          stroke="#6aa6ff"
+          strokeWidth="1"
+        />
+      </svg>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Main Canvas
+// ──────────────────────────────────────────────────────────────────────
 export default function MindMapCanvas({
   nodes,
   edges,
@@ -40,6 +323,19 @@ export default function MindMapCanvas({
   const setView = useCallback((v) => {
     viewRef.current = typeof v === 'function' ? v(viewRef.current) : v;
     _setView(viewRef.current);
+  }, []);
+
+  // Container size (for viewport calculations / minimap)
+  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      setContainerSize({ w: el.clientWidth, h: el.clientHeight });
+    });
+    ro.observe(el);
+    setContainerSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
   }, []);
 
   const [pendingFromId, setPendingFromId] = useState(null); // connect source
@@ -69,7 +365,7 @@ export default function MindMapCanvas({
     panStartTy: 0,
 
     // For pinch
-    pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy } (cx,cy in LOCAL screen coords)
+    pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy, worldAtFocal }
 
     // Touch add helpers
     longPressTimer: null,
@@ -175,8 +471,8 @@ export default function MindMapCanvas({
   // ──────────────────────────────────────────────────────────────────────
   const handleDoubleClick = useCallback((e) => {
     if (readOnly) return;
-    const maybeTouch = e.nativeEvent && typeof e.nativeEvent.pointerType === 'string'
-      ? e.nativeEvent.pointerType === 'touch'
+    const maybeTouch = (e.nativeEvent && typeof e.nativeEvent.pointerType === 'string')
+      ? (e.nativeEvent.pointerType === 'touch')
       : false;
     if (maybeTouch) return;
 
@@ -363,16 +659,12 @@ export default function MindMapCanvas({
   // ──────────────────────────────────────────────────────────────────────
   // Canvas gestures — pan (1-finger), pinch zoom (2-finger), long-press/double-tap add
   // ──────────────────────────────────────────────────────────────────────
-  const beginPan = useCallback((e) => {
+  const beginPan = useCallback(() => {
     const g = gestureRef.current;
     g.panStartTx = viewRef.current.tx;
     g.panStartTy = viewRef.current.ty;
     g.target = 'canvas';
   }, []);
-
-  const applyPan = useCallback((dx, dy) => {
-    setView((v) => ({ ...v, tx: v.tx + dx, ty: v.ty + dy }));
-  }, [setView]);
 
   const beginPinch = useCallback((p1, p2) => {
     // p1, p2 are LOCAL coords
@@ -405,8 +697,6 @@ export default function MindMapCanvas({
     let s = clampScale(ps.scale0 * (d / Math.max(10, ps.d0)));
 
     // keep the world point under the pinch center stable
-    // world -> screen: screen = translate(tx,ty) + scale * world
-    // we want: cx,cy = tx' + s * worldAtFocal
     const tx = ps.cx - s * ps.worldAtFocal.x;
     const ty = ps.cy - s * ps.worldAtFocal.y;
 
@@ -415,7 +705,7 @@ export default function MindMapCanvas({
 
   const onCanvasPointerDown = useCallback((e) => {
     if (readOnly) return;
-    // We only start canvas gesture if pointerdown hits the canvas itself
+    // Only start canvas gesture if pointerdown hits the canvas itself
     if (e.target !== e.currentTarget) return;
 
     const g = gestureRef.current;
@@ -446,7 +736,7 @@ export default function MindMapCanvas({
     // We don't commit to pan yet; wait for movement
     g.target = 'canvas';
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
-    beginPan(e);
+    beginPan();
   }, [beginPan, localToWorld, onAddNode, readOnly, toLocal, isTouchDevice]);
 
   const onCanvasPointerMove = useCallback((e) => {
@@ -458,7 +748,6 @@ export default function MindMapCanvas({
     const dy = e.clientY - g.startY;
     const movedDist = Math.hypot(dx, dy);
 
-    // If we’re in pinch mode, do nothing here; pinch handler will run in onPointerMoveCapture on the container
     if (g.target === 'pinch') return;
 
     // Pan starts after tiny movement
@@ -528,7 +817,6 @@ export default function MindMapCanvas({
   // ──────────────────────────────────────────────────────────────────────
   const onWheel = useCallback((e) => {
     if (readOnly) return;
-    // Normalize wheel/trackpad; prefer deltaY for zoom. Prevent page scroll.
     e.preventDefault();
 
     const local = toLocal(e.clientX, e.clientY);
@@ -547,11 +835,10 @@ export default function MindMapCanvas({
   }, [localToWorld, readOnly, setView, toLocal]);
 
   // ──────────────────────────────────────────────────────────────────────
-  // Multi-touch pinch: we detect second pointer and run pinch updates
+  // Multi-touch pinch: detect second pointer on the container
   // ──────────────────────────────────────────────────────────────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
 
-  // We capture on the outer container to see both pointers even if a node was first target
   const onContainerPointerDownCapture = useCallback((e) => {
     if (readOnly) return;
     if (e.pointerType !== 'touch') return;
@@ -598,6 +885,49 @@ export default function MindMapCanvas({
       gestureRef.current.pinchStart = null;
     }
   }, [readOnly]);
+
+  // ──────────────────────────────────────────────────────────────────────
+  // Fit / Reset helpers (also handy with minimap)
+  // ──────────────────────────────────────────────────────────────────────
+  const contentBounds = useMemo(() => {
+    if (!nodes || nodes.length === 0) return { x: 0, y: 0, w: 1, h: 1 };
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      const sz = nodeSizeRef.current.get(String(n.id)) || { w: 160, h: 48 };
+      const x0 = n.x;
+      const y0 = n.y;
+      const x1 = n.x + sz.w;
+      const y1 = n.y + sz.h;
+      if (x0 < minX) minX = x0;
+      if (y0 < minY) minY = y0;
+      if (x1 > maxX) maxX = x1;
+      if (y1 > maxY) maxY = y1;
+    }
+    const pad = 60;
+    const x = minX - pad;
+    const y = minY - pad;
+    const w = Math.max(1, (maxX - minX) + pad * 2);
+    const h = Math.max(1, (maxY - minY) + pad * 2);
+    return { x, y, w, h };
+  }, [nodes]);
+
+  const fitToContent = useCallback(() => {
+    const cw = containerSize.w;
+    const ch = containerSize.h;
+    if (!cw || !ch) return;
+    const scale = clampScale(Math.min(cw / contentBounds.w, ch / contentBounds.h) * 0.9);
+    const cx = cw / 2;
+    const cy = ch / 2;
+    const centerX = contentBounds.x + contentBounds.w / 2;
+    const centerY = contentBounds.y + contentBounds.h / 2;
+    const tx = cx - scale * centerX;
+    const ty = cy - scale * centerY;
+    setView({ scale, tx, ty });
+  }, [containerSize.h, containerSize.w, contentBounds, setView]);
+
+  const resetView = useCallback(() => {
+    setView({ scale: 1, tx: 0, ty: 0 });
+  }, [setView]);
 
   // ──────────────────────────────────────────────────────────────────────
   // Path d for smooth, rubbery quadratic curve (WORLD coords)
@@ -685,7 +1015,8 @@ export default function MindMapCanvas({
                   readOnly={readOnly}
                   disabled={readOnly}
                   onBlur={readOnly ? undefined : (e) => {
-                    const val = (e.target && typeof e.target.value === 'string') ? e.target.value.slice(0, 2000) : '';
+                    const hasTarget = !!e.target;
+                    const val = hasTarget && typeof e.target.value === 'string' ? e.target.value.slice(0, 2000) : '';
                     if (onUpdateNode) onUpdateNode(n.id, { text: val });
                   }}
                 />
@@ -701,6 +1032,60 @@ export default function MindMapCanvas({
             );
           })}
         </div>
+      </div>
+
+      {/* Minimap overlay */}
+      <Minimap
+        nodes={nodes}
+        edges={edges}
+        nodeSizeRef={nodeSizeRef}
+        view={view}
+        setView={setView}
+        containerW={containerSize.w}
+        containerH={containerSize.h}
+      />
+
+      {/* Tiny view tools (inline styles to avoid CSS changes) */}
+      <div
+        style={{
+          position: 'absolute',
+          right: 12,
+          bottom: 12 + 128 + 8, // just above the minimap
+          display: 'flex',
+          gap: 8,
+          zIndex: 6
+        }}
+      >
+        <button
+          type="button"
+          onClick={fitToContent}
+          title="Fit to content"
+          style={{
+            background: '#11182b',
+            color: '#e6ebff',
+            border: '1px solid #26314f',
+            borderRadius: 6,
+            padding: '6px 10px',
+            cursor: 'pointer'
+          }}
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          onClick={resetView}
+          title="Reset view"
+          style={{
+            background: '#11182b',
+            color: '#e6ebff',
+            border: '1px solid #26314f',
+            borderRadius: 6,
+            padding: '6px 10px',
+            cursor: 'pointer'
+          }}
+        >
+          Reset
+        </button>
       </div>
     </div>
   );
