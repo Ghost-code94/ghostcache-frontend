@@ -53,6 +53,12 @@ function Dashboard() {
   // Tabs — default to Mind Map first
   const [activeTab, setActiveTab] = useState('mind-map');
 
+  // NEW: Drawing Mode toggle (Ask AI)
+  const [isDrawingMode, setIsDrawingMode] = useState(false);
+  const toggleDrawingMode = useCallback(() => {
+    setIsDrawingMode((p) => !p);
+  }, []);
+
   // Feed state
   const [newPostContent, setNewPostContent] = useState('');
   const [isPosting, setIsPosting] = useState(false);
@@ -219,6 +225,12 @@ function Dashboard() {
     connectedUsers,
     onViewStory: handleViewStory,
   };
+
+  // Ask AI props (pass Drawing Mode down so the panel/hook can prepend `/draw`)
+  const askAiProps = {
+    isDrawingMode,
+    toggleDrawingMode,
+  };
   // --------------------------------------------------------------
 
   return (
@@ -284,7 +296,27 @@ function Dashboard() {
             {activeTab === 'mind-map'   && <MindMapTabPanel {...mindMapProps} />}
             {activeTab === 'shared-feed' && <LiveFeedTabPanel {...liveFeedProps} />}
             {activeTab === 'feed'       && <FeedTabPanel {...feedProps} />}
-            {activeTab === 'ask-ai'     && <AskAiPanel />}
+
+            {activeTab === 'ask-ai' && (
+              <>
+                {/* Beautiful Drawing Mode toggle bar (only visible on Ask Ai tab) */}
+                <div className="drawing-toggle" role="group" aria-label="Drawing Mode">
+                  <span className="drawing-toggle__label">Drawing Mode</span>
+                  <label className="drawing-toggle__switch" aria-hidden="true">
+                    <input
+                      type="checkbox"
+                      className="drawing-toggle__checkbox"
+                      checked={isDrawingMode}
+                      onChange={toggleDrawingMode}
+                      aria-label="Toggle Drawing Mode"
+                    />
+                    <span className="drawing-toggle__thumb" />
+                  </label>
+                </div>
+
+                <AskAiPanel {...askAiProps} />
+              </>
+            )}
           </div>
         </div>
 
