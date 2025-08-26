@@ -11,10 +11,18 @@ export function useOpenAiQuery() {
   const [error, setError] = useState('');
   const [isApiSettingsOpen, setIsApiSettingsOpen] = useState(false);
 
+  // NEW: Drawing Mode toggle state
+  const [isDrawingMode, setIsDrawingMode] = useState(false);
+
   const queryCache = useRef({});
 
   const toggleApiSettings = useCallback(() => {
     setIsApiSettingsOpen((p) => !p);
+  }, []);
+
+  // NEW: Drawing Mode toggle handler
+  const toggleDrawingMode = useCallback(() => {
+    setIsDrawingMode((p) => !p);
   }, []);
 
   const handleClear = useCallback(() => {
@@ -44,9 +52,12 @@ export function useOpenAiQuery() {
     setError('');
     setAnswer('');
 
+    // Build the actual prompt (prepend /draw in Drawing Mode)
+    const effectiveQuestion = isDrawingMode ? `/draw ${question}` : question;
+
     // cache hit
-    if (queryCache.current[question]) {
-      setAnswer(queryCache.current[question]);
+    if (queryCache.current[effectiveQuestion]) {
+      setAnswer(queryCache.current[effectiveQuestion]);
       setIsLoading(false);
       return;
     }
@@ -55,24 +66,37 @@ export function useOpenAiQuery() {
       const response = await apiFetch('chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question: effectiveQuestion }),
       });
-      if (response.message) {
+
+      // Handle normal chat
+      if (typeof response?.message === 'string') {
         setAnswer(response.message);
-        queryCache.current[question] = response.message;
-      } else {
-        const msg = 'No answer received.';
-        setError(msg);
-        toast.error(msg);
+        queryCache.current[effectiveQuestion] = response.message;
+        return;
       }
+
+      // NEW: Handle draw results without throwing an error
+      if (response?.command === 'draw_ops_result' && Array.isArray(response?.results)) {
+        const count = response.results.length;
+        const msg = `Applied ${count} canvas ${count === 1 ? 'change' : 'changes'}.`;
+        setAnswer(msg);
+        toast.success(msg);
+        queryCache.current[effectiveQuestion] = msg;
+        return;
+      }
+
+      const msg = 'No answer received.';
+      setError(msg);
+      toast.error(msg);
     } catch (err) {
-      const msg = err.message || 'Failed to query OpenAI API.';
+      const msg = err?.message || 'Failed to query OpenAI API.';
       setError(msg);
       toast.error(msg);
     } finally {
       setIsLoading(false);
     }
-  }, [question]);
+  }, [question, isDrawingMode]);
 
   const handleSaveApiKey = useCallback(async (event) => {
     event?.preventDefault?.();
@@ -90,7 +114,7 @@ export function useOpenAiQuery() {
       if (response.message) toast.success(response.message);
       else toast.error('Failed to save API key.');
     } catch (err) {
-      toast.error(err.message || 'Failed to save API key.');
+      toast.error(err?.message || 'Failed to save API key.');
     } finally {
       setIsSavingApiKey(false);
     }
@@ -105,6 +129,7 @@ export function useOpenAiQuery() {
     isSavingApiKey,
     error,
     isApiSettingsOpen,
+    isDrawingMode,               // NEW
 
     // setters
     setQuestion,
@@ -112,6 +137,7 @@ export function useOpenAiQuery() {
 
     // handlers
     toggleApiSettings,
+    toggleDrawingMode,           // NEW
     handleClear,
     handleCopy,
     handleQuery,
