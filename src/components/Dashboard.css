@@ -1067,6 +1067,93 @@ textarea:focus {
     transform: scale(0.95);
   }
   
+/* Ask AI toolbar row */
+.askai-toolbar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+  }
+  
+  /* Map picker */
+  .map-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .map-picker__label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+  
+  .map-picker__select {
+    min-width: 220px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    color: var(--color-text);
+    transition: border-color var(--transition-duration);
+  }
+  .map-picker__select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+  
+  /* Drawing toggle (matches your earlier styles) */
+  .drawing-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .drawing-toggle__label {
+    font-weight: 600;
+  }
+  .drawing-toggle__switch {
+    position: relative;
+    width: 52px;
+    height: 28px;
+    display: inline-block;
+  }
+  .drawing-toggle__checkbox {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .drawing-toggle__thumb {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: var(--color-grey);
+    border-radius: 999px;
+    transition: transform var(--transition-duration), background var(--transition-duration);
+  }
+  .drawing-toggle__thumb::after {
+    content: '';
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    transition: transform var(--transition-duration);
+  }
+  .drawing-toggle__checkbox:checked + .drawing-toggle__thumb {
+    background: var(--color-primary);
+  }
+  .drawing-toggle__checkbox:checked + .drawing-toggle__thumb::after {
+    transform: translateX(24px);
+  }
+  
 /* =========================
     17. End of CSS
 ========================= */
