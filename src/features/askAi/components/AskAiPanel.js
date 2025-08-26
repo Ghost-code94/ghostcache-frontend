@@ -1,6 +1,6 @@
 // src/features/askAi/components/AskAiPanel.jsx
 import React from 'react';
-import { useOpenAiQuery } from '../../pages/openai-query/useOpenAiQuery';
+import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   // Drive the hook with the selected map and drawing-mode from the parent
