@@ -1,6 +1,9 @@
 // src/pages/mindmap/MindMapCanvas.js
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Minimap from './Minimap';
+import Minimap from './components/Minimap';
+import EdgesLayer from './components/EdgesLayer';
+import NodesLayer from './components/NodesLayer';
+import ViewControls from './components/ViewControls';
 import './MindMapCanvas.css';
 
 const NEAR_THRESHOLD   = 140;    // px (screen space) to consider "near"
@@ -18,9 +21,6 @@ const MIN_SCALE = 0.25;
 const MAX_SCALE = 3.0;
 const WHEEL_ZOOM_STEP = 1.1;     // zoom speed per wheel "notch"
 
-// ──────────────────────────────────────────────────────────────────────
-// Main Canvas (now imports and uses external Minimap.jsx)
-// ──────────────────────────────────────────────────────────────────────
 export default function MindMapCanvas({
   nodes,
   edges,
@@ -76,19 +76,9 @@ export default function MindMapCanvas({
     target: 'none',        // 'node' | 'canvas' | 'pinch' | 'none'
     activeNodeId: null,    // node we pressed on
     draggingNodeId: null,  // node id when dragging after threshold
-
-    // For node drag (WORLD delta at pointer down)
-    dxW: 0,
-    dyW: 0,
-
-    // For canvas pan
-    panStartTx: 0,
-    panStartTy: 0,
-
-    // For pinch
+    dxW: 0, dyW: 0,        // WORLD delta at pointer down
+    panStartTx: 0, panStartTy: 0,
     pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy, worldAtFocal }
-
-    // Touch add helpers
     longPressTimer: null,
     longPressFired: false,
   });
@@ -112,9 +102,7 @@ export default function MindMapCanvas({
     );
   }, [edges]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Helpers: coords & transforms
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── helpers: coords & transforms ─────────────────────────
   const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
   const toLocal = useCallback((clientX, clientY) => {
@@ -123,21 +111,19 @@ export default function MindMapCanvas({
     return { x: Math.round(clientX - rect.left), y: Math.round(clientY - rect.top) };
   }, []);
 
-  // Local screen -> WORLD
   const localToWorld = useCallback((lx, ly) => {
     const v = viewRef.current;
     const s = v.scale || 1;
     return { x: (lx - v.tx) / s, y: (ly - v.ty) / s };
   }, []);
 
-  // WORLD -> Local screen
   const worldToLocal = useCallback((wx, wy) => {
     const v = viewRef.current;
     const s = v.scale || 1;
     return { x: v.tx + s * wx, y: v.ty + s * wy };
   }, []);
 
-  // Measure node sizes (WORLD units). Divide by current scale since DOM reports post-transform pixels.
+  // size cache in WORLD units
   const measureAll = useCallback(() => {
     const m = nodeSizeRef.current;
     const s = viewRef.current.scale || 1;
@@ -149,10 +135,8 @@ export default function MindMapCanvas({
       }
     });
   }, [nodes]);
-
   useEffect(() => { measureAll(); }, [measureAll]);
 
-  // Upgrade measuring to react to element size changes
   useEffect(() => {
     const ro = new ResizeObserver(entries => {
       const s = viewRef.current.scale || 1;
@@ -174,7 +158,6 @@ export default function MindMapCanvas({
   }, []);
 
   const nearestNodeToPointScreen = useCallback((mx, my, excludeId) => {
-    // Find nearest by SCREEN distance so threshold is consistent under zoom
     let best = null, bestD2 = Infinity;
     for (const n of nodes) {
       if (n.id === excludeId) continue;
@@ -187,9 +170,7 @@ export default function MindMapCanvas({
     return best;
   }, [nodes, centerOfWorld, worldToLocal]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Desktop: double-click add node. (Touch uses long-press / double-tap)
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── double-click add (desktop) ─────────────────────────
   const handleDoubleClick = useCallback((e) => {
     if (readOnly) return;
     const maybeTouch = (e.nativeEvent && typeof e.nativeEvent.pointerType === 'string')
@@ -202,9 +183,7 @@ export default function MindMapCanvas({
     if (onAddNode) onAddNode({ text: 'New Node', x: w.x, y: w.y, parentId: null });
   }, [onAddNode, readOnly, toLocal, localToWorld]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Node gestures (tap / drag / connect)
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── node gestures (drag / connect) ──────────────────────
   const startNodeGesture = useCallback((id, e) => {
     const g = gestureRef.current;
     const n = byId[String(id)];
@@ -228,7 +207,6 @@ export default function MindMapCanvas({
     g.dyW = world.y - n.y;
     g.longPressFired = false;
 
-    // Desktop: Shift+click to connect (preserve old UX)
     if (!isTouchDevice && e.shiftKey) {
       if (pendingFromId == null) setPendingFromId(id);
       else if (pendingFromId !== id) {
@@ -243,7 +221,7 @@ export default function MindMapCanvas({
 
   const onNodePointerDown = (id) => (e) => {
     if (readOnly) return;
-    if (e.pointerType === 'touch') e.preventDefault(); // prevent page scroll during gesture
+    if (e.pointerType === 'touch') e.preventDefault();
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     startNodeGesture(id, e);
   };
@@ -252,7 +230,6 @@ export default function MindMapCanvas({
     const g = gestureRef.current;
     if (readOnly) return;
 
-    // Broadcast cursor when nothing active
     if (!g.draggingNodeId && g.target !== 'node' && sendCursor) {
       sendCursor({ x: e.clientX, y: e.clientY });
     }
@@ -263,7 +240,6 @@ export default function MindMapCanvas({
     const movedY = e.clientY - g.startY;
     const movedDist = Math.hypot(movedX, movedY);
 
-    // Start dragging after threshold
     if (g.draggingNodeId == null && movedDist >= DRAG_START_PX) {
       g.draggingNodeId = g.activeNodeId;
       setIsDragging(true);
@@ -279,14 +255,12 @@ export default function MindMapCanvas({
       const xW = Math.round(world.x - g.dxW);
       const yW = Math.round(world.y - g.dyW);
 
-      // Visual move (world coords; stage scaling handles the rest)
       const el = document.getElementById('node-' + id);
       if (el) el.style.transform = 'translate3d(' + xW + 'px, ' + yW + 'px, 0)';
 
       const moving = byId[String(id)];
       if (!moving) return;
 
-      // Rubber band: compute moving center (SCREEN) and nearest neighbor (SCREEN)
       const size = nodeSizeRef.current.get(String(id)) || { w: 160, h: 48 };
       const ac = worldToLocal(xW + size.w / 2, yW + size.h / 2); // SCREEN
 
@@ -310,7 +284,7 @@ export default function MindMapCanvas({
         setRubber(null);
       }
 
-      if (e.pointerType === 'touch') e.preventDefault(); // avoid page scroll while dragging
+      if (e.pointerType === 'touch') e.preventDefault();
     }
   }, [byId, centerOfWorld, nearestNodeToPointScreen, readOnly, sendCursor, toLocal, localToWorld, worldToLocal]);
 
@@ -323,7 +297,6 @@ export default function MindMapCanvas({
     const movedDist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
 
     if (g.draggingNodeId != null) {
-      // finalize move
       const id = g.draggingNodeId;
       const local = toLocal(e.clientX, e.clientY);
       const world = localToWorld(local.x, local.y);
@@ -331,7 +304,6 @@ export default function MindMapCanvas({
       const yW = Math.round(world.y - g.dyW);
       if (onUpdateNode) onUpdateNode(id, { x: xW, y: yW });
 
-      // finalize rubber edge if close enough (threshold uses screen px)
       if (rubber && rubber.fromId === id) {
         const aS = worldToLocal(rubber.axW, rubber.ayW);
         const bS = worldToLocal(rubber.bxW, rubber.byW);
@@ -343,7 +315,6 @@ export default function MindMapCanvas({
       setRubber(null);
       setIsDragging(false);
 
-      // re-measure in case size changed
       const el = document.getElementById('node-' + id);
       if (el) {
         const rect = el.getBoundingClientRect();
@@ -351,7 +322,6 @@ export default function MindMapCanvas({
         nodeSizeRef.current.set(String(id), { w: rect.width / s, h: rect.height / s });
       }
     } else if (g.target === 'node' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
-      // TAP on a node → tap-to-connect for touch (and mouse w/o Shift)
       const tappedId = g.activeNodeId;
       if (tappedId != null) {
         if (pendingFromId == null) {
@@ -365,7 +335,6 @@ export default function MindMapCanvas({
       }
     }
 
-    // clear gesture
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); }
     gestureRef.current = {
       pointerId: null, pointerType: '', downAt: 0,
@@ -377,9 +346,7 @@ export default function MindMapCanvas({
     };
   }, [hasEdge, onAddEdge, onUpdateNode, pendingFromId, readOnly, rubber, toLocal, localToWorld, worldToLocal]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Canvas gestures — pan (1-finger), pinch zoom (2-finger), long-press/double-tap add
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── canvas gestures: pan / pinch / add ──────────────────
   const beginPan = useCallback(() => {
     const g = gestureRef.current;
     g.panStartTx = viewRef.current.tx;
@@ -388,24 +355,18 @@ export default function MindMapCanvas({
   }, []);
 
   const beginPinch = useCallback((p1, p2) => {
-    // p1, p2 are LOCAL coords
     const cx = (p1.x + p2.x) / 2;
     const cy = (p1.y + p2.y) / 2;
     const dx = p2.x - p1.x, dy = p2.y - p1.y;
     const d0 = Math.hypot(dx, dy);
     const v0 = viewRef.current;
-
-    // snapshot world focal under cx,cy (for translate compensation)
     const worldAtFocal = localToWorld(cx, cy);
 
     gestureRef.current.pinchStart = {
       scale0: v0.scale,
       tx0: v0.tx,
       ty0: v0.ty,
-      d0,
-      cx,
-      cy,
-      worldAtFocal,
+      d0, cx, cy, worldAtFocal,
     };
     gestureRef.current.target = 'pinch';
   }, [localToWorld]);
@@ -417,16 +378,13 @@ export default function MindMapCanvas({
     const d = Math.max(10, Math.hypot(dx, dy));
     let s = clampScale(ps.scale0 * (d / Math.max(10, ps.d0)));
 
-    // keep the world point under the pinch center stable
     const tx = ps.cx - s * ps.worldAtFocal.x;
     const ty = ps.cy - s * ps.worldAtFocal.y;
-
     setView({ scale: s, tx, ty });
   }, [setView]);
 
   const onCanvasPointerDown = useCallback((e) => {
     if (readOnly) return;
-    // Only start canvas gesture if pointerdown hits the canvas itself
     if (e.target !== e.currentTarget) return;
 
     const g = gestureRef.current;
@@ -443,7 +401,6 @@ export default function MindMapCanvas({
     g.longPressFired = false;
     g.pinchStart     = null;
 
-    // On touch: set timer for long-press add; switch to pan if move exceeds threshold
     if (g.pointerType === 'touch') {
       const local = toLocal(e.clientX, e.clientY);
       g.longPressTimer = window.setTimeout(() => {
@@ -454,7 +411,6 @@ export default function MindMapCanvas({
       e.preventDefault();
     }
 
-    // We don't commit to pan yet; wait for movement
     g.target = 'canvas';
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     beginPan();
@@ -471,18 +427,15 @@ export default function MindMapCanvas({
 
     if (g.target === 'pinch') return;
 
-    // Pan starts after tiny movement
     if (g.target === 'canvas' && movedDist >= DRAG_START_PX) {
       g.moved = true;
       if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
-      // Apply pan in LOCAL px (translate layer is in local px)
       const tx = g.panStartTx + dx;
       const ty = g.panStartTy + dy;
       setView((v) => ({ ...v, tx, ty }));
       if (e.pointerType === 'touch') e.preventDefault();
     }
 
-    // broadcast cursor even when on canvas
     if (sendCursor) sendCursor({ x: e.clientX, y: e.clientY });
   }, [readOnly, sendCursor, setView]);
 
@@ -498,9 +451,8 @@ export default function MindMapCanvas({
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
 
     if (g.longPressFired) {
-      // already added node via long-press
+      // node added via long-press
     } else if (g.pointerType === 'touch' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
-      // double-tap to add (LOCAL -> WORLD)
       const last = lastTapRef.current;
       const local = toLocal(e.clientX, e.clientY);
       const timeOk = now - last.t <= DOUBLE_TAP_MS;
@@ -514,7 +466,6 @@ export default function MindMapCanvas({
       }
     }
 
-    // reset canvas gesture state
     gestureRef.current.target = 'none';
   }, [localToWorld, onAddNode, readOnly, toLocal]);
 
@@ -533,9 +484,7 @@ export default function MindMapCanvas({
     };
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Global wheel zoom on container (zoom to pointer)
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── wheel zoom ─────────────────────────
   const onWheel = useCallback((e) => {
     if (readOnly) return;
     e.preventDefault();
@@ -543,21 +492,17 @@ export default function MindMapCanvas({
     const local = toLocal(e.clientX, e.clientY);
     const w = localToWorld(local.x, local.y);
 
-    // Compute zoom factor
     const dir = e.deltaY < 0 ? 1 : -1;
     const factor = dir > 0 ? WHEEL_ZOOM_STEP : (1 / WHEEL_ZOOM_STEP);
     const s0 = viewRef.current.scale || 1;
     const s1 = clampScale(s0 * factor);
 
-    // Adjust translate so the world point under cursor stays fixed
     const tx = local.x - s1 * w.x;
     const ty = local.y - s1 * w.y;
     setView({ scale: s1, tx, ty });
   }, [localToWorld, readOnly, setView, toLocal]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Multi-touch pinch: detect second pointer on the container
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── pinch (capture) ─────────────────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
 
   const onContainerPointerDownCapture = useCallback((e) => {
@@ -568,10 +513,8 @@ export default function MindMapCanvas({
     activeTouchesRef.current.set(e.pointerId, local);
 
     if (activeTouchesRef.current.size === 2) {
-      // Begin pinch
       const pts = Array.from(activeTouchesRef.current.values());
       beginPinch(pts[0], pts[1]);
-      // Cancel any long-press
       if (gestureRef.current.longPressTimer) {
         clearTimeout(gestureRef.current.longPressTimer);
         gestureRef.current.longPressTimer = null;
@@ -590,7 +533,7 @@ export default function MindMapCanvas({
     if (activeTouchesRef.current.size === 2 && gestureRef.current.target === 'pinch') {
       const pts = Array.from(activeTouchesRef.current.values());
       applyPinch(pts[0], pts[1]);
-      e.preventDefault(); // prevent browser zoom/pan
+      e.preventDefault();
     }
   }, [applyPinch, readOnly, toLocal]);
 
@@ -601,15 +544,12 @@ export default function MindMapCanvas({
     activeTouchesRef.current.delete(e.pointerId);
 
     if (activeTouchesRef.current.size < 2 && gestureRef.current.target === 'pinch') {
-      // End pinch
       gestureRef.current.target = 'none';
       gestureRef.current.pinchStart = null;
     }
   }, [readOnly]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Fit / Reset helpers (also handy with minimap)
-  // ──────────────────────────────────────────────────────────────────────
+  // ───────────────────────── fit/reset helpers ─────────────────────────
   const contentBounds = useMemo(() => {
     if (!nodes || nodes.length === 0) return { x: 0, y: 0, w: 1, h: 1 };
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -650,9 +590,7 @@ export default function MindMapCanvas({
     setView({ scale: 1, tx: 0, ty: 0 });
   }, [setView]);
 
-  // ──────────────────────────────────────────────────────────────────────
-  // Path d for smooth, rubbery quadratic curve (WORLD coords)
-  // ──────────────────────────────────────────────────────────────────────
+  // rubber path (WORLD coords)
   const rubberPath = useMemo(() => {
     if (!rubber) return null;
     const ax = rubber.axW, ay = rubber.ayW, bx = rubber.bxW, by = rubber.byW;
@@ -692,70 +630,27 @@ export default function MindMapCanvas({
           className="mm-stage"
           style={{ transform: 'scale(' + view.scale + ')' }}
         >
-          {/* Edges (WORLD coords; stage scaling applies) */}
-          <svg className="mm-edges" aria-hidden>
-            {edges.map((edge) => {
-              const a = byId[String(edge.fromId)], b = byId[String(edge.toId)];
-              if (!a || !b) return null;
-              const ac = centerOfWorld(a);
-              const bc = centerOfWorld(b);
-              const cx = ac.cxW + (bc.cxW - ac.cxW) * 0.25;
-              const cy = ac.cyW + (bc.cyW - ac.cyW) * 0.25;
-              return (
-                <path
-                  key={edge.id != null ? edge.id : (edge.fromId + '-' + edge.toId)}
-                  d={'M ' + ac.cxW + ' ' + ac.cyW + ' Q ' + cx + ' ' + cy + ' ' + bc.cxW + ' ' + bc.cyW}
-                  className={'mm-edge-line' + (edge._pending ? ' mm-edge--pending' : '')}
-                />
-              );
-            })}
-            {rubber && rubberPath && (
-              <path d={rubberPath} className="mm-edge-rubber" />
-            )}
-          </svg>
+          <EdgesLayer
+            edges={edges}
+            byId={byId}
+            getCenter={centerOfWorld}
+            rubber={rubber}
+            rubberPath={rubberPath}
+          />
 
-          {/* Nodes (WORLD positioning via translate; stage scales) */}
-          {nodes.map((n) => {
-            const isRubberTarget = rubber && rubber.toId === n.id;
-            const isPendingSel   = pendingFromId === n.id;
-            return (
-              <div
-                key={n.id}
-                id={'node-' + n.id}
-                className={
-                  'mm-node' +
-                  (n._pending ? ' mm-node--pending' : '') +
-                  (isPendingSel ? ' mm-node--selected' : '') +
-                  (isRubberTarget ? ' mm-node--magnet' : '')
-                }
-                style={{ transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
-                onPointerDown={onNodePointerDown(n.id)}
-              >
-                <textarea
-                  defaultValue={n.text}
-                  readOnly={readOnly}
-                  disabled={readOnly}
-                  onBlur={readOnly ? undefined : (e) => {
-                    const hasTarget = !!e.target;
-                    const val = hasTarget && typeof e.target.value === 'string' ? e.target.value.slice(0, 2000) : '';
-                    if (onUpdateNode) onUpdateNode(n.id, { text: val });
-                  }}
-                />
-                {!readOnly && (
-                  <>
-                    <button className="mm-delete" onClick={() => onDeleteNode && onDeleteNode(n.id)} aria-label="Delete node">×</button>
-                    <div className="mm-node-hint">
-                      {isTouchDevice ? 'Tap another node to connect' : (<><kbd>⇧</kbd> click to connect</>)}
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
+          <NodesLayer
+            nodes={nodes}
+            readOnly={readOnly}
+            isTouchDevice={isTouchDevice}
+            pendingFromId={pendingFromId}
+            rubber={rubber}
+            onNodePointerDown={onNodePointerDown}
+            onUpdateNode={onUpdateNode}
+            onDeleteNode={onDeleteNode}
+          />
         </div>
       </div>
 
-      {/* External Minimap (from ./Minimap.jsx) */}
       <Minimap
         nodes={nodes}
         edges={edges}
@@ -763,51 +658,14 @@ export default function MindMapCanvas({
         setView={setView}
         containerW={containerSize.w}
         containerH={containerSize.h}
-        // width, height, padding can be customized via props here if needed
       />
 
-      {/* Tiny view tools (inline styles to avoid CSS changes) */}
-      <div
-        style={{
-          position: 'absolute',
-          right: 12,
-          bottom: 12 + 120 + 8, // just above the minimap (height + gap)
-          display: 'flex',
-          gap: 8,
-          zIndex: 6
-        }}
-      >
-        <button
-          type="button"
-          onClick={fitToContent}
-          title="Fit to content"
-          style={{
-            background: '#11182b',
-            color: '#e6ebff',
-            border: '1px solid #26314f',
-            borderRadius: 6,
-            padding: '6px 10px',
-            cursor: 'pointer'
-          }}
-        >
-          Fit
-        </button>
-        <button
-          type="button"
-          onClick={resetView}
-          title="Reset view"
-          style={{
-            background: '#11182b',
-            color: '#e6ebff',
-            border: '1px solid #26314f',
-            borderRadius: 6,
-            padding: '6px 10px',
-            cursor: 'pointer'
-          }}
-        >
-          Reset
-        </button>
-      </div>
+      <ViewControls
+        onFit={fitToContent}
+        onReset={resetView}
+        // Position just above minimap (assumes minimap height 120)
+        style={{ right: 12, bottom: 12 + 120 + 8 }}
+      />
     </div>
   );
 }
