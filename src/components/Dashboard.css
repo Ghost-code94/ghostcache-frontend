@@ -899,3 +899,21 @@
       17. End of CSS
   ========================= */
   
+  /* Desktop: make ONLY the mind map span the full viewport width */
+@media (min-width: 1200px) {
+    /* If mm-canvas lives inside the centered .main-content,
+       break it out to full width (classic full-bleed trick) */
+    .dashboard-page .mm-canvas {
+      width: 100vw !important;         /* or 100dvw */
+      max-width: 100vw !important;
+      margin-left: calc(50% - 50vw) !important;
+      margin-right: calc(50% - 50vw) !important;
+    }
+  
+    /* If the grid was giving the map only one narrow track,
+       force a single track when the map is present */
+    .dashboard-page .feeds-container:has(.mm-canvas) {
+      grid-template-columns: 1fr;
+    }
+  }
+  
