@@ -167,3 +167,22 @@
     .mm-node { padding: 8px 36px 8px 10px; }
     .mm-node textarea { min-height: 72px; }
   }
+
+  /* default (mobile/tablet): inside the canvas box */
+.mm-minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;               /* above canvas content */
+  pointer-events: auto;
+}
+
+/* desktop: float over the viewport so full-bleed margins/clipping can’t hide it */
+@media (min-width: 1200px) {
+  .mm-minimap {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 4000;          /* above grid/canvas, below modals/topbar if needed */
+  }
+}
