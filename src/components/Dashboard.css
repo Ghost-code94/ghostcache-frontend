@@ -28,6 +28,13 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+
+  @media (min-width: 1200px) {
+    /* higher specificity beats the later .main-content rule */
+    .dashboard-page .main-content {
+      max-inline-size: 100% !important;
+    }
+  }
   
   /* =========================
       3. Typography Enhancements
