@@ -28,17 +28,6 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
-
-  @media (min-width: 1200px) {
-    .dashboard-page .main-content {
-      max-inline-size: none !important;
-      margin-inline: 0 !important;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-      align-items: stretch !important;
-    }
-  }
-  
   
   /* =========================
       3. Typography Enhancements
