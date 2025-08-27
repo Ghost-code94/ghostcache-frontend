@@ -799,14 +799,17 @@ export default function MindMapCanvas({
         </div>
       </div>
 
-      <Minimap
-        nodes={nodes}
-        edges={edges}
-        view={view}
-        setView={setView}
-        containerW={containerSize.w}
-        containerH={containerSize.h}
-      />
+      <div className="mm-minimap">
+        <Minimap
+          nodes={nodes}
+          edges={edges}
+          view={view}
+          setView={setView}
+          containerW={containerSize.w}
+          containerH={containerSize.h}
+        />
+      </div>
+
 
       <ViewControls
         onFit={fitToContent}
