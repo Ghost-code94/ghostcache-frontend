@@ -29,6 +29,11 @@
     word-break: break-word;
   }
   
+  /* Provide a default top bar height if the theme hasn't set it */
+  :root {
+    --top-bar-height: 64px;
+  }
+  
   /* =========================
       3. Typography Enhancements
   ========================= */
@@ -896,6 +901,97 @@
   .drawing-toggle__checkbox:checked + .drawing-toggle__thumb::after { transform: translateX(24px); }
   
   /* =========================
-      17. End of CSS
+      17. TOP BAR (horizontal on desktop)
+  ========================= */
+  
+  /* Adjust selector to your header root if needed: header.top-bar, .app-header, etc. */
+  header.top-bar,
+  .top-bar,
+  .top-bar .bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md, 12px);
+    flex-wrap: nowrap;                /* keep in one row on desktop */
+    min-height: var(--top-bar-height);
+  }
+  
+  /* Groups of actions/links stay horizontal */
+  .top-bar nav,
+  .top-bar .nav,
+  .top-bar .actions,
+  .top-bar .menu,
+  .top-bar .user-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: var(--spacing-md, 12px);
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  
+  /* Individual items inline; prevent vertical label wrapping */
+  .top-bar a,
+  .top-bar button,
+  .top-bar .btn,
+  .top-bar .tab-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  
+  /* Allow wrapping on small screens only */
+  @media (max-width: 768px) {
+    header.top-bar,
+    .top-bar,
+    .top-bar .bar-inner,
+    .top-bar nav,
+    .top-bar .nav,
+    .top-bar .actions,
+    .top-bar .menu,
+    .top-bar .user-actions {
+      flex-wrap: wrap;
+      row-gap: var(--spacing-sm, 8px);
+    }
+  }
+  
+  /* =========================
+      18. MIND MAP: full-bleed & full-height (desktop)
+  ========================= */
+  
+  /* Only the mind map tab breaks out of the 1200px center column */
+  .mind-map-section {
+    margin-inline: calc(50% - 50vw);  /* full-bleed */
+    width: 100vw;
+    max-inline-size: none;            /* ignore .main-content max width */
+    padding-inline: 0;                /* remove side padding for canvas */
+  }
+  
+  /* Fill viewport height beneath the top bar */
+  .mind-map-section .mm-canvas {
+    height: calc(100vh - var(--top-bar-height));
+    min-height: calc(100vh - var(--top-bar-height)) !important;
+  }
+  
+  /* Ensure inner canvas layers stretch & don’t clip */
+  .mind-map-section .mm-viewport,
+  .mind-map-section .mm-stage {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  
+  /* On small screens, revert to normal flow so other tabs remain unchanged */
+  @media (max-width: 1024px) {
+    .mind-map-section {
+      margin-inline: 0;
+      width: 100%;
+    }
+  }
+  
+  /* =========================
+      19. End of CSS
   ========================= */
   
