@@ -20,6 +20,52 @@ const MIN_SCALE = 0.25;
 const MAX_SCALE = 3.0;
 const WHEEL_ZOOM_STEP = 1.1;     // zoom speed per wheel "notch"
 
+// ────────────────────────────────────────────────────────────────
+// Anti-overlap seater (world units)
+// ────────────────────────────────────────────────────────────────
+const PACK_NODE_W = 160;  // fallback if not measured yet
+const PACK_NODE_H = 60;   // fallback if not measured yet
+const PACK_GAP_X  = 48;
+const PACK_GAP_Y  = 28;
+const PACK_RINGS  = 30;
+
+const STEP_X = PACK_NODE_W + PACK_GAP_X;
+const STEP_Y = PACK_NODE_H + PACK_GAP_Y;
+
+const rectIntersects = (a, b) =>
+  !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+
+function collides(occ, x, y, w, h) {
+  const me = { x, y, w, h };
+  return occ.some(r => rectIntersects(me, r));
+}
+
+function spiralFindFree(occ, baseX, baseY, w, h) {
+  const snap = (v, step) => Math.round(v / step) * step;
+  const sx = snap(baseX, STEP_X);
+  const sy = snap(baseY, STEP_Y);
+
+  if (!collides(occ, sx, sy, w, h)) return { x: sx, y: sy };
+
+  for (let r = 1; r <= PACK_RINGS; r++) {
+    // top / bottom rows
+    for (let dx = -r; dx <= r; dx++) {
+      const cx1 = sx + dx * STEP_X, cy1 = sy + r * STEP_Y;
+      const cx2 = sx + dx * STEP_X, cy2 = sy - r * STEP_Y;
+      if (!collides(occ, cx1, cy1, w, h)) return { x: cx1, y: cy1 };
+      if (!collides(occ, cx2, cy2, w, h)) return { x: cx2, y: cy2 };
+    }
+    // left / right columns (skip corners already checked)
+    for (let dy = -(r - 1); dy <= (r - 1); dy++) {
+      const cx1 = sx + r * STEP_X, cy1 = sy + dy * STEP_Y;
+      const cx2 = sx - r * STEP_X, cy2 = sy + dy * STEP_Y;
+      if (!collides(occ, cx1, cy1, w, h)) return { x: cx1, y: cy1 };
+      if (!collides(occ, cx2, cy2, w, h)) return { x: cx2, y: cy2 };
+    }
+  }
+  return { x: sx, y: sy };
+}
+
 export default function MindMapCanvas({
   nodes,
   edges,
@@ -186,6 +232,89 @@ export default function MindMapCanvas({
     });
     return () => ro.disconnect();
   }, [nodes]);
+
+  // ────────────────────────────────────────────────────────────────
+  // Anti-overlap seater: seat newly-added nodes without moving old ones
+  // ────────────────────────────────────────────────────────────────
+  const prevIdsRef   = useRef(new Set()); // previous render's node ids
+  const packTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (readOnly) return;
+
+    const prevIds = prevIdsRef.current;
+    const currentIds = new Set(nodes.map(n => n.id));
+    const newlyAdded = nodes.filter(n => !prevIds.has(n.id));
+
+    // update snapshot for next render
+    prevIdsRef.current = currentIds;
+
+    if (newlyAdded.length === 0) return;
+
+    // debounce a single pass for the batch
+    if (packTimerRef.current) clearTimeout(packTimerRef.current);
+    packTimerRef.current = window.setTimeout(() => {
+      // 1) occupancy from existing nodes only (do not move them)
+      const newSet = new Set(newlyAdded.map(n => n.id));
+      const occupancy = [];
+
+      for (const n of nodes) {
+        if (newSet.has(n.id)) continue;
+        const sz = getSize(n.id) || { w: PACK_NODE_W, h: PACK_NODE_H };
+        const w = sz.w || PACK_NODE_W;
+        const h = sz.h || PACK_NODE_H;
+        occupancy.push({ x: n.x, y: n.y, w, h });
+      }
+
+      // 2) place each new node near its intended/parent position
+      const patches = [];
+
+      for (const n of newlyAdded) {
+        const sz = getSize(n.id) || { w: PACK_NODE_W, h: PACK_NODE_H };
+        const w = sz.w || PACK_NODE_W;
+        const h = sz.h || PACK_NODE_H;
+
+        let baseX = n.x;
+        let baseY = n.y;
+        if (n.parentId != null && byId[String(n.parentId)]) {
+          const p = byId[String(n.parentId)];
+          baseX = (p?.x ?? 0) + w + PACK_GAP_X; // to the right of parent
+          baseY = (p?.y ?? 0);
+        }
+
+        let targetX = baseX;
+        let targetY = baseY;
+
+        if (collides(occupancy, targetX, targetY, w, h)) {
+          const pos = spiralFindFree(occupancy, baseX, baseY, w, h);
+          targetX = pos.x;
+          targetY = pos.y;
+        }
+
+        targetX = Math.round(targetX);
+        targetY = Math.round(targetY);
+
+        if (targetX !== n.x || targetY !== n.y) {
+          patches.push({ id: n.id, x: targetX, y: targetY });
+        }
+
+        // extend occupancy so subsequent new nodes don't collide with this one
+        occupancy.push({ x: targetX, y: targetY, w, h });
+      }
+
+      // 3) send minimal patches
+      for (const p of patches) {
+        onUpdateNode && onUpdateNode(p.id, { x: p.x, y: p.y });
+      }
+    }, 0);
+
+    return () => {
+      if (packTimerRef.current) {
+        clearTimeout(packTimerRef.current);
+        packTimerRef.current = null;
+      }
+    };
+  }, [nodes, byId, getSize, readOnly, onUpdateNode]);
 
   // ───────────── double-click add (desktop) ─────────────
   const handleDoubleClick = useCallback((e) => {
