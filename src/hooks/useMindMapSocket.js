@@ -11,10 +11,22 @@ export function useMindMapSocket(mapId) {
   const [nodes, setNodes]   = useState([]);
   const [edges, setEdges]   = useState([]);
 
-  const wsRef      = useRef(null);
-  const clientId   = useRef(`${Math.random().toString(36).slice(2)}-${Date.now()}`);
-  const reconnect  = useRef({ attempts: 0, timer: null });
-  const noReconnectRef = useRef(false); // guard to stop reconnecting on terminal conditions
+  const wsRef           = useRef(null);
+  const heartbeatRef    = useRef(null);
+  const reconnect       = useRef({ attempts: 0, timer: null });
+  const noReconnectRef  = useRef(false); // guard to stop reconnecting on terminal conditions
+  const userCountsRef   = useRef(new Map()); // userId -> connection count across tabs/sessions
+
+  // Stable clientId across navigations (per browser session)
+  const clientId = useRef(null);
+  if (!clientId.current) {
+    const KEY = 'mm:clientId';
+    let existing = null;
+    try { existing = sessionStorage.getItem(KEY); } catch {}
+    const gen = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Math.random().toString(36).slice(2)}-${Date.now()}`);
+    clientId.current = existing || gen();
+    try { sessionStorage.setItem(KEY, clientId.current); } catch {}
+  }
 
   // ──────────────────────────────────────────────────────────────────────
   // Optimistic state bookkeeping
@@ -49,6 +61,15 @@ export function useMindMapSocket(mapId) {
     return code === 1008 || code === 1003;
   };
 
+  // Presence helpers: dedupe by userId while counting multiple clientIds
+  const upsertPeerByUser = (list, peer) => {
+    const i = list.findIndex(p => p.userId === peer.userId);
+    if (i === -1) return [...list, peer];
+    const next = list.slice();
+    next[i] = { ...next[i], ...peer };
+    return next;
+  };
+
   // ──────────────────────────────────────────────────────────────────────
   // connect / reconnect when mapId changes
   // ──────────────────────────────────────────────────────────────────────
@@ -60,19 +81,40 @@ export function useMindMapSocket(mapId) {
     }
     // reset presence and terminal guard on map switch
     setPeers([]);
+    userCountsRef.current.clear();
     noReconnectRef.current = false;
 
     if (!mapId || !WS_BASE) { setStatus('idle'); return; }
 
-    const url = `${WS_BASE.replace(/\/$/, '')}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
+    const base = WS_BASE.replace(/\/$/, '');
+    const url = `${base}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
     setStatus('connecting');
 
     const socket = new WebSocket(url);
     wsRef.current = socket;
 
+    // heartbeat: send {"type":"ping"} every 25s while open
+    const startHeartbeat = () => {
+      if (heartbeatRef.current) return;
+      heartbeatRef.current = setInterval(() => {
+        try {
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send('{"type":"ping"}');
+          }
+        } catch {}
+      }, 25000);
+    };
+    const stopHeartbeat = () => {
+      if (heartbeatRef.current) {
+        clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
+    };
+
     socket.onopen = () => {
       reconnect.current.attempts = 0;
       setStatus('open');
+      startHeartbeat();
     };
 
     socket.onmessage = (ev) => {
@@ -82,7 +124,24 @@ export function useMindMapSocket(mapId) {
           case 'init': {
             const map = msg.payload?.map || {};
             const p   = msg.payload?.peers || [];
-            setPeers(p);
+
+            // rebuild user counts and dedup peers by userId
+            userCountsRef.current.clear();
+            for (const peer of p) {
+              if (peer?.userId == null) continue;
+              userCountsRef.current.set(peer.userId, 1 + (userCountsRef.current.get(peer.userId) || 0));
+            }
+            // keep a single representative per userId
+            const uniqueByUser = [];
+            const seen = new Set();
+            for (const peer of p) {
+              if (peer?.userId == null) continue;
+              if (!seen.has(peer.userId)) {
+                seen.add(peer.userId);
+                uniqueByUser.push(peer);
+              }
+            }
+            setPeers(uniqueByUser);
 
             const serverNodes = Array.isArray(map.nodes) ? map.nodes : [];
             const serverEdges = Array.isArray(map.edges) ? map.edges : [];
@@ -108,11 +167,24 @@ export function useMindMapSocket(mapId) {
 
           case 'presence': {
             const { action, peer } = msg.payload || {};
-            if (!peer?.clientId) break;
+            if (!peer?.userId) break;
+
             setPeers(prev => {
-              const exists = prev.some(x => x.clientId === peer.clientId);
-              if (action === 'join') return exists ? prev : [...prev, peer];
-              if (action === 'leave') return prev.filter(x => x.clientId !== peer.clientId);
+              const counts = userCountsRef.current;
+              const cur = counts.get(peer.userId) || 0;
+
+              if (action === 'join') {
+                counts.set(peer.userId, cur + 1);
+                return upsertPeerByUser(prev, peer);
+              }
+              if (action === 'leave') {
+                if (cur <= 1) {
+                  counts.delete(peer.userId);
+                  return prev.filter(x => x.userId !== peer.userId);
+                }
+                counts.set(peer.userId, cur - 1);
+                return prev; // still present via another client
+              }
               return prev;
             });
             break;
@@ -124,10 +196,6 @@ export function useMindMapSocket(mapId) {
           }
 
           case 'ack': {
-            // Flexible ack handler:
-            // expected shapes:
-            //  { payload: { opId, ok, kind, clientTempId, serverId } }
-            // or legacy: { payload: { clientTempId, serverId } }
             const a = msg.payload || {};
             const rec = a.opId ? pendingOps.current.get(a.opId) : null;
             const kind = a.kind || rec?.kind;
@@ -161,14 +229,11 @@ export function useMindMapSocket(mapId) {
               const { node } = msg.payload || {};
               if (node?.id != null) {
                 setNodes(prev => {
-                  // If already present (e.g., via ack -> id remap), ensure not pending
                   const i = prev.findIndex(n => n.id === node.id);
                   if (i !== -1) {
                     const copy = prev.slice(); copy[i] = { ...copy[i], ...node, _pending: false };
                     return copy;
                   }
-                  // If a temp node existed and server broadcast didn't include opId mapping,
-                  // try replace by content-based heuristics (best-effort).
                   const j = prev.findIndex(n =>
                     n._pending &&
                     (n.text ?? '') === (node.text ?? '') &&
@@ -197,7 +262,6 @@ export function useMindMapSocket(mapId) {
               const { edge } = msg.payload || {};
               if (edge?.id != null) {
                 setEdges(prev => {
-                  // Replace a matching temp edge (same endpoints, pending)
                   const k = prev.findIndex(e =>
                     e._pending &&
                     ((e.fromId === edge.fromId && e.toId === edge.toId) ||
@@ -206,7 +270,6 @@ export function useMindMapSocket(mapId) {
                   if (k !== -1) {
                     const copy = prev.slice(); copy[k] = { ...edge, _pending: false }; return copy;
                   }
-                  // Else ensure no duplicate undirected edge
                   const dup = prev.some(e =>
                     (e.fromId === edge.fromId && e.toId === edge.toId) ||
                     (e.fromId === edge.toId   && e.toId === edge.fromId)
@@ -222,7 +285,6 @@ export function useMindMapSocket(mapId) {
           }
 
           case 'error': {
-            // If the server tells us something terminal, stop reconnecting and close.
             const message = (msg.message || '').toString();
             if (isTerminalReason(message)) {
               noReconnectRef.current = true;
@@ -246,17 +308,18 @@ export function useMindMapSocket(mapId) {
     };
 
     socket.onclose = (ev) => {
+      stopHeartbeat();
       setStatus('closed');
+
       // If user closed the map or we've been told not to reconnect, stop.
       if (!mapId) return;
 
       const reason = (ev?.reason || '');
       const code   = ev?.code;
-      const terminal = noReconnectRef.current || isTerminalCode(code) || isTerminalReason(reason);
+      console.warn('MindMap WS closed', code, reason);
 
-      if (terminal) {
-        return; // do not reconnect
-      }
+      const terminal = noReconnectRef.current || isTerminalCode(code) || isTerminalReason(reason);
+      if (terminal) return; // do not reconnect
 
       // simple capped backoff
       const n = Math.min(8, reconnect.current.attempts++);
@@ -273,9 +336,18 @@ export function useMindMapSocket(mapId) {
       }, ms);
     };
 
+    // Close politely when tab is hidden/unloading to reduce ghost peers
+    const tidyClose = () => { try { wsRef.current?.close(1000, 'page hide'); } catch {} };
+    const onVis = () => { if (document.visibilityState === 'hidden') tidyClose(); };
+    window.addEventListener('beforeunload', tidyClose);
+    document.addEventListener('visibilitychange', onVis);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('beforeunload', tidyClose);
       clearTimeout(reconnect.current.timer);
-      try { socket.close(); } catch {}
+      try { socket.close(1000, 'unmount'); } catch {}
+      stopHeartbeat();
       wsRef.current = null;
       setStatus('closed');
     };
