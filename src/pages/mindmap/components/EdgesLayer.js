@@ -14,7 +14,7 @@ export default function EdgesLayer({
     const t = getComputedStyle(el).transform;
     if (!t || t === 'none') return 1;
     // matrix(a, b, c, d, tx, ty) -> scale ~ sqrt(a^2 + b^2); with pure scale, a === d === s
-    const m = t.match(/matrix\\(([^)]+)\\)/);
+    const m = t.match(/matrix\(([^)]+)\)/);
     if (!m) return 1;
     const [a, b] = m[1].split(',').map(Number);
     const s = Math.sqrt((a || 1) * (a || 1) + (b || 0) * (b || 0)) || 1;
@@ -101,6 +101,7 @@ export default function EdgesLayer({
         key={edge.id != null ? edge.id : (edge.fromId + '-' + edge.toId)}
         d={pathCubic(from, to, axis)}
         className={`mm-edge-line${edge._pending ? ' mm-edge--pending' : ''}`}
+        filter="url(#edgeGreenGlow)"         // <── subtle green glow
       />
     );
   };
@@ -111,11 +112,29 @@ export default function EdgesLayer({
     const from = { x: axW, y: ayW };
     const to   = { x: bxW, y: byW };
     const axis = Math.abs(bxW - axW) >= Math.abs(byW - ayW) ? 'x' : 'y';
-    return <path d={pathCubic(from, to, axis, rubberStiffness)} className="mm-edge-rubber" />;
+    return (
+      <path
+        d={pathCubic(from, to, axis, rubberStiffness)}
+        className="mm-edge-rubber"
+        filter="url(#edgeGreenGlow)"         // keep rubber line consistent
+      />
+    );
   };
 
   return (
     <svg className="mm-edges" aria-hidden>
+      {/* ── defs: lightweight, layered glow using feDropShadow ─────────────── */}
+      <defs>
+        <filter id="edgeGreenGlow" x="-75%" y="-75%" width="250%" height="250%">
+          {/* inner soft halo */}
+          <feDropShadow dx="0" dy="0" stdDeviation="1.2" floodColor="#22c55e" floodOpacity="0.45"/>
+          {/* mid halo */}
+          <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="#22c55e" floodOpacity="0.30"/>
+          {/* outer faint halo */}
+          <feDropShadow dx="0" dy="0" stdDeviation="4.2" floodColor="#22c55e" floodOpacity="0.18"/>
+        </filter>
+      </defs>
+
       {edges.map(renderEdge)}
       {renderRubber()}
     </svg>
