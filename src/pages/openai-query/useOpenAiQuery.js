@@ -5,13 +5,19 @@ import { apiFetch } from '../../utils/api';
 
 /**
  * useOpenAiQuery
- * - Accepts { selectedMapName, isDrawingMode } from the parent.
+ * - Accepts { selectedMapId, selectedMapName, isDrawingMode } from the parent.
+ * - Backward-compatible: selectedMapName remains optional if parent hasn't been updated yet.
  * - If isDrawingMode is true, the hook prepends "/draw " to the user question.
- * - Sends { question, mapName } to POST /api/chat.
+ * - Sends { question, mapId, mapName } to POST /api/chat.
+ * - Local cache key now includes mapId (then name) to avoid cross-map collisions.
  * - Understands draw_ops_result responses and shows a friendly toast.
  */
 export function useOpenAiQuery(options = {}) {
-  const { selectedMapName, isDrawingMode: externalDrawingMode } = options;
+  const {
+    selectedMapId,                 // 👈 NEW (preferred)
+    selectedMapName,               // (kept for display/back-compat)
+    isDrawingMode: externalDrawingMode,
+  } = options;
 
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -27,6 +33,7 @@ export function useOpenAiQuery(options = {}) {
   const effectiveDrawingMode =
     typeof externalDrawingMode === 'boolean' ? externalDrawingMode : internalDrawingMode;
 
+  // In-memory response cache
   const queryCache = useRef({});
 
   const toggleApiSettings = useCallback(() => {
@@ -62,7 +69,8 @@ export function useOpenAiQuery(options = {}) {
         return;
       }
 
-      if (!selectedMapName && effectiveDrawingMode) {
+      // In drawing mode, require a target map (id preferred, fall back to name for legacy)
+      if (effectiveDrawingMode && !(selectedMapId || selectedMapName)) {
         const msg = 'Please select a target map before using Drawing Mode.';
         setError(msg);
         toast.error(msg);
@@ -76,8 +84,8 @@ export function useOpenAiQuery(options = {}) {
       // Build the actual prompt (prepend /draw in Drawing Mode)
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${question}` : question;
 
-      // Cache key includes map name so results are scoped to the selected canvas
-      const cacheKey = `${effectiveQuestion}|${selectedMapName || ''}`;
+      // Cache key now includes mapId (then mapName) to prevent cross-map collisions
+      const cacheKey = `${effectiveQuestion}|${selectedMapId ?? ''}|${selectedMapName ?? ''}`;
 
       // cache hit
       if (queryCache.current[cacheKey]) {
@@ -87,14 +95,18 @@ export function useOpenAiQuery(options = {}) {
       }
 
       try {
+        const body = {
+          question: effectiveQuestion,
+          // Always send mapId if we have it (preferred server-side keying)
+          ...(selectedMapId ? { mapId: selectedMapId } : {}),
+          // Still send mapName for UX/telemetry or legacy paths
+          ...(selectedMapName ? { mapName: selectedMapName } : {}),
+        };
+
         const response = await apiFetch('chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // Send mapName so the backend can resolve the correct map/canvas
-          body: JSON.stringify({
-            question: effectiveQuestion,
-            mapName: selectedMapName || undefined,
-          }),
+          body: JSON.stringify(body),
         });
 
         // Normal chat
@@ -125,7 +137,7 @@ export function useOpenAiQuery(options = {}) {
         setIsLoading(false);
       }
     },
-    [question, selectedMapName, effectiveDrawingMode]
+    [question, selectedMapId, selectedMapName, effectiveDrawingMode]
   );
 
   const handleSaveApiKey = useCallback(
