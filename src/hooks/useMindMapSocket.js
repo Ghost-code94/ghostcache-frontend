@@ -17,15 +17,37 @@ export function useMindMapSocket(mapId) {
   const noReconnectRef  = useRef(false); // guard to stop reconnecting on terminal conditions
   const userCountsRef   = useRef(new Map()); // userId -> connection count across tabs/sessions
 
-  // Stable clientId across navigations (per browser session)
-  const clientId = useRef(null);
-  if (!clientId.current) {
-    const KEY = 'mm:clientId';
+  // ──────────────────────────────────────────────────────────────────────
+  // Per-map clientId (prevents cross-map collision/eviction on the server)
+  // ──────────────────────────────────────────────────────────────────────
+
+  // Stable browser id for this tab/session
+  const browserIdRef = useRef(null);
+  if (!browserIdRef.current) {
+    const BKEY = 'mm:browserId';
+    let existing = null;
+    try { existing = sessionStorage.getItem(BKEY); } catch {}
+    const gen = () =>
+      (typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Math.random().toString(36).slice(2)}-${Date.now()}`);
+    browserIdRef.current = existing || gen();
+    try { sessionStorage.setItem(BKEY, browserIdRef.current); } catch {}
+  }
+
+  // A clientId scoped to the current mapId
+  const clientId = useRef('');
+  const lastClientForMapRef = useRef(null);
+
+  // Ensure we have a per-map clientId as early as possible (also re-ensured in effect)
+  if (mapId && lastClientForMapRef.current !== mapId) {
+    const KEY = `mm:clientId:${mapId}`;
     let existing = null;
     try { existing = sessionStorage.getItem(KEY); } catch {}
-    const gen = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Math.random().toString(36).slice(2)}-${Date.now()}`);
+    const gen = () => `${browserIdRef.current}@map:${mapId}`;
     clientId.current = existing || gen();
     try { sessionStorage.setItem(KEY, clientId.current); } catch {}
+    lastClientForMapRef.current = mapId;
   }
 
   // ──────────────────────────────────────────────────────────────────────
@@ -54,7 +76,13 @@ export function useMindMapSocket(mapId) {
   // Helper: decide whether a server error/close reason is terminal
   const isTerminalReason = (reason = '') => {
     const r = reason.toLowerCase();
-    return r.includes('map deleted') || r.includes('forbidden') || r.includes('not found') || r.includes('invalid map');
+    return r.includes('map deleted')
+        || r.includes('forbidden')
+        || r.includes('not found')
+        || r.includes('invalid map')
+        || r.includes('cannot load map')   // added
+        || r.includes('unauthorized')      // added
+        || r.includes('duplicate');        // added (if server closes "duplicate" connections)
   };
   const isTerminalCode = (code) => {
     // 1008 = POLICY_VIOLATION, 1003 = CANNOT_ACCEPT
@@ -74,9 +102,23 @@ export function useMindMapSocket(mapId) {
   // connect / reconnect when mapId changes
   // ──────────────────────────────────────────────────────────────────────
   useEffect(() => {
+    // Regenerate/ensure per-map clientId (in case mapId just changed)
+    if (mapId) {
+      const KEY = `mm:clientId:${mapId}`;
+      let existing = null;
+      try { existing = sessionStorage.getItem(KEY); } catch {}
+      const gen = () => `${browserIdRef.current}@map:${mapId}`;
+      clientId.current = existing || gen();
+      try { sessionStorage.setItem(KEY, clientId.current); } catch {}
+      lastClientForMapRef.current = mapId;
+    } else {
+      clientId.current = '';
+      lastClientForMapRef.current = null;
+    }
+
     // close previous
     if (wsRef.current) {
-      try { wsRef.current.close(); } catch {}
+      try { wsRef.current.close(1000, 'map switch'); } catch {}
       wsRef.current = null;
     }
     // reset presence and terminal guard on map switch
@@ -87,7 +129,8 @@ export function useMindMapSocket(mapId) {
     if (!mapId || !WS_BASE) { setStatus('idle'); return; }
 
     const base = WS_BASE.replace(/\/$/, '');
-    const url = `${base}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
+    const url =
+      `${base}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
     setStatus('connecting');
 
     const socket = new WebSocket(url);
@@ -288,7 +331,7 @@ export function useMindMapSocket(mapId) {
             const message = (msg.message || '').toString();
             if (isTerminalReason(message)) {
               noReconnectRef.current = true;
-              try { wsRef.current?.close(); } catch {}
+              try { wsRef.current?.close(1000, 'terminal error'); } catch {}
             }
             console.warn('MindMap WS error:', message || msg);
             break;
@@ -327,6 +370,12 @@ export function useMindMapSocket(mapId) {
       reconnect.current.timer = setTimeout(() => {
         if (wsRef.current) try { wsRef.current.close(); } catch {}
         wsRef.current = null;
+
+        // rebuild URL with the per-map clientId (still in ref)
+        const base = WS_BASE.replace(/\/$/, '');
+        const url =
+          `${base}/maps/${encodeURIComponent(mapId)}?clientId=${encodeURIComponent(clientId.current)}`;
+
         const retry = new WebSocket(url);
         wsRef.current = retry;
         retry.onopen = socket.onopen;
