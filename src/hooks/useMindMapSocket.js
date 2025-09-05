@@ -11,11 +11,12 @@ export function useMindMapSocket(mapId) {
   const [nodes, setNodes]   = useState([]);
   const [edges, setEdges]   = useState([]);
 
-  const wsRef           = useRef(null);
-  const heartbeatRef    = useRef(null);
-  const reconnect       = useRef({ attempts: 0, timer: null });
-  const noReconnectRef  = useRef(false); // guard to stop reconnecting on terminal conditions
-  const userCountsRef   = useRef(new Map()); // userId -> connection count across tabs/sessions
+  const wsRef              = useRef(null);
+  const heartbeatRef       = useRef(null);
+  const reconnect          = useRef({ attempts: 0, timer: null });
+  const noReconnectRef     = useRef(false); // server- or error-driven terminal guard
+  const intentionalCloseRef= useRef(false); // **new**: client-initiated closes
+  const userCountsRef      = useRef(new Map()); // userId -> connection count across tabs/sessions
 
   // ──────────────────────────────────────────────────────────────────────
   // Per-map clientId (prevents cross-map collision/eviction on the server)
@@ -75,14 +76,19 @@ export function useMindMapSocket(mapId) {
 
   // Helper: decide whether a server error/close reason is terminal
   const isTerminalReason = (reason = '') => {
-    const r = reason.toLowerCase();
-    return r.includes('map deleted')
-        || r.includes('forbidden')
-        || r.includes('not found')
-        || r.includes('invalid map')
-        || r.includes('cannot load map')   // added
-        || r.includes('unauthorized')      // added
-        || r.includes('duplicate');        // added (if server closes "duplicate" connections)
+    const r = (reason || '').toLowerCase();
+    return (
+      r.includes('map deleted') ||
+      r.includes('forbidden') ||
+      r.includes('not found') ||
+      r.includes('invalid map') ||
+      r.includes('cannot load map') ||
+      r.includes('unauthorized') ||
+      r.includes('duplicate') ||        // server duplicate eviction
+      r.includes('unmount') ||          // **new**: client intentional
+      r.includes('map switch') ||       // **new**: client intentional
+      r.includes('page hide')           // **new**: client intentional
+    );
   };
   const isTerminalCode = (code) => {
     // 1008 = POLICY_VIOLATION, 1003 = CANNOT_ACCEPT
@@ -116,11 +122,13 @@ export function useMindMapSocket(mapId) {
       lastClientForMapRef.current = null;
     }
 
-    // close previous
+    // Close previous socket intentionally (map change)
     if (wsRef.current) {
+      intentionalCloseRef.current = true; // **mark** to skip reconnect
       try { wsRef.current.close(1000, 'map switch'); } catch {}
       wsRef.current = null;
     }
+
     // reset presence and terminal guard on map switch
     setPeers([]);
     userCountsRef.current.clear();
@@ -156,6 +164,8 @@ export function useMindMapSocket(mapId) {
 
     socket.onopen = () => {
       reconnect.current.attempts = 0;
+      // any pending "intentional" flag was for the previous socket; clear it
+      intentionalCloseRef.current = false;
       setStatus('open');
       startHeartbeat();
     };
@@ -331,6 +341,7 @@ export function useMindMapSocket(mapId) {
             const message = (msg.message || '').toString();
             if (isTerminalReason(message)) {
               noReconnectRef.current = true;
+              intentionalCloseRef.current = true; // avoid reconnect from this close
               try { wsRef.current?.close(1000, 'terminal error'); } catch {}
             }
             console.warn('MindMap WS error:', message || msg);
@@ -354,12 +365,18 @@ export function useMindMapSocket(mapId) {
       stopHeartbeat();
       setStatus('closed');
 
-      // If user closed the map or we've been told not to reconnect, stop.
-      if (!mapId) return;
-
       const reason = (ev?.reason || '');
       const code   = ev?.code;
       console.warn('MindMap WS closed', code, reason);
+
+      // If this close was *intentional* (unmount/map switch/page hide), skip reconnect.
+      if (intentionalCloseRef.current) {
+        intentionalCloseRef.current = false;
+        return;
+      }
+
+      // If user closed the map or we've been told not to reconnect, stop.
+      if (!mapId) return;
 
       const terminal = noReconnectRef.current || isTerminalCode(code) || isTerminalReason(reason);
       if (terminal) return; // do not reconnect
@@ -386,7 +403,10 @@ export function useMindMapSocket(mapId) {
     };
 
     // Close politely when tab is hidden/unloading to reduce ghost peers
-    const tidyClose = () => { try { wsRef.current?.close(1000, 'page hide'); } catch {} };
+    const tidyClose = () => {
+      intentionalCloseRef.current = true; // **mark intentional**
+      try { wsRef.current?.close(1000, 'page hide'); } catch {}
+    };
     const onVis = () => { if (document.visibilityState === 'hidden') tidyClose(); };
     window.addEventListener('beforeunload', tidyClose);
     document.addEventListener('visibilitychange', onVis);
@@ -395,6 +415,7 @@ export function useMindMapSocket(mapId) {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('beforeunload', tidyClose);
       clearTimeout(reconnect.current.timer);
+      intentionalCloseRef.current = true; // **mark intentional unmount**
       try { socket.close(1000, 'unmount'); } catch {}
       stopHeartbeat();
       wsRef.current = null;
