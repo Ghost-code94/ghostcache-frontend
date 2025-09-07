@@ -49,7 +49,6 @@ export function useUserProfile() {
           avatarUrl: data.avatarUrl || '',
         });
         setAvatarPreview(data.avatarUrl || '/default-avatar.jpg');
-        toast.success('Profile loaded successfully!');
       } catch (err) {
         toast.error(err.message || 'Error fetching profile');
       } finally {

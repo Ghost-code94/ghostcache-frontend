@@ -5,17 +5,18 @@ import { apiFetch } from '../../utils/api';
 
 /**
  * useOpenAiQuery
- * - Accepts { selectedMapId, selectedMapName, isDrawingMode } from the parent.
- * - Backward-compatible: selectedMapName remains optional if parent hasn't been updated yet.
+ * - Accepts { selectedMapName, isDrawingMode } from the parent. (selectedMapId kept only for legacy callers)
+ * - The UI's dropdown-provided map **name** is the single source of truth.
+ * - The backend is responsible for resolving/creating and using the map **id**.
  * - If isDrawingMode is true, the hook prepends "/draw " to the user question.
- * - Sends { question, mapId, mapName } to POST /api/chat.
- * - Local cache key now includes mapId (then name) to avoid cross-map collisions.
+ * - Sends { question, mapName } to POST /api/chat. (mapId is NOT sent)
+ * - Local cache key is scoped primarily by mapName (with legacy id appended only if provided).
  * - Understands draw_ops_result responses and shows a friendly toast.
  */
 export function useOpenAiQuery(options = {}) {
   const {
-    selectedMapId,                 // 👈 NEW (preferred)
-    selectedMapName,               // (kept for display/back-compat)
+    selectedMapId,                 // legacy/back-compat only (ignored in request body)
+    selectedMapName,               // 👈 single source of truth from dropdown
     isDrawingMode: externalDrawingMode,
   } = options;
 
@@ -69,8 +70,8 @@ export function useOpenAiQuery(options = {}) {
         return;
       }
 
-      // In drawing mode, require a target map (id preferred, fall back to name for legacy)
-      if (effectiveDrawingMode && !(selectedMapId || selectedMapName)) {
+      // In drawing mode, we require a target map **name** (from the UI dropdown).
+      if (effectiveDrawingMode && !selectedMapName) {
         const msg = 'Please select a target map before using Drawing Mode.';
         setError(msg);
         toast.error(msg);
@@ -84,8 +85,8 @@ export function useOpenAiQuery(options = {}) {
       // Build the actual prompt (prepend /draw in Drawing Mode)
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${question}` : question;
 
-      // Cache key now includes mapId (then mapName) to prevent cross-map collisions
-      const cacheKey = `${effectiveQuestion}|${selectedMapId ?? ''}|${selectedMapName ?? ''}`;
+      // Cache key: primarily by mapName; include legacy id only if parent still passes it.
+      const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}`;
 
       // cache hit
       if (queryCache.current[cacheKey]) {
@@ -95,12 +96,11 @@ export function useOpenAiQuery(options = {}) {
       }
 
       try {
+        // Always send mapName; backend resolves/creates the id and performs ops.
         const body = {
           question: effectiveQuestion,
-          // Always send mapId if we have it (preferred server-side keying)
-          ...(selectedMapId ? { mapId: selectedMapId } : {}),
-          // Still send mapName for UX/telemetry or legacy paths
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
+          // ❌ intentionally NOT sending mapId; backend is the authority
         };
 
         const response = await apiFetch('chat', {
@@ -137,7 +137,7 @@ export function useOpenAiQuery(options = {}) {
         setIsLoading(false);
       }
     },
-    [question, selectedMapId, selectedMapName, effectiveDrawingMode]
+    [question, selectedMapName, selectedMapId, effectiveDrawingMode]
   );
 
   const handleSaveApiKey = useCallback(
