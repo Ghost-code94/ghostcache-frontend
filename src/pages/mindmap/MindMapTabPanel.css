@@ -9,7 +9,7 @@
     margin-bottom: 12px;
     flex-wrap: wrap;
   
-    /* ⬇ integrated: keep toolbar above canvas/minimap and avoid popover clipping */
+    /* keep toolbar above canvas/minimap and avoid popover clipping */
     position: relative;
     z-index: 5001; /* higher than .mm-minimap (4000) */
     overflow: visible; /* prevent clipping of the popover edge */
@@ -41,13 +41,13 @@
   .mmt-settings {
     position: relative;
   
-    /* ⬇ integrated: raise above canvas/minimap and ensure clicks pass through */
+    /* raise above canvas/minimap and ensure clicks pass through */
     z-index: 5001;
     pointer-events: auto;
   }
   
   .mmt-gear-btn {
-    /* ⬇ integrated: force visible/clickable on desktop in case of global rules */
+    /* force visible/clickable on desktop in case of global rules */
     display: inline-flex !important; /* defeat any global .btn { display:none } on desktop */
     visibility: visible !important;
     opacity: 1 !important;
@@ -88,7 +88,7 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(6px);
   
-    /* ⬇ integrated: make popover usable if a cover layer exists; keep scrollable */
+    /* make popover usable if a cover layer exists; keep scrollable */
     pointer-events: auto;
     max-height: min(60vh, 520px);
     overflow: auto;
@@ -146,6 +146,31 @@
     font-size: 0.95rem;
     color: #e6ebff;
     opacity: 0.9;
+  }
+  
+  /* Float the gear on desktop when a map is open (prevents canvas stacking issues) */
+  @media (min-width: 960px) {
+    .mmt-settings--fixed-desktop {
+      position: fixed; /* escape any canvas stacking contexts */
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 10050; /* above minimap/canvas layers */
+      pointer-events: auto;
+    }
+  
+    /* Reposition the popover under the fixed button */
+    .mmt-settings--fixed-desktop .mmt-settings-card {
+      position: absolute;
+      top: 44px;      /* 36px button + 8px gap */
+      right: 0;
+      left: auto;
+      max-height: min(60vh, 520px);
+      overflow: auto;
+      pointer-events: auto;
+    }
+  
+    /* Guard against global rules hiding the button in headers */
+    .mmt-toolbar .mmt-gear-btn { display: inline-flex !important; }
   }
   
   /* Optional: show a small “Settings” label next to the icon on wide screens */
