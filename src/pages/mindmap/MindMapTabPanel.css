@@ -51,6 +51,8 @@
     display: inline-flex !important; /* defeat any global .btn { display:none } on desktop */
     visibility: visible !important;
     opacity: 1 !important;
+    position: relative;
+    z-index: 1000;
     pointer-events: auto;
   
     align-items: center;
@@ -159,7 +161,10 @@
   /* Make sure the toolbar lives above everything in this section. */
   .mmt-toolbar {
     position: relative;
-    z-index: 10;                /* local to .mind-map-section because of isolation */
+    z-index: 999;                /* local to .mind-map-section because of isolation */
+    transform: translateZ(0);          /* <-- Safari: promotes & fixes z-index */
+    will-change: transform;            /* cheap hint */
+    pointer-events: auto;
   }
   
   /* Optional: show a small “Settings” label next to the icon on wide screens */
