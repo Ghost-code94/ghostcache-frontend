@@ -2,13 +2,59 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import MindMapCanvas from './MindMapCanvas';
 import MyMapsPicker from './MyMapsPicker';
 import CollaboratorsPanel from './CollaboratorsPanel';
-import { MindMapAPI, buildShareUrl, listAccessibleMaps, listCollaborators as apiListCollaborators } from '../../api/mindmap';
+import {
+  MindMapAPI,
+  buildShareUrl,
+  listAccessibleMaps,
+  listCollaborators as apiListCollaborators,
+} from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
-import './MindMapTabPanel.css'; // ⬅️ new styles for toolbar/settings panel
+import './MindMapTabPanel.css'; // toolbar/settings styles
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
 const TOAST_CONTAINER_ID = 'root-toaster';
+
+/** Tiny portal so we can render the gear/settings outside the canvas stacking context (Safari fix) */
+function Portal({ children, container }) {
+  const hostRef = useRef(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const root = container || document.body;
+    const el = document.createElement('div');
+    hostRef.current = el;
+    root.appendChild(el);
+    setMounted(true);
+    return () => {
+      try { root.removeChild(el); } catch {}
+    };
+  }, [container]);
+
+  if (!mounted || !hostRef.current) return null;
+  return window.ReactDOM
+    ? window.ReactDOM.createPortal(children, hostRef.current)
+    : require('react-dom').createPortal(children, hostRef.current);
+}
+
+/** media query helper that updates on resize (so toggling window width switches modes live) */
+function useIsDesktop(bp = '(min-width: 1200px)') {
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia(bp).matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia(bp);
+    const handler = () => setIsDesktop(mql.matches);
+    handler();
+    mql.addEventListener ? mql.addEventListener('change', handler) : mql.addListener(handler);
+    return () => {
+      mql.removeEventListener ? mql.removeEventListener('change', handler) : mql.removeListener(handler);
+    };
+  }, [bp]);
+  return isDesktop;
+}
 
 export default function MindMapTabPanel() {
   const [mapId, setMapId] = useState(() => {
@@ -20,9 +66,11 @@ export default function MindMapTabPanel() {
   const [mapTitle, setMapTitle] = useState('Mind Map');
   const [collaborators, setCollaborators] = useState([]);
 
-  // NEW: settings visibility toggle
+  // Settings UI
   const [showSettings, setShowSettings] = useState(false);
-  const settingsRef = useRef(null);
+  const settingsCardRef = useRef(null);   // card (inline OR portaled)
+  const gearBtnRef = useRef(null);        // button (inline OR portaled)
+  const isDesktop = useIsDesktop();
 
   const setAndCacheMapId = useCallback((id) => {
     setMapId(id);
@@ -306,16 +354,18 @@ export default function MindMapTabPanel() {
     }
   }, [createDefault, refreshMapsList]);
 
-  // Close settings on outside click or Escape
+  // Close settings on outside click or Escape (works for inline AND portaled)
   useEffect(() => {
     if (!showSettings) return;
     const onDocClick = (e) => {
-      if (!settingsRef.current) return;
-      if (!settingsRef.current.contains(e.target)) setShowSettings(false);
+      const card = settingsCardRef.current;
+      const gear = gearBtnRef.current;
+      const target = e.target;
+      if (card && card.contains(target)) return;
+      if (gear && gear.contains(target)) return;
+      setShowSettings(false);
     };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setShowSettings(false);
-    };
+    const onKey = (e) => { if (e.key === 'Escape') setShowSettings(false); };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -336,68 +386,142 @@ export default function MindMapTabPanel() {
           </div>
         </div>
 
-        <div className="mmt-settings" ref={settingsRef}>
-          <button
-            type="button"
-            className="mmt-gear-btn"
-            aria-haspopup="dialog"
-            aria-expanded={showSettings}
-            aria-label={showSettings ? 'Hide settings' : 'Show settings'}
-            onClick={() => setShowSettings((v) => !v)}
-          >
-            {/* Inline SVG gear to avoid external deps */}
-            <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
-              <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
-            </svg>
-          </button>
+        {/* SETTINGS UI:
+            - Mobile/tablet: inline (same DOM subtree)
+            - Desktop: via Portal + fixed positioning so Safari can't hide it behind transformed canvas */}
+        {!isDesktop ? (
+          <div className="mmt-settings">
+            <button
+              ref={gearBtnRef}
+              type="button"
+              className="mmt-gear-btn"
+              aria-haspopup="dialog"
+              aria-expanded={showSettings}
+              aria-label={showSettings ? 'Hide settings' : 'Show settings'}
+              onClick={() => setShowSettings(v => !v)}
+            >
+              <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
+                <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
+              </svg>
+            </button>
 
-          {showSettings && (
-            <div className="mmt-settings-card" role="dialog" aria-label="Mind map settings">
-              <div className="mmt-actions">
-                <button className="mmt-btn" onClick={openPicker}>My Maps</button>
-                {!mapId && (
-                  <button className="mmt-btn" onClick={createMap}>Create Map</button>
-                )}
+            {showSettings && (
+              <div
+                ref={settingsCardRef}
+                className="mmt-settings-card"
+                role="dialog"
+                aria-label="Mind map settings"
+              >
+                <div className="mmt-actions">
+                  <button className="mmt-btn" onClick={openPicker}>My Maps</button>
+                  {!mapId && <button className="mmt-btn" onClick={createMap}>Create Map</button>}
+
+                  {!!mapId && (
+                    <>
+                      <button className="mmt-btn" onClick={onSave}>Save</button>
+                      <button className="mmt-btn" onClick={renameCurrent}>Rename</button>
+                      <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>Delete</button>
+                      <div className="mmt-divider" />
+                      <button className="mmt-btn" onClick={onShare}>Share</button>
+                      <button className="mmt-btn" onClick={onRevoke}>Revoke Share</button>
+                      <button className="mmt-btn" onClick={onExport}>Export Markdown</button>
+                      <div className="mmt-divider" />
+                      <button
+                        className="mmt-btn"
+                        onClick={() => {
+                          setAndCacheMapId(null);
+                          setMapTitle('Mind Map');
+                          setCollaborators([]);
+                          setPickerOpen(true);
+                          toast.info('Select a map to open…', { containerId: TOAST_CONTAINER_ID });
+                        }}
+                      >
+                        Close Map
+                      </button>
+                    </>
+                  )}
+                </div>
 
                 {!!mapId && (
-                  <>
-                    <button className="mmt-btn" onClick={onSave}>Save</button>
-                    <button className="mmt-btn" onClick={renameCurrent}>Rename</button>
-                    <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>Delete</button>
-                    <div className="mmt-divider" />
-                    <button className="mmt-btn" onClick={onShare}>Share</button>
-                    <button className="mmt-btn" onClick={onRevoke}>Revoke Share</button>
-                    <button className="mmt-btn" onClick={onExport}>Export Markdown</button>
-                    <div className="mmt-divider" />
-                    <button
-                      className="mmt-btn"
-                      onClick={() => {
-                        setAndCacheMapId(null);
-                        setMapTitle('Mind Map');
-                        setCollaborators([]);
-                        setPickerOpen(true);
-                        toast.info('Select a map to open…', { containerId: TOAST_CONTAINER_ID });
-                      }}
-                    >
-                      Close Map
-                    </button>
-                  </>
+                  <div className="mmt-collab">
+                    <h4 className="mmt-subtitle">Collaborators</h4>
+                    <CollaboratorsPanel
+                      mapId={mapId}
+                      currentCollaborators={collaborators}
+                      onChange={refreshCollaborators}
+                    />
+                  </div>
                 )}
               </div>
+            )}
+          </div>
+        ) : (
+          <Portal>
+            <button
+              ref={gearBtnRef}
+              type="button"
+              className="mmt-gear-btn mmt-gear-btn--fixed"
+              aria-haspopup="dialog"
+              aria-expanded={showSettings}
+              aria-label={showSettings ? 'Hide settings' : 'Show settings'}
+              onClick={() => setShowSettings(v => !v)}
+            >
+              <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
+                <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
+              </svg>
+            </button>
 
-              {!!mapId && (
-                <div className="mmt-collab">
-                  <h4 className="mmt-subtitle">Collaborators</h4>
-                  <CollaboratorsPanel
-                    mapId={mapId}
-                    currentCollaborators={collaborators}
-                    onChange={refreshCollaborators}
-                  />
+            {showSettings && (
+              <div
+                ref={settingsCardRef}
+                className="mmt-settings-card mmt-settings-card--fixed"
+                role="dialog"
+                aria-label="Mind map settings"
+              >
+                <div className="mmt-actions">
+                  <button className="mmt-btn" onClick={openPicker}>My Maps</button>
+                  {!mapId && <button className="mmt-btn" onClick={createMap}>Create Map</button>}
+
+                  {!!mapId && (
+                    <>
+                      <button className="mmt-btn" onClick={onSave}>Save</button>
+                      <button className="mmt-btn" onClick={renameCurrent}>Rename</button>
+                      <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>Delete</button>
+                      <div className="mmt-divider" />
+                      <button className="mmt-btn" onClick={onShare}>Share</button>
+                      <button className="mmt-btn" onClick={onRevoke}>Revoke Share</button>
+                      <button className="mmt-btn" onClick={onExport}>Export Markdown</button>
+                      <div className="mmt-divider" />
+                      <button
+                        className="mmt-btn"
+                        onClick={() => {
+                          setAndCacheMapId(null);
+                          setMapTitle('Mind Map');
+                          setCollaborators([]);
+                          setPickerOpen(true);
+                          toast.info('Select a map to open…', { containerId: TOAST_CONTAINER_ID });
+                        }}
+                      >
+                        Close Map
+                      </button>
+                    </>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+
+                {!!mapId && (
+                  <div className="mmt-collab">
+                    <h4 className="mmt-subtitle">Collaborators</h4>
+                    <CollaboratorsPanel
+                      mapId={mapId}
+                      currentCollaborators={collaborators}
+                      onChange={refreshCollaborators}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </Portal>
+        )}
       </div>
 
       {pickerOpen && (

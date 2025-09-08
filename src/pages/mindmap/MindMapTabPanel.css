@@ -9,7 +9,7 @@
     margin-bottom: 12px;
     flex-wrap: wrap;
   
-    /* ⬇ integrated: keep toolbar above canvas/minimap and avoid popover clipping */
+    /* keep toolbar above canvas/minimap and avoid popover clipping */
     position: relative;
     z-index: 5001; /* higher than .mm-minimap (4000) */
     overflow: visible; /* prevent clipping of the popover edge */
@@ -41,14 +41,14 @@
   .mmt-settings {
     position: relative;
   
-    /* ⬇ integrated: raise above canvas/minimap and ensure clicks pass through */
+    /* raise above canvas/minimap and ensure clicks pass through */
     z-index: 5001;
     pointer-events: auto;
   }
   
   .mmt-gear-btn {
-    /* ⬇ integrated: force visible/clickable on desktop in case of global rules */
-    display: inline-flex !important; /* defeat any global .btn { display:none } on desktop */
+    /* force visible/clickable on desktop in case of global rules */
+    display: inline-flex !important;
     visibility: visible !important;
     opacity: 1 !important;
     position: relative;
@@ -76,7 +76,7 @@
     fill: rgba(220, 230, 255, 0.9);
   }
   
-  /* Popover card that holds all settings */
+  /* Popover card that holds all settings (inline version) */
   .mmt-settings-card {
     position: absolute;
     right: 0;
@@ -90,7 +90,7 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(6px);
   
-    /* ⬇ integrated: make popover usable if a cover layer exists; keep scrollable */
+    /* usable if a cover layer exists; keep scrollable */
     pointer-events: auto;
     max-height: min(60vh, 520px);
     overflow: auto;
@@ -151,8 +151,8 @@
   }
   
   /* Create a new stacking context for the whole section so the toolbar
-   can always sit above the canvas/minimap regardless of transforms. */
-.mind-map-section {
+     can always sit above the canvas/minimap regardless of transforms. */
+  .mind-map-section {
     isolation: isolate;         /* new stacking context */
     position: relative;
     z-index: 0;
@@ -162,8 +162,8 @@
   .mmt-toolbar {
     position: relative;
     z-index: 999;                /* local to .mind-map-section because of isolation */
-    transform: translateZ(0);          /* <-- Safari: promotes & fixes z-index */
-    will-change: transform;            /* cheap hint */
+    transform: translateZ(0);    /* Safari: promotes & fixes z-index */
+    will-change: transform;      /* cheap hint */
     pointer-events: auto;
   }
   
@@ -186,4 +186,35 @@
       grid-template-columns: 1fr;
     }
   }
+  
+  /* ===== Fixed, portaled gear/settings for desktop (Safari-safe) ===== */
+  @media (min-width: 1200px) {
+    .mmt-gear-btn--fixed {
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right));
+      top: calc(var(--top-bar-height, 56px) + 12px);
+      z-index: 2147483646; /* well above transformed canvas/minimap */
+      transform: none;     /* avoid inherited transforms */
+    }
+    .mmt-settings-card--fixed {
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right));
+      top: calc(var(--top-bar-height, 56px) + 60px);
+      z-index: 2147483646;
+      max-width: min(90vw, 420px);
+      max-height: min(60vh, 520px);
+      overflow: auto;
+    }
+  }
+  
+  /* Keep existing desktop minimap lower than fixed gear */
+  @media (min-width: 1200px) {
+    .mm-minimap { z-index: 4000; }
+  }
+  
+  /* Reference:
+  .mind-map-section { isolation:isolate; }
+  .mmt-toolbar { z-index: 999; transform: translateZ(0); }
+  .mm-canvas, .mm-viewport, .mm-stage { z-index: 0; }
+  */
   
