@@ -5,6 +5,7 @@
     height: calc(100vh - 200px);
     background: #0b1020;
     overflow: hidden;
+    z-index: 0; 
   
     /* Touch interaction: let the canvas own gestures */
     touch-action: none;              /* prevent browser panning/zoom during pointer gestures */
@@ -17,6 +18,7 @@
   .mm-stage {
     position: absolute;
     inset: 0;
+    z-index: 0; 
     transform-origin: 0 0;   /* scale/translate from top-left */
     will-change: transform;   /* perf hint for GPU compositing */
     backface-visibility: hidden; /* smoother transforms on low-end devices */
@@ -173,7 +175,7 @@
   position: absolute;
   right: 12px;
   bottom: 12px;
-  z-index: 3;               /* above canvas content */
+  z-index: 5;               /* above canvas content */
   pointer-events: auto;
 }
 

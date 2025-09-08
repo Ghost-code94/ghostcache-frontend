@@ -904,6 +904,8 @@
     /* If mm-canvas lives inside the centered .main-content,
        break it out to full width (classic full-bleed trick) */
     .dashboard-page .mm-canvas {
+      position: relative;
+      z-index: 0;
       width: 100vw !important;         /* or 100dvw */
       max-width: 100vw !important;
       margin-left: calc(50% - 50vw) !important;
