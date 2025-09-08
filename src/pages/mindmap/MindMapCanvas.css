@@ -18,7 +18,8 @@
   .mm-stage {
     position: absolute;
     inset: 0;
-    z-index: 0; 
+    z-index: 0;
+    transform-style: flat;
     transform-origin: 0 0;   /* scale/translate from top-left */
     will-change: transform;   /* perf hint for GPU compositing */
     backface-visibility: hidden; /* smoother transforms on low-end devices */
