@@ -148,6 +148,20 @@
     opacity: 0.9;
   }
   
+  /* Create a new stacking context for the whole section so the toolbar
+   can always sit above the canvas/minimap regardless of transforms. */
+.mind-map-section {
+    isolation: isolate;         /* new stacking context */
+    position: relative;
+    z-index: 0;
+  }
+  
+  /* Make sure the toolbar lives above everything in this section. */
+  .mmt-toolbar {
+    position: relative;
+    z-index: 10;                /* local to .mind-map-section because of isolation */
+  }
+  
   /* Optional: show a small “Settings” label next to the icon on wide screens */
   @media (min-width: 960px) {
     .mmt-gear-btn .mmt-gear-label {
