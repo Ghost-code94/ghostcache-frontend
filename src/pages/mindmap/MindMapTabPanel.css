@@ -8,6 +8,11 @@
     gap: 12px;
     margin-bottom: 12px;
     flex-wrap: wrap;
+  
+    /* ⬇ integrated: keep toolbar above canvas/minimap and avoid popover clipping */
+    position: relative;
+    z-index: 5001; /* higher than .mm-minimap (4000) */
+    overflow: visible; /* prevent clipping of the popover edge */
   }
   
   /* Title + meta */
@@ -35,11 +40,19 @@
   /* Settings trigger + popover */
   .mmt-settings {
     position: relative;
-    z-index: 20; /* above canvas, below modals */
+  
+    /* ⬇ integrated: raise above canvas/minimap and ensure clicks pass through */
+    z-index: 5001;
+    pointer-events: auto;
   }
   
   .mmt-gear-btn {
-    display: inline-flex;
+    /* ⬇ integrated: force visible/clickable on desktop in case of global rules */
+    display: inline-flex !important; /* defeat any global .btn { display:none } on desktop */
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto;
+  
     align-items: center;
     justify-content: center;
     width: 36px;
@@ -74,6 +87,11 @@
     background: rgba(11, 16, 32, 0.95);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(6px);
+  
+    /* ⬇ integrated: make popover usable if a cover layer exists; keep scrollable */
+    pointer-events: auto;
+    max-height: min(60vh, 520px);
+    overflow: auto;
   }
   
   /* Actions grid */
@@ -128,6 +146,16 @@
     font-size: 0.95rem;
     color: #e6ebff;
     opacity: 0.9;
+  }
+  
+  /* Optional: show a small “Settings” label next to the icon on wide screens */
+  @media (min-width: 960px) {
+    .mmt-gear-btn .mmt-gear-label {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 0.95rem;
+      color: #e6ebff;
+    }
   }
   
   /* Responsive: stack actions on narrow screens */
