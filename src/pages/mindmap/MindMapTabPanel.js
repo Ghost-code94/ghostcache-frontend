@@ -5,7 +5,7 @@ import CollaboratorsPanel from './CollaboratorsPanel';
 import { MindMapAPI, buildShareUrl, listAccessibleMaps, listCollaborators as apiListCollaborators } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { toast } from 'react-toastify';
-import './MindMapTabPanel.css'; // ⬅️ new styles for toolbar/settings panel
+import './MindMapTabPanel.css'; // toolbar/settings styles
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
 const TOAST_CONTAINER_ID = 'root-toaster';
@@ -20,7 +20,7 @@ export default function MindMapTabPanel() {
   const [mapTitle, setMapTitle] = useState('Mind Map');
   const [collaborators, setCollaborators] = useState([]);
 
-  // NEW: settings visibility toggle
+  // settings visibility toggle
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef(null);
 
@@ -324,6 +324,9 @@ export default function MindMapTabPanel() {
     };
   }, [showSettings]);
 
+  // If the map changes, hide the settings popover
+  useEffect(() => { setShowSettings(false); }, [mapId]);
+
   return (
     <div className="mind-map-section" role="tabpanel" aria-labelledby="tab-mind-map">
       {/* Toolbar */}
@@ -336,7 +339,11 @@ export default function MindMapTabPanel() {
           </div>
         </div>
 
-        <div className="mmt-settings" ref={settingsRef}>
+        {/* FIX: float gear on desktop when a map is open to avoid canvas stacking issues */}
+        <div
+          className={`mmt-settings ${mapId != null ? 'mmt-settings--fixed-desktop' : ''}`}
+          ref={settingsRef}
+        >
           <button
             type="button"
             className="mmt-gear-btn"
@@ -345,7 +352,6 @@ export default function MindMapTabPanel() {
             aria-label={showSettings ? 'Hide settings' : 'Show settings'}
             onClick={() => setShowSettings((v) => !v)}
           >
-            {/* Inline SVG gear to avoid external deps */}
             <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
               <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
             </svg>
