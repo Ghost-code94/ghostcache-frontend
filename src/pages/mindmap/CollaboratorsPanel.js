@@ -1,8 +1,70 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { listAcceptedConnections, addCollaborator, removeCollaborator } from '../../api/mindmap';
 import { toast } from 'react-toastify';
+import { WebSocketContext } from '../../context/WebSocketContext'; // ⬅️ new
 
 const TOAST_CONTAINER_ID = 'root-toaster';
+
+/* ------- Small, local Avatar with robust fallback ------- */
+function hashToHsl(seed = 'x') {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 360;
+  // pleasant palette; fixed s/l so text stays readable
+  return `hsl(${h}, 60%, 35%)`;
+}
+function getInitials(nameOrEmail = '') {
+  const s = String(nameOrEmail).trim();
+  if (!s) return '•';
+  // if email, take first letter of localpart
+  if (s.includes('@') && !/\s/.test(s)) return s[0].toUpperCase();
+  // otherwise take first char of first 2 words
+  const parts = s.split(/\s+/).filter(Boolean);
+  const a = parts[0]?.[0] || '';
+  const b = parts[1]?.[0] || '';
+  return (a + b).toUpperCase();
+}
+function withBust(url, bust) {
+  if (!url) return url;
+  if (!bust) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}cb=${encodeURIComponent(bust)}`;
+}
+function Avatar({ user, size = 24, className = '' }) {
+  const { cacheBustValues } = useContext(WebSocketContext) || {};
+  const [showImg, setShowImg] = useState(Boolean(user?.avatarUrl));
+  const src = withBust(user?.avatarUrl, cacheBustValues?.avatars);
+
+  const initials = getInitials(user?.name || user?.email || user?.id);
+  const bg = hashToHsl(user?.id || user?.email || user?.name || '');
+
+  return (
+    <div
+      className={`collab-avatar-wrap ${className}`}
+      style={{ width: size, height: size, minWidth: size, minHeight: size }}
+      aria-hidden="true"
+    >
+      {showImg && src ? (
+        <img
+          src={src}
+          alt={user?.name || user?.email || 'User'}
+          width={size}
+          height={size}
+          className="collab-avatar"
+          onError={() => setShowImg(false)} // ⬅️ fallback if broken
+        />
+      ) : (
+        <div
+          className="collab-avatar-fallback"
+          style={{ background: bg, width: size, height: size, lineHeight: `${size}px` }}
+          title={user?.name || user?.email || 'User'}
+        >
+          {initials}
+        </div>
+      )}
+    </div>
+  );
+}
+/* -------------------------------------------------------- */
 
 export default function CollaboratorsPanel({ mapId, currentCollaborators = [], onChange }) {
   const [open, setOpen] = useState(false);
@@ -60,7 +122,6 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
       {open && (
         <div className="collab-card">
           <div className="collab-heading">Accepted connections</div>
-
           {connections.length === 0 ? (
             <div className="collab-empty">No accepted connections yet.</div>
           ) : (
@@ -69,15 +130,7 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
                 const onMap = alreadyOnMap.has(u.id);
                 return (
                   <li key={u.id} className="collab-item">
-                    {u.avatarUrl && (
-                      <img
-                        src={u.avatarUrl}
-                        alt=""
-                        width={24}
-                        height={24}
-                        className="collab-avatar"
-                      />
-                    )}
+                    <Avatar user={u} size={24} /> {/* ⬅️ was <img .../> */}
 
                     <div className="collab-ident">
                       <span className="collab-name">{u.name || u.email}</span>
