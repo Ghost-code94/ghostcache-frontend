@@ -29,7 +29,7 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
     try {
       await addCollaborator(mapId, u.id, role);
       toast.success(`Added ${u.name || u.email} as ${role}.`, { containerId: TOAST_CONTAINER_ID });
-      onChange?.(); // let parent refresh list if needed
+      onChange?.();
     } catch (e) {
       toast.error(e?.message || 'Failed to add collaborator', { containerId: TOAST_CONTAINER_ID });
     } finally {
@@ -52,38 +52,54 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
   };
 
   return (
-    <div>
-      <button onClick={() => setOpen(v => !v)}>{open ? 'Close' : 'Collaborators'}</button>
+    <div className="collab-panel">
+      <button className="collab-toggle" onClick={() => setOpen(v => !v)}>
+        {open ? 'Close' : 'Collaborators'}
+      </button>
 
       {open && (
-        <div style={{ marginTop: 12, border: '1px solid #eee', borderRadius: 8, padding: 12 }}>
-          <div style={{ fontWeight: 600, marginBottom: 8 }}>Accepted connections</div>
+        <div className="collab-card">
+          <div className="collab-heading">Accepted connections</div>
+
           {connections.length === 0 ? (
-            <div style={{ opacity: 0.7 }}>No accepted connections yet.</div>
+            <div className="collab-empty">No accepted connections yet.</div>
           ) : (
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <ul className="collab-list">
               {connections.map(u => {
                 const onMap = alreadyOnMap.has(u.id);
                 return (
-                  <li key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
+                  <li key={u.id} className="collab-item">
                     {u.avatarUrl && (
-                      <img src={u.avatarUrl} alt="" width={24} height={24} style={{ borderRadius: 999 }} />
+                      <img
+                        src={u.avatarUrl}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="collab-avatar"
+                      />
                     )}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600 }}>{u.name || u.email}</div>
-                      {u.name && <div style={{ fontSize: 12, opacity: 0.7 }}>{u.email}</div>}
+
+                    <div className="collab-ident">
+                      <span className="collab-name">{u.name || u.email}</span>
+                      {u.name && <span className="collab-email">{u.email}</span>}
                     </div>
 
                     {onMap ? (
-                      <button disabled={busy} onClick={() => handleRemove({ userId: u.id, name: u.name, email: u.email })}>
-                        Remove
-                      </button>
+                      <div className="collab-actions">
+                        <button
+                          className="mmt-btn"
+                          disabled={busy}
+                          onClick={() => handleRemove({ userId: u.id, name: u.name, email: u.email })}
+                        >
+                          Remove
+                        </button>
+                      </div>
                     ) : (
-                      <>
-                        <button disabled={busy} onClick={() => handleAdd(u, 'viewer')}>Add Viewer</button>
-                        <button disabled={busy} onClick={() => handleAdd(u, 'commenter')}>Add Commenter</button>
-                        <button disabled={busy} onClick={() => handleAdd(u, 'editor')}>Add Editor</button>
-                      </>
+                      <div className="collab-actions">
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>Add Viewer</button>
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>Add Commenter</button>
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'editor')}>Add Editor</button>
+                      </div>
                     )}
                   </li>
                 );
@@ -93,12 +109,12 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
 
           {currentCollaborators.length > 0 && (
             <>
-              <div style={{ fontWeight: 600, marginTop: 12 }}>Current collaborators</div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              <div className="collab-heading" style={{ marginTop: 12 }}>Current collaborators</div>
+              <ul className="collab-list">
                 {currentCollaborators.map(c => (
-                  <li key={c.userId} style={{ display: 'flex', gap: 8, padding: '4px 0' }}>
-                    <span style={{ flex: 1 }}>{c.name || c.email || c.userId}</span>
-                    <span style={{ opacity: 0.7 }}>{String(c.role).toLowerCase?.() || c.role}</span>
+                  <li key={c.userId} className="collab-item collab-item--compact">
+                    <span className="collab-name">{c.name || c.email || c.userId}</span>
+                    <span className="collab-role">{String(c.role).toLowerCase?.() || c.role}</span>
                   </li>
                 ))}
               </ul>
