@@ -6,7 +6,6 @@ primary_region = "dfw"
   [build.args]
     REACT_APP_API_URL = "https://dev.ghostcache.app/api"
     REACT_APP_WEBSOCKET_URL = "wss://dev.ghostcache.app/ws"
-    REACT_APP_STRIPE_PUBLISHABLE_KEY = "pk_live_51RPmIXE7opbZVTq2iiHqKsLVf3bxLaqPHixU7hxJGrwIoTW9O24kGZa2Zx3tEylbOSsSPYM2zTIF3Haqx1dMq0eS00qWeczDQM"
 
 [http_service]
   internal_port = 3000
