@@ -44,7 +44,7 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
       # ⚠️ IMPORTANT: make build env match Dockerfile
-      # - Do NOT set CI=true (CRA treats warnings as errors under CI)
+      # - Do NOT set CI=true (CRA treats warnings as errors under CI) 
       # - Set NODE_ENV=production (as in Dockerfile)
       # - Provide REACT_APP_* so CRA can inline them
       - name: Build (mirror Dockerfile)
