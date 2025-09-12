@@ -54,5 +54,6 @@ jobs:
           # Provide your values or use GitHub secrets
           REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
           REACT_APP_WEBSOCKET_URL: ${{ secrets.REACT_APP_WEBSOCKET_URL }}
+          REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
           # Explicitly unset CI to avoid CRA failing on warnings
           CI: ''
