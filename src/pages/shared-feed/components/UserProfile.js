@@ -8,7 +8,7 @@ export default function UserProfile({ userInfo, displayName, cacheBustValues, bu
         src={buildImageUrl(userInfo.avatarUrl, userInfo.id, cacheBustValues, '/default-avatar.jpg')}
         fallbackSrc="/default-avatar.jpg"
         alt={`${displayName}'s avatar`}
-        className="avatar"
+        className="feed-avatar"
       />
       <div className="user-details">
         <h2>{displayName}</h2>
