@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState, useCallback, useContext } from 're
 import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
 import StoryViewer from '../../pages/StoryViewer';
-import { useAcceptedConnections } from '../connections/useAcceptedConnections';
+import { useAcceptedConnections } from '../../pages/accepted-connections/useAcceptedConnections';
 import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import './StoriesStrip.css';
