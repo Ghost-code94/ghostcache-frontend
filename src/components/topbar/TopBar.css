@@ -671,12 +671,25 @@ textarea:focus {
   flex: 0 0 auto;
 }
 
-.top-bar .notification-icon {
-    position: relative !important;
-    top: auto !important;
-    right: auto !important;
-    z-index: auto !important;
+/* Lock the TopBar avatar and prevent baseline/overflow shifts */
+.top-bar .user-avatar {
+    flex: 0 0 auto;
+    align-self: center;
+    line-height: 0;
   }
+  
+  .top-bar .user-avatar img,
+  .top-bar img.avatar-image {
+    width: 40px !important;
+    height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    border-radius: 50%;
+    object-fit: cover;
+    border: none;          /* defeat any leaked ring/border */
+    display: block;
+  }
+  
 
 /* =========================
     11. End of CSS
