@@ -8,21 +8,14 @@ import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import './StoriesStrip.css';
 
-
 /**
- * Backend expectation (adjust if your API differs):
- * POST /stories/summary
+ * Backend expectation:
+ * POST stories/summary
  * body: { userIds: number[] }
- * returns: {
- *   summaries: Array<{
- *     userId: number|string,
- *     hasActive: boolean,
- *     latestAt?: string,      // ISO when last active story posted
- *     seen?: boolean          // whether current user already viewed all active stories
- *   }>
- * }
- *
- * If you don’t have this yet, see notes at the bottom for a simple server shape.
+ * response (either):
+ *   { summaries: [...] }
+ * or ApiResponse-wrapped:
+ *   { data: { summaries: [...] } }
  */
 
 export default function StoriesStrip() {
@@ -32,13 +25,15 @@ export default function StoriesStrip() {
   const [openUserId, setOpenUserId] = useState(null);
 
   const fetchSummaries = useCallback(async (ids) => {
-    if (!ids.length) { setSummaries([]); return; }
+    if (!ids?.length) { setSummaries([]); return; }
     try {
       const resp = await apiFetch('stories/summary', {
         method: 'POST',
         body: { userIds: ids.map(Number) }
       });
-      setSummaries(resp.summaries || []);
+      // be flexible with ApiResponse vs raw object
+      const data = resp?.summaries || resp?.data?.summaries || [];
+      setSummaries(Array.isArray(data) ? data : []);
     } catch (e) {
       console.error('stories/summary failed:', e);
       setSummaries([]);
@@ -47,7 +42,8 @@ export default function StoriesStrip() {
 
   useEffect(() => {
     const ids = (connections || []).map(c => Number(c.id)).filter(Boolean);
-    fetchSummaries(ids);
+    if (ids.length) fetchSummaries(ids);
+    else setSummaries([]);
   }, [connections, fetchSummaries]);
 
   const items = useMemo(() => {
@@ -56,7 +52,9 @@ export default function StoriesStrip() {
       const s = byId[String(c.id)] || {};
       const userIdStr = String(c.id);
       const baseUrl = c.avatarUrl || c.photoUrl || '/default-avatar.jpg';
-      const bust = cacheBustValues?.[userIdStr] ? (baseUrl.includes('?') ? '&' : '?') + `cacheBust=${cacheBustValues[userIdStr]}` : '';
+      const bust = cacheBustValues?.[userIdStr]
+        ? (baseUrl.includes('?') ? '&' : '?') + `cacheBust=${cacheBustValues[userIdStr]}`
+        : '';
       return {
         id: c.id,
         name: c.name || c.displayName || c.username || 'Unknown',
@@ -67,18 +65,18 @@ export default function StoriesStrip() {
       };
     });
 
-    // Sort: active first (unseen first), then by latestAt desc, then name
-    return merged.sort((a, b) => {
-      if (a.hasActive !== b.hasActive) return a.hasActive ? -1 : 1;
-      if (a.hasActive && b.hasActive) {
-        if (a.seen !== b.seen) return a.seen ? 1 : -1; // unseen first
+    // Only users with active stories; sort: unseen first → newest first → name
+    return merged
+      .filter(u => u.hasActive)
+      .sort((a, b) => {
+        if (a.seen !== b.seen) return a.seen ? 1 : -1;
         if (a.latestAt && b.latestAt) return b.latestAt - a.latestAt;
         if (a.latestAt || b.latestAt) return a.latestAt ? -1 : 1;
-      }
-      return (a.name || '').localeCompare(b.name || '');
-    });
+        return (a.name || '').localeCompare(b.name || '');
+      });
   }, [connections, summaries, cacheBustValues]);
 
+  // Skeleton while loading connections (nice UX)
   if (isLoading) {
     return (
       <div className="stories-strip">
@@ -92,6 +90,7 @@ export default function StoriesStrip() {
     );
   }
 
+  // If no active stories, hide the whole strip
   if (!items.length) return null;
 
   return (
@@ -103,7 +102,7 @@ export default function StoriesStrip() {
             <button
               key={u.id}
               role="listitem"
-              className={`story-pill ${u.hasActive ? (u.seen ? 'seen' : 'unseen') : 'inactive'}`}
+              className={`story-pill ${u.seen ? 'seen' : 'unseen'}`}
               onClick={() => setOpenUserId(u.id)}
               title={u.name}
               aria-label={`Open ${u.name}'s stories`}
