@@ -50,6 +50,7 @@ export default function StoryViewer({ id: propId, onDeleted = () => {} }) {
           : [];
         setStories(sorted);
         setIndex(0);
+        try { await apiFetch('stories/markSeen', { method: 'POST', body: { targetUserId: Number(userId) } }); } catch {}
       } catch (err) {
         if (cancelled) return;
         if (err.status === 401) setMustLogin(true);
