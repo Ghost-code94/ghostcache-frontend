@@ -165,6 +165,12 @@
 }
 
 /* Notification Icon */
+.top-bar .notification-icon {
+    position: static;
+    top: auto;
+    right: auto;
+  }
+  
 .notification-icon {
     display: flex;
     align-items: center;
@@ -558,13 +564,10 @@
         height: 35px; /* Reduced from 50px */
     }
 
-    /* Optional: Adjust top-bar height if necessary */
-    /* Uncomment the following lines if further adjustment is needed */
-    /*
     .top-bar {
         height: 65px; /* Increase from 60px to 65px */
     }
-
+}
 /* =========================
     9. Accessibility Enhancements
 ========================= */
