@@ -150,6 +150,13 @@
   color: var(--color-gray-light);
 }
 
+.shared-feed-page .notification-icon {
+  position: fixed;
+  top: var(--spacing-md);
+  right: max(var(--spacing-md), env(safe-area-inset-right));
+  z-index: var(--z-index-top-bar);
+}
+
 /* 6. Responsive Design */
 @media (max-width: 768px) {
   .shared-feed-page {
