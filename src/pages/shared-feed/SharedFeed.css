@@ -3,6 +3,7 @@
 /* 2. Global Styles */
 .shared-feed-page {
   padding: var(--spacing-xlarge);
+  padding-top: calc(var(--top-bar-height) + var(--spacing-lg));
   background-color: var(--color-background);
   color: var(--color-white);
   min-height: 100vh;
@@ -187,5 +188,3 @@
     margin: var(--spacing-small) 0;
   }
 }
-
-
