@@ -1,0 +1,88 @@
+/* src/components/livefeed/StoriesStrip.css */
+.stories-strip {
+    margin-bottom: 16px;
+  }
+  .stories-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .stories-rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .story-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .story-pill .ring {
+    width: 64px; height: 64px;
+    border-radius: 999px;
+    padding: 2px; /* ring thickness */
+    display: grid; place-items: center;
+  }
+  .story-pill.unseen .ring {
+    background: conic-gradient(#f9ce34, #ee2a7b, #6228d7, #f9ce34);
+  }
+  .story-pill.seen .ring {
+    background: #d1d5db; /* gray ring for seen */
+  }
+  .story-pill.inactive .ring {
+    background: #e5e7eb; /* lighter gray for no active stories */
+  }
+  .story-pill img {
+    width: 100%; height: 100%;
+    border-radius: 999px;
+    object-fit: cover;
+    background: #fff;
+  }
+  .story-pill .name {
+    font-size: 12px;
+    max-width: 72px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  
+  /* Skeleton */
+  .skeleton .skeleton-pill {
+    width: 64px; height: 64px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,#eee,#f6f6f6,#eee);
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: -40px 0; }
+    100% { background-position: 40px 0; }
+  }
+  
+  /* Modal */
+  .stories-modal {
+    position: fixed; inset: 0; z-index: 60;
+  }
+  .stories-modal-backdrop {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+  }
+  .stories-modal-body {
+    position: absolute; inset: 5% 8%;
+    background: #000; /* let videos/images pop */
+    display: grid; place-items: center;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .stories-modal-close {
+    position: absolute; top: 12px; right: 16px;
+    z-index: 1;
+    background: rgba(255,255,255,0.9);
+    border: none; border-radius: 10px;
+    padding: 6px 10px; cursor: pointer;
+    font-size: 16px;
+  }
+  

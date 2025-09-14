@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
 import FeedItem from './FeedItem';
+import StoriesStrip from './StoriesStrip';
 
 function LiveFeedSection({
   liveFeedItems,
@@ -52,6 +53,8 @@ function LiveFeedSection({
       aria-labelledby="tab-live-feed"
     >
       <h2>Live Feed</h2>
+
+      <StoriesStrip />
 
       <div className="live-feed-items">
         {isLiveFeedLoading ? (
