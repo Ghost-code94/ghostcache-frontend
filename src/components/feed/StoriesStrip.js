@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState, useCallback, useContext } from 'react';
 import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
-import StoryViewer from '../../stories/StoryViewer';
+import StoryViewer from '../../pages/StoryViewer';
 import { useAcceptedConnections } from '../connections/useAcceptedConnections';
 import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
