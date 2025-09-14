@@ -647,6 +647,30 @@ textarea:focus {
     visibility: visible;
 }
 
+/* Armor the avatar size inside the TopBar */
+.top-bar .user-avatar .avatar-image,
+.top-bar .avatar-image {
+  inline-size: 40px;
+  block-size: 40px;
+  max-inline-size: 40px;
+  max-block-size: 40px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 40px;
+  object-fit: cover;
+}
+
+/* Neutralize global img resets that can blow it up */
+.top-bar .user-avatar img,
+.top-bar img.avatar-image {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* Prevent flex stretching around the avatar */
+.top-bar .user-avatar {
+  flex: 0 0 auto;
+}
+
 /* =========================
     11. End of CSS
 ========================= */
