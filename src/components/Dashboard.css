@@ -402,6 +402,12 @@
   /* =========================
       9. Notification System Styles
   ========================= */
+
+  .dashboard-page .notification-icon {
+    position: static;
+    top: auto;
+    right: auto;
+  }
   
   .notification-icon {
     position: fixed;
