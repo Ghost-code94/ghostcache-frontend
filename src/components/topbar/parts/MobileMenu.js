@@ -43,9 +43,9 @@ export default function MobileMenu({
       <button className="button gray-button connection-request-button" onClick={onRequests} aria-label="Connection Requests">
         Connection Requests
       </button>
-      <button className="button gray-button ai-center-button" onClick={onAi} aria-label="Ai Center">
+      {/* <button className="button gray-button ai-center-button" onClick={onAi} aria-label="Ai Center">
         Ai Center
-      </button>
+      </button> */}
       <button className="button gray-button payments-button" onClick={onPayments} aria-label="Payments">
         Subscriptions
       </button>
