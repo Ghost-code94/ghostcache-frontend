@@ -10,7 +10,7 @@ export default function MobileMenu({
   onInbox,
   onConnections,
   onRequests,
-  onAi,
+  // onAi,
   onPayments,
   onLogout,
 }) {
