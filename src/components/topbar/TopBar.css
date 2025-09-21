@@ -166,9 +166,7 @@
 
 /* Notification Icon */
 .top-bar .notification-icon {
-    position: static;
-    top: auto;
-    right: auto;
+    position: relative;
   }
   
 .notification-icon {
