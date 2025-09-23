@@ -15,6 +15,8 @@
     COPY package*.json ./
     COPY .babelrc ./
     RUN npm install --legacy-peer-deps
+    # RUN npm i @github/webauthn-json
+
     
     COPY public ./public
     COPY src    ./src
