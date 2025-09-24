@@ -9,7 +9,6 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
-const ranThisSession = useRef(false);
 const OpenAiQuery       = lazy(() => import('./pages/openai-query'));
 const MindMapPage       = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
@@ -34,6 +33,7 @@ const Login               = lazy(() => import('./pages/login'));
 
 export default function App() {
    const { user } = useContext(AuthContext);
+   const ranThisSession = useRef(false);
    useEffect(() => {
     if (!user || E2EE_MODE === 'off') return;
     if (ranThisSession.current) return;
