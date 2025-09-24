@@ -1,3 +1,4 @@
+// wrappedKey.js
 import { hkdfSha256 } from './hkdf';
 import { idbGet, idbPut } from './idb';
 import { b64u } from './b64';
@@ -40,4 +41,14 @@ export async function unlockPrivateKey() {
 
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, kek, ct);
   return new Uint8Array(plain); // raw private key bytes
+}
+
+/** ✅ Exists-check that does NOT prompt WebAuthn. */
+export async function hasWrappedPrivateKey() {
+  try {
+    const blob = await idbGet('wrapped-key:primary');
+    return !!(blob && blob.v === 1 && typeof blob.ct === 'string' && blob.iv && blob.salt);
+  } catch {
+    return false;
+  }
 }
