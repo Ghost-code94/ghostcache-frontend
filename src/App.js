@@ -1,45 +1,65 @@
-// src/App.js
 import React, { lazy, Suspense, useEffect, useContext, useRef } from 'react';
 import { AuthContext } from './context/AuthContext';
 import { ensureMessagingKey } from './crypto/e2eeKeys';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/landing';
 import Dashboard from './components/Dashboard';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
-const OpenAiQuery       = lazy(() => import('./pages/openai-query'));
-const MindMapPage       = lazy(() => import('./pages/mindmap'));
+const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
+const MindMapPage         = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
-const PaymentsPage      = lazy(() => import('./components/payments/PaymentsPage'));
-const CheckoutButton    = lazy(() => import('./components/payments/CheckoutButton'));
-const PaymentSuccess    = lazy(() => import('./components/payments/PaymentSuccess'));
-const PaymentCancelled  = lazy(() => import('./components/payments/PaymentCancelled'));
-const Inbox             = lazy(() => import('./pages/inbox'));
-const UploadStory       = lazy(() => import('./pages/UploadStory'));
-const ResetPasswordPage = lazy(() => import('./pages/reset-password'));
-const ConnectionRequests= lazy(() => import('./pages/ConnectionRequests'));
-const StoryViewer       = lazy(() => import('./pages/StoryViewer'));
-const SearchResultsPage = lazy(() => import('./pages/search-results'));
-const ProfilePage       = lazy(() => import('./pages/profile'));
-const UserProfilePage   = lazy(() => import('./pages/user-profile'));
-const SharedFeedPage    = lazy(() => import('./pages/shared-feed'));
-const UserFeedPage      = lazy(() => import('./pages/user-feed'));
-const PublicMindMapPage      = lazy(() => import('./pages/mindmap/PublicMindMapPage'));
+const PaymentsPage        = lazy(() => import('./components/payments/PaymentsPage'));
+const CheckoutButton      = lazy(() => import('./components/payments/CheckoutButton'));
+const PaymentSuccess      = lazy(() => import('./components/payments/PaymentSuccess'));
+const PaymentCancelled    = lazy(() => import('./components/payments/PaymentCancelled'));
+const Inbox               = lazy(() => import('./pages/inbox'));
+const UploadStory         = lazy(() => import('./pages/UploadStory'));
+const ResetPasswordPage   = lazy(() => import('./pages/reset-password'));
+const ConnectionRequests  = lazy(() => import('./pages/ConnectionRequests'));
+const StoryViewer         = lazy(() => import('./pages/StoryViewer'));
+const SearchResultsPage   = lazy(() => import('./pages/search-results'));
+const ProfilePage         = lazy(() => import('./pages/profile'));
+const UserProfilePage     = lazy(() => import('./pages/user-profile'));
+const SharedFeedPage      = lazy(() => import('./pages/shared-feed'));
+const UserFeedPage        = lazy(() => import('./pages/user-feed'));
+const PublicMindMapPage   = lazy(() => import('./pages/mindmap/PublicMindMapPage'));
 const PrivateRoute        = lazy(() => import('./components/PrivateRoute'));
 const ProtectedLayout     = lazy(() => import('./components/ProtectedLayout'));
 const Login               = lazy(() => import('./pages/login'));
 
 export default function App() {
-   const { user } = useContext(AuthContext);
-   const ranThisSession = useRef(false);
-   useEffect(() => {
+  const { user } = useContext(AuthContext);
+  const ranThisSession = useRef(false);
+
+  useEffect(() => {
     if (!user || E2EE_MODE === 'off') return;
     if (ranThisSession.current) return;
     ranThisSession.current = true;
-    ensureMessagingKey(user).catch(() => {});
+
+    // Don’t swallow: if setup is needed, show a sticky CTA toast the user can click
+    ensureMessagingKey(user).catch((err) => {
+      console.warn('E2EE not set up yet:', err);
+      toast.info('Enable end-to-end encryption on this device (click to set up)', {
+        containerId: 'root-toaster',
+        autoClose: false,
+        closeOnClick: false,
+        onClick: async () => {
+          try {
+            await ensureMessagingKey(user); // triggers WebAuthn / passkey or fallback
+            toast.success('E2EE enabled', { containerId: 'root-toaster' });
+          } catch (e) {
+            toast.error(e?.message || 'E2EE setup failed. Check that WebAuthn/biometrics is available.', {
+              containerId: 'root-toaster'
+            });
+          }
+        },
+      });
+    });
   }, [user?.id]);
+
   return (
     <div>
       <ToastContainer
