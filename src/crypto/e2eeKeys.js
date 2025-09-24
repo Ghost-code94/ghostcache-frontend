@@ -1,6 +1,6 @@
 // src/crypto/e2eeKeys.js
 // Ensures a per-device X25519 keypair exists; prefers WebAuthn PRF-gated storage,
-// and falls back to a passphrase-wrapped private key when PRF is unavailable.
+// and falls back to a passphrase-wrapped private key when PRF is unavailable or declined.
 
 import sodium from 'libsodium-wrappers';
 import {
@@ -20,6 +20,18 @@ const MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 
 let cachedPrivateKey = null; // Uint8Array kept only in memory
 
+// --- Classify anything that means "PRF not available / user declined / cannot use" ----
+function isPasskeyIssue(err) {
+  if (!err) return false;
+  const name = String(err.name || '');
+  const msg  = String(err.message || err || '');
+  const nameHit =
+    /NotAllowedError|AbortError|SecurityError|InvalidStateError|OperationError/i.test(name);
+  const msgHit  =
+    /NO_PASSKEY|PRF_UNAVAILABLE|NotAllowedError|The operation is insecure|WebAuthn requires HTTPS|not supported/i.test(msg);
+  return nameHit || msgHit;
+}
+
 // ---- Optional: app can register a nicer modal instead of window.prompt ----------
 let _customPassphrasePrompt = null;
 /**
@@ -38,7 +50,9 @@ async function promptForPassphrase({ confirmNew }) {
     return s;
   }
   // Minimal fallback UI
-  const a = window.prompt(confirmNew ? 'Create an E2EE passphrase (remember this!)' : 'Enter your E2EE passphrase');
+  const a = window.prompt(
+    confirmNew ? 'Create an E2EE passphrase (remember this!)' : 'Enter your E2EE passphrase'
+  );
   if (!a) throw new Error('PASSCODE_CANCELLED');
   if (!confirmNew) return a;
   const b = window.prompt('Confirm your E2EE passphrase');
@@ -62,7 +76,10 @@ export async function ensureMessagingKey(user) {
 
   // Case A: both pub + some wrapped private key present → re-publish (idempotent)
   if (pubB64 && hasAnyPriv) {
-    apiFetch('keys', { method: 'POST', body: { algo: 'x25519-xsalsa20poly1305', publicKey: pubB64 } }).catch(() => {});
+    apiFetch('keys', {
+      method: 'POST',
+      body: { algo: 'x25519-xsalsa20poly1305', publicKey: pubB64 }
+    }).catch(() => {});
     return { publicKeyB64: pubB64 };
   }
 
@@ -77,25 +94,27 @@ export async function ensureMessagingKey(user) {
 
   // First preference: PRF-gated storage (biometrics)
   try {
-    await wrapAndStorePrivateKey(kp.privateKey); // WebAuthn prompt
+    await wrapAndStorePrivateKey(kp.privateKey); // WebAuthn prompt (may throw on decline)
   } catch (err) {
-    const msg = (err && (err.name || err.message || '')).toString();
-    const likelyNoPasskey = /NO_PASSKEY|PRF_UNAVAILABLE|NotAllowedError|NotSupportedError/i.test(msg);
-
-    if (likelyNoPasskey) {
-      // Try enrolling a passkey w/ PRF once, then retry PRF wrap…
-      try {
-        await ensurePasskeyEnrollment(user);
-        await wrapAndStorePrivateKey(kp.privateKey); // retry with PRF
-      } catch (err2) {
-        // Final fallback: passphrase-wrapped key
-        const passphrase = await promptForPassphrase({ confirmNew: true });
-        await wrapAndStorePrivateKeyWithPassphrase(kp.privateKey, passphrase);
-      }
-    } else {
-      // Unexpected error: in 'on' mode, fail-closed; otherwise bubble so UI can prompt.
+    // If this isn't a typical passkey/PRF problem, only fail hard in strict mode
+    if (!isPasskeyIssue(err)) {
       if (MODE === 'on') throw err;
-      throw err;
+      // continue to try passphrase as a graceful escape hatch in 'auto'
+    }
+
+    // Best-effort: enroll a PRF-capable credential unless the user explicitly declined
+    try {
+      if (!/NotAllowedError|AbortError/i.test(String(err.name || ''))) {
+        await ensurePasskeyEnrollment(user);
+        await wrapAndStorePrivateKey(kp.privateKey); // retry PRF path
+      } else {
+        // user explicitly cancelled → skip re-enroll attempt
+        throw err;
+      }
+    } catch (_ignored) {
+      // Final fallback: passphrase-wrapped key
+      const passphrase = await promptForPassphrase({ confirmNew: true });
+      await wrapAndStorePrivateKeyWithPassphrase(kp.privateKey, passphrase);
     }
   }
 

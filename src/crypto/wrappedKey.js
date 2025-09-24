@@ -10,7 +10,7 @@ export async function wrapAndStorePrivateKey(privateKeyRawUint8) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
 
   // 1) device-gated secret via WebAuthn PRF
-  const prf = await derivePrf();
+  const prf = await derivePrf({ autoEnroll: true });
 
   // 2) derive KEK
   const kek = await hkdfSha256(prf.first, salt.buffer, 'ghostcache:e2ee-kek', 32);
@@ -36,7 +36,7 @@ export async function unlockPrivateKey() {
   const salt = new Uint8Array(b64u.dec(blob.salt));
   const ct = b64u.dec(blob.ct);
 
-  const prf = await derivePrf();
+  const prf = await derivePrf({ autoEnroll: true });
   const kek = await hkdfSha256(prf.first, salt.buffer, 'ghostcache:e2ee-kek', 32);
 
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, kek, ct);
