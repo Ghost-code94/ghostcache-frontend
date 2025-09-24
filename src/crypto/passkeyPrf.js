@@ -1,64 +1,74 @@
+// src/crypto/passkeyPrf.js
 import { b64u } from './b64';
 
-// Basic capability check (not a guarantee of PRF support; we still try/catch)
-export function prfSupported() {
-  return !!window.PublicKeyCredential;
-}
+const te = new TextEncoder();
 
-// Convert server options -> proper ArrayBuffers
-function toRequestOptions(o) {
-  return {
-    ...o,
-    challenge: b64u.dec(o.challenge),
-    allowCredentials: o.allowCredentials
-      ? o.allowCredentials.map(c => ({ ...c, id: b64u.dec(c.id) }))
-      : undefined
+/** One-time create() to enroll a PRF-capable passkey for this RP. */
+export async function ensurePasskeyEnrollment(user) {
+  if (!('PublicKeyCredential' in window)) {
+    throw new Error('WebAuthn not supported in this browser');
+  }
+
+  // In production, fetch a real challenge from your server.
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+
+  const rpId = window.location.hostname; // e.g., "localhost" or "app.example.com"
+  const rp = { id: rpId, name: 'GhostCache' };
+
+  const userIdBytes = te.encode(String(user?.id ?? user?.email ?? 'user'));
+  const pubKey = {
+    rp,
+    user: {
+      id: userIdBytes,                                // stable ID for this account
+      name: user?.email || `user@${rpId}`,
+      displayName: user?.name || user?.email || 'User'
+    },
+    challenge,
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: {
+      residentKey: 'required',                        // discoverable credential
+      userVerification: 'required'
+    },
+    timeout: 60000,
+    // 🔑 Enable PRF on this credential
+    extensions: { prf: { enable: true } }
   };
+
+  const cred = await navigator.credentials.create({ publicKey: pubKey });
+  if (!cred) throw new Error('Passkey creation cancelled');
+
+  // store rawId so we can target this credential for PRF
+  const credIdB64u = b64u.enc(new Uint8Array(cred.rawId));
+  localStorage.setItem('webauthn:credId', credIdB64u);
 }
 
-export async function fetchAssertOpts() {
-  const r = await fetch('/webauthn/auth/options', { credentials: 'include' });
-  const o = await r.json();
-  const base = toRequestOptions(o);
-  return {
-    ...base,
-    extensions: {
-      prf: {
-        eval: {
-          first: new TextEncoder().encode('ghostcache:e2ee-wrap-v1')
-        }
-      }
-    }
-  };
-}
-
+/** Evaluate the PRF on the enrolled passkey (prompts Face/Touch/Hello). */
 export async function derivePrf() {
-  const options = await fetchAssertOpts();
-  /** @type {PublicKeyCredential} */
-  const cred = await navigator.credentials.get({ publicKey: options });
+  const credIdB64u = localStorage.getItem('webauthn:credId');
+  if (!credIdB64u) throw new Error('NO_PASSKEY');
 
-  // fire-and-forget normal WebAuthn verification
-  const resp = cred.response;
-  const payload = {
-    id: cred.id,
-    rawId: b64u.enc(cred.rawId),
-    type: cred.type,
-    response: {
-      clientDataJSON: b64u.enc(resp.clientDataJSON),
-      authenticatorData: b64u.enc(resp.authenticatorData),
-      signature: b64u.enc(resp.signature),
-      userHandle: resp.userHandle ? b64u.enc(resp.userHandle) : null
-    }
+  const rawId = b64u.dec(credIdB64u);
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+
+  // 32 bytes input “label” for PRF; any app-specific domain separation string.
+  const label = new Uint8Array(32); // zeros are fine; you can fill with a label if you want.
+
+  const publicKey = {
+    challenge,
+    userVerification: 'required',
+    allowCredentials: [{ id: rawId, type: 'public-key', transports: ['internal', 'hybrid', 'ble', 'nfc', 'usb'] }],
+    // Ask authenticator to compute PRF(label)
+    extensions: { prf: { eval: { first: label.buffer } } },
+    timeout: 60000
   };
-  fetch('/webauthn/auth/verify', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(() => {});
 
-  const exts = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
-  const prf = exts && exts.prf && exts.prf.results ? exts.prf.results : null;
-  if (!prf || !prf.first) throw new Error('PRF not available from authenticator');
-  return { first: prf.first };
+  const assertion = await navigator.credentials.get({ publicKey });
+  if (!assertion) throw new Error('PRF assertion cancelled');
+
+  const ext = assertion.getClientExtensionResults();
+  const ok = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+  if (!ok) throw new Error('PRF_UNAVAILABLE');
+
+  // ext.prf.results.first is an ArrayBuffer (32 bytes). Return as ArrayBuffer.
+  return { first: ext.prf.results.first };
 }

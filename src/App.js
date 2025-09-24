@@ -38,7 +38,7 @@ export default function App() {
     if (!user || E2EE_MODE === 'off') return;
     if (ranThisSession.current) return;
     ranThisSession.current = true;
-    ensureMessagingKey().catch(() => {});
+    ensureMessagingKey(user).catch(() => {});
   }, [user?.id]);
   return (
     <div>
