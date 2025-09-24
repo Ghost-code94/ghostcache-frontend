@@ -1,13 +1,18 @@
 // src/crypto/e2eeKeys.js
-// Ensures a per-device X25519 keypair exists; wraps private key via WebAuthn PRF.
-// If PRF/passkey isn’t set up yet, we enroll a passkey once and retry.
+// Ensures a per-device X25519 keypair exists; prefers WebAuthn PRF-gated storage,
+// and falls back to a passphrase-wrapped private key when PRF is unavailable.
 
 import sodium from 'libsodium-wrappers';
 import {
-  wrapAndStorePrivateKey,
+  wrapAndStorePrivateKey,         // PRF path (WebAuthn-gated)
   unlockPrivateKey,
   hasWrappedPrivateKey
 } from './wrappedKey';
+import {
+  wrapAndStorePrivateKeyWithPassphrase,  // Passphrase fallback path
+  unlockPrivateKeyWithPassphrase,
+  hasPassphraseWrappedPrivateKey
+} from './wrappedKeyPassphrase';
 import { ensurePasskeyEnrollment } from './passkeyPrf';
 import { apiFetch } from '../utils/api';
 
@@ -15,50 +20,82 @@ const MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 
 let cachedPrivateKey = null; // Uint8Array kept only in memory
 
+// ---- Optional: app can register a nicer modal instead of window.prompt ----------
+let _customPassphrasePrompt = null;
+/**
+ * Register a custom UI prompt.
+ * Signature: async ({ confirmNew: boolean }) => string | null
+ *  - confirmNew=true: first-time setup → ask for new passphrase + confirm
+ *  - confirmNew=false: unlocking → ask for passphrase once
+ * Return the passphrase string, or throw/return null to cancel.
+ */
+export function registerPassphrasePrompt(fn) { _customPassphrasePrompt = fn; }
+
+async function promptForPassphrase({ confirmNew }) {
+  if (_customPassphrasePrompt) {
+    const s = await _customPassphrasePrompt({ confirmNew });
+    if (!s) throw new Error('PASSCODE_CANCELLED');
+    return s;
+  }
+  // Minimal fallback UI
+  const a = window.prompt(confirmNew ? 'Create an E2EE passphrase (remember this!)' : 'Enter your E2EE passphrase');
+  if (!a) throw new Error('PASSCODE_CANCELLED');
+  if (!confirmNew) return a;
+  const b = window.prompt('Confirm your E2EE passphrase');
+  if (a !== b) throw new Error('PASSCODE_MISMATCH');
+  return a;
+}
+
+// -----------------------------------------------------------------------------
+
 /** Create/verify a device keypair and publish the public key.
- *  @param {object} user - (optional but recommended) the authed user object { id, email, name }, used to label passkeys nicely
+ *  @param {object} user - optional, e.g. { id, email, name } for nicer passkey labels
  *  @returns {Promise<{publicKeyB64: string|null}>}
  */
 export async function ensureMessagingKey(user) {
   await sodium.ready;
 
   const pubB64 = localStorage.getItem('e2ee:pub');
-  const hasPriv = await hasWrappedPrivateKey(); // IndexedDB check; no WebAuthn prompt
+  const hasPRFWrapped = await hasWrappedPrivateKey().catch(() => false);
+  const hasPWWrapped  = await hasPassphraseWrappedPrivateKey().catch(() => false);
+  const hasAnyPriv    = hasPRFWrapped || hasPWWrapped;
 
-  // Case A: both pub + priv present → best-effort re-publish, then return
-  if (pubB64 && hasPriv) {
-    // idempotent server-side
-    apiFetch('keys', {
-      method: 'POST',
-      body: { algo: 'x25519-xsalsa20poly1305', publicKey: pubB64 }
-    }).catch(() => {});
+  // Case A: both pub + some wrapped private key present → re-publish (idempotent)
+  if (pubB64 && hasAnyPriv) {
+    apiFetch('keys', { method: 'POST', body: { algo: 'x25519-xsalsa20poly1305', publicKey: pubB64 } }).catch(() => {});
     return { publicKeyB64: pubB64 };
   }
 
-  // Case B: pub exists but priv missing → clean up and regenerate
-  if (pubB64 && !hasPriv) {
+  // Case B: pub exists but no wrapped private key → clean up and regenerate
+  if (pubB64 && !hasAnyPriv) {
     localStorage.removeItem('e2ee:pub');
   }
 
-  // Case C: no keypair → generate & wrap
+  // Case C: no keypair → generate & try to wrap (PRF → passphrase fallback)
   const kp = sodium.crypto_box_keypair(); // X25519 (NaCl.box)
   const newPubB64 = sodium.to_base64(kp.publicKey, sodium.base64_variants.ORIGINAL);
 
+  // First preference: PRF-gated storage (biometrics)
   try {
-    // WebAuthn PRF-gated wrap+store; will prompt Face/Touch/Hello
-    await wrapAndStorePrivateKey(kp.privateKey);
+    await wrapAndStorePrivateKey(kp.privateKey); // WebAuthn prompt
   } catch (err) {
-    // If there’s no passkey / PRF yet, enroll once and retry wrapping.
     const msg = (err && (err.name || err.message || '')).toString();
     const likelyNoPasskey = /NO_PASSKEY|PRF_UNAVAILABLE|NotAllowedError|NotSupportedError/i.test(msg);
 
     if (likelyNoPasskey) {
-      await ensurePasskeyEnrollment(user);           // one-time passkey create w/ PRF enabled
-      await wrapAndStorePrivateKey(kp.privateKey);   // retry; should now succeed
+      // Try enrolling a passkey w/ PRF once, then retry PRF wrap…
+      try {
+        await ensurePasskeyEnrollment(user);
+        await wrapAndStorePrivateKey(kp.privateKey); // retry with PRF
+      } catch (err2) {
+        // Final fallback: passphrase-wrapped key
+        const passphrase = await promptForPassphrase({ confirmNew: true });
+        await wrapAndStorePrivateKeyWithPassphrase(kp.privateKey, passphrase);
+      }
     } else {
-      // Fail-closed if required; otherwise allow app to keep working (plaintext fallback)
+      // Unexpected error: in 'on' mode, fail-closed; otherwise bubble so UI can prompt.
       if (MODE === 'on') throw err;
-      return { publicKeyB64: null };
+      throw err;
     }
   }
 
@@ -72,12 +109,33 @@ export async function ensureMessagingKey(user) {
   return { publicKeyB64: newPubB64 };
 }
 
-/** Unlocks the device private key (WebAuthn prompt). */
+/** Unlocks the device private key (PRF first, passphrase fallback). */
 export async function getUnlockedPrivateKey() {
   if (cachedPrivateKey) return cachedPrivateKey;
-  const raw = await unlockPrivateKey(); // throws on cancel
-  cachedPrivateKey = raw;
-  return cachedPrivateKey;
+
+  const hasPRF = await hasWrappedPrivateKey().catch(() => false);
+  const hasPW  = await hasPassphraseWrappedPrivateKey().catch(() => false);
+
+  // Prefer PRF if available
+  if (hasPRF) {
+    try {
+      const raw = await unlockPrivateKey(); // WebAuthn prompt
+      cachedPrivateKey = raw;
+      return cachedPrivateKey;
+    } catch (err) {
+      // If PRF path fails and a passphrase key exists, fall through to passphrase
+      if (!hasPW) throw err;
+    }
+  }
+
+  if (hasPW) {
+    const passphrase = await promptForPassphrase({ confirmNew: false });
+    const raw = await unlockPrivateKeyWithPassphrase(passphrase);
+    cachedPrivateKey = raw;
+    return cachedPrivateKey;
+  }
+
+  throw new Error('NO_STORED_KEY');
 }
 
 /** Wipe in-memory private key (e.g., on logout/idle). */

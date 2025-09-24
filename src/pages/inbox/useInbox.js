@@ -44,11 +44,35 @@ export function useInbox() {
   const { user } = useContext(AuthContext);
   useContext(WebSocketContext); // optional for push-refresh
 
-  // 🔙 Back-compat: ensureMessagingKey is best-effort; errors are fine on old server
+  // 🔓 Surface E2EE setup instead of swallowing errors
   useEffect(() => {
-    if (!PREFER_E2EE) return;        // skip entirely if E2EE off
-    ensureMessagingKey().catch(() => {});
-  }, []);
+    if (!PREFER_E2EE) return;
+    if (!user) return;
+
+    const promptSetup = (reason) => {
+      console.warn('E2EE setup needed:', reason);
+      toast.info('Enable end-to-end encryption: click to set up', {
+        containerId: 'root-toaster',
+        autoClose: false,
+        closeOnClick: false,
+        onClick: async () => {
+          try {
+            await ensureMessagingKey(user);        // triggers WebAuthn / passkey flow or fallback
+            toast.success('E2EE enabled on this device', { containerId: 'root-toaster' });
+            // Refresh after publishing our public key so others can encrypt to us
+            await fetchData();
+          } catch (e) {
+            toast.error(e?.message || 'E2EE setup failed. Make sure biometrics/WebAuthn are available, or try another browser.', {
+              containerId: 'root-toaster',
+            });
+          }
+        },
+      });
+    };
+
+    ensureMessagingKey(user).catch(promptSetup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]); // fetchData is declared below; we don't want it to retrigger this effect
 
   // 1) fetch messages (unchanged)
   const fetchData = useCallback(async () => {
@@ -98,9 +122,9 @@ export function useInbox() {
       if (needsUnlock) {
         try {
           setIsDecrypting(true);
-          mySk = await getUnlockedPrivateKey();   // triggers WebAuthn once per session
+          mySk = await getUnlockedPrivateKey();   // triggers WebAuthn once per session (or passphrase fallback)
         } catch (e) {
-          // 🔙 Back-compat: old server has plaintext; or user canceled unlock
+          // Back-compat: old server has plaintext; or user canceled unlock
           console.warn('E2EE unlock skipped:', e);
           setIsDecrypting(false);
         }
@@ -118,12 +142,10 @@ export function useInbox() {
               });
               return { ...m, content };
             } catch (_) {
-              // 🔙 Back-compat: keep item but show placeholder
               return { ...m, content: '[Unable to decrypt]' };
             }
           }
-          // 🔙 Back-compat: legacy plaintext from old API
-          return m;
+          return m; // legacy plaintext or no key unlocked
         })
       );
 
@@ -166,12 +188,11 @@ export function useInbox() {
   // 6) SEND: try E2EE → fallback to plaintext (based on mode)
   const handleReplySend = useCallback(async () => {
     if (!replyText.trim()) {
-      toast.error('Please enter a message.');
+      toast.error('Please enter a message.', { containerId: 'root-toaster' });
       return;
     }
-    // Keep old client-side length guard
     if (replyText.length > 4000) {
-      toast.error('Message too long (max 4000 characters).');
+      toast.error('Message too long (max 4000 characters).', { containerId: 'root-toaster' });
       return;
     }
 
@@ -182,30 +203,45 @@ export function useInbox() {
       // If E2EE disabled, use legacy path immediately
       if (!PREFER_E2EE) {
         await sendPlaintext(recipientId, replyText);
-        toast.success('Message sent (plaintext).');
+        toast.success('Message sent (plaintext).', { containerId: 'root-toaster' });
         setReplyText('');
         await fetchData();
         return;
       }
 
-      // Try to prepare for E2EE
+      // Ensure we try to publish our device key (so others can reply to us E2EE)
+      try { await ensureMessagingKey(user); }
+      catch (err) {
+        console.warn('ensureMessagingKey during send:', err);
+        toast.info('Click to enable E2EE on this device', {
+          containerId: 'root-toaster',
+          autoClose: false,
+          closeOnClick: false,
+          onClick: async () => {
+            try { await ensureMessagingKey(user); toast.success('E2EE enabled', { containerId: 'root-toaster' }); }
+            catch (e) { toast.error(e?.message || 'E2EE setup failed', { containerId: 'root-toaster' }); }
+          }
+        });
+        // Continue sending attempt; our key publish is not required to send to others
+      }
+
+      // Fetch recipient public key (may 404 if they haven't enabled E2EE)
       let rec = null;
       try {
-        // Ensure we have our device key registered (no-op if already done)
-        await ensureMessagingKey();
-        // Fetch recipient public key (may 404 or be missing on old server)
         rec = await apiFetch(`keys/${recipientId}`);
-      } catch (e) {
-        rec = null; // treat as not ready
+      } catch {
+        rec = null;
       }
 
       if (!rec || !rec.publicKey) {
         if (REQUIRE_E2EE) {
-          throw new Error('Recipient is not E2EE-ready yet.');
+          toast.error('Recipient has not enabled E2EE yet. Ask them to open the app and tap “Enable end-to-end encryption”.', {
+            containerId: 'root-toaster'
+          });
+          return;
         } else {
-          // 🔙 Back-compat: no recipient key endpoint → send plaintext
           await sendPlaintext(recipientId, replyText);
-          toast.info('Message sent without encryption (server not ready yet).');
+          toast.info('Message sent without encryption (recipient not E2EE-ready).', { containerId: 'root-toaster' });
           setReplyText('');
           await fetchData();
           return;
@@ -227,25 +263,24 @@ export function useInbox() {
             senderEphemeralPubKey: enc.senderEphemeralPubKey
           }
         });
-        toast.success('Message sent (E2EE).');
+        toast.success('Message sent (E2EE).', { containerId: 'root-toaster' });
         setReplyText('');
         await fetchData();
       } catch (e2eeErr) {
-        // If E2EE send fails (old server doesn’t accept encrypted fields)
         if (REQUIRE_E2EE) throw e2eeErr;
         await sendPlaintext(recipientId, replyText);
-        toast.info('Message sent without encryption (server not ready yet).');
+        toast.info('Message sent without encryption (server not ready yet).', { containerId: 'root-toaster' });
         setReplyText('');
         await fetchData();
       }
 
     } catch (error) {
       console.error('Error sending message:', error);
-      toast.error(error.message || 'Failed to send message.');
+      toast.error(error.message || 'Failed to send message.', { containerId: 'root-toaster' });
     } finally {
       setIsSending(false);
     }
-  }, [replyText, selectedUser, fetchData, sendPlaintext]);
+  }, [replyText, selectedUser, fetchData, sendPlaintext, user]);
 
   const handleDeleteGroup = useCallback(async (group) => {
     const messageIds = group.messages.map((m) => m.id);
@@ -253,11 +288,11 @@ export function useInbox() {
       await Promise.all(
         messageIds.map((id) => apiFetch(`messages/${id}`, { method: 'DELETE' }))
       );
-      toast.success('Conversation deleted!');
+      toast.success('Conversation deleted!', { containerId: 'root-toaster' });
       await fetchData();
     } catch (error) {
       console.error('Failed to delete conversation:', error);
-      toast.error('Failed to delete conversation.');
+      toast.error('Failed to delete conversation.', { containerId: 'root-toaster' });
     }
   }, [fetchData]);
 
