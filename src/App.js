@@ -1,11 +1,15 @@
 // src/App.js
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useContext, useRef } from 'react';
+import { AuthContext } from './context/AuthContext';
+import { ensureMessagingKey } from './crypto/e2eeKeys';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/landing';
 import Dashboard from './components/Dashboard';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
+const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
+const ranThisSession = useRef(false);
 const OpenAiQuery       = lazy(() => import('./pages/openai-query'));
 const MindMapPage       = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
@@ -29,6 +33,13 @@ const ProtectedLayout     = lazy(() => import('./components/ProtectedLayout'));
 const Login               = lazy(() => import('./pages/login'));
 
 export default function App() {
+   const { user } = useContext(AuthContext);
+   useEffect(() => {
+    if (!user || E2EE_MODE === 'off') return;
+    if (ranThisSession.current) return;
+    ranThisSession.current = true;
+    ensureMessagingKey().catch(() => {});
+  }, [user?.id]);
   return (
     <div>
       <ToastContainer
