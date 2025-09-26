@@ -29,44 +29,27 @@ export function useInbox() {
   const [isSending, setIsSending] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
 
-  // NEW: track whether *we* are published on the server (for clearer toasts)
+  // Track whether our key is published on the server (for UI badge)
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
+  // Manual generation spinner
+  const [isGeneratingKey, setIsGeneratingKey] = useState(false);
 
   const touchStartX = useRef(null);
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   useContext(WebSocketContext);
 
-  // One-time setup attempt (surface CTA on failure)
+  // Passive status probe ONLY — no auto-generation
   useEffect(() => {
-    if (!PREFER_E2EE || !user) return;
-    const promptSetup = (reason) => {
-      console.warn('E2EE setup needed:', reason);
-      toast.info('Enable end-to-end encryption: click to set up', {
-        containerId: 'root-toaster',
-        autoClose: false,
-        closeOnClick: false,
-        onClick: async () => {
-          try {
-            await ensureMessagingKey(user);
-            toast.success('E2EE enabled on this device', { containerId: 'root-toaster' });
-            await fetchData();
-            // Re-check our published key
-            try { await apiFetch(`keys/${user.id}`); setSelfE2EEReady(true); } catch { setSelfE2EEReady(false); }
-          } catch (e) {
-            toast.error(e?.message || 'E2EE setup failed.', { containerId: 'root-toaster' });
-          }
-        },
-      });
-    };
-    ensureMessagingKey(user)
-      .then(async () => {
-        // Verify our key is on the server so others can encrypt to us
-        try { await apiFetch(`keys/${user.id}`); setSelfE2EEReady(true); }
-        catch { setSelfE2EEReady(false); }
-      })
-      .catch(promptSetup);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!PREFER_E2EE || !user?.id) return;
+    (async () => {
+      try {
+        await apiFetch(`keys/${user.id}`);
+        setSelfE2EEReady(true);
+      } catch {
+        setSelfE2EEReady(false);
+      }
+    })();
   }, [user?.id]);
 
   const fetchData = useCallback(async () => {
@@ -163,6 +146,28 @@ export function useInbox() {
   // Helper to name users nicely in toasts
   const labelFor = (u) => u?.name || u?.email || `User ${u?.userId || ''}`;
 
+  // Manual key generation (triggered by the top button)
+  const generateE2EEKey = useCallback(async () => {
+    if (!user) return;
+    setIsGeneratingKey(true);
+    try {
+      await ensureMessagingKey(user); // generates & publishes if missing
+      try {
+        await apiFetch(`keys/${user.id}`);
+        setSelfE2EEReady(true);
+      } catch {
+        setSelfE2EEReady(false);
+      }
+      toast.success('E2EE key generated and published for this device.', { containerId: 'root-toaster' });
+      await fetchData();
+    } catch (e) {
+      console.error('E2EE generation failed:', e);
+      toast.error(e?.message || 'Failed to generate E2EE key.', { containerId: 'root-toaster' });
+    } finally {
+      setIsGeneratingKey(false);
+    }
+  }, [user, fetchData]);
+
   const handleReplySend = useCallback(async () => {
     if (!replyText.trim()) {
       toast.error('Please enter a message.', { containerId: 'root-toaster' });
@@ -185,18 +190,23 @@ export function useInbox() {
         return;
       }
 
-      // Best-effort ensure our device is E2EE-ready (doesn't block send)
-      try { await ensureMessagingKey(user); } catch (_) {}
+      // In manual mode: if E2EE is required, enforce our own key existence
+      if (REQUIRE_E2EE) {
+        try { await apiFetch(`keys/${user.id}`); }
+        catch {
+          toast.error('You must generate your E2EE key first. Tap “Generate E2EE key”.', { containerId: 'root-toaster' });
+          return;
+        }
+      }
 
       // Fetch recipient public key
       let rec = null;
       try { rec = await apiFetch(`keys/${recipientId}`); } catch { rec = null; }
 
       if (!rec || !rec.publicKey) {
-        // 🔴 This is the case causing “E2EE not enabled” – but it’s the *recipient*
         const who = labelFor(selectedUser);
         if (REQUIRE_E2EE) {
-          toast.error(`${who} hasn't enabled E2EE yet. Ask them to open the app and tap “Enable end-to-end encryption”.`, {
+          toast.error(`${who} hasn't enabled E2EE yet. Ask them to open the app and tap “Generate E2EE key”.`, {
             containerId: 'root-toaster'
           });
           return;
@@ -297,7 +307,10 @@ export function useInbox() {
     handleTouchMove,
     handleTouchEnd,
     handleDeleteClick,
-    // expose readiness flag if you want to badge your UI
+
+    // Manual E2EE controls/status for the UI
     selfE2EEReady,
+    isGeneratingKey,
+    generateE2EEKey,
   };
 }
