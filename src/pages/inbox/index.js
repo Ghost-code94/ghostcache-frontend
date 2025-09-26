@@ -15,7 +15,39 @@ export default function Inbox() {
 
   return (
     <div className="inbox-page">
-      <ToastContainer />
+      <ToastContainer containerId="root-toaster" />
+
+      {/* Top bar with manual E2EE control */}
+      <div className="inbox-topbar" style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+        <button
+          onClick={state.generateE2EEKey}
+          disabled={state.isGeneratingKey}
+          className="btn btn-primary"
+          aria-label="Generate end-to-end encryption key"
+        >
+          {state.isGeneratingKey ? 'Generating…' : 'Generate E2EE key'}
+        </button>
+
+        <span
+          role="status"
+          title={
+            state.selfE2EEReady
+              ? 'Your public key is published; others can encrypt to you.'
+              : 'No E2EE key yet; generate one to receive encrypted messages.'
+          }
+          style={{
+            padding: '4px 8px',
+            borderRadius: 12,
+            fontSize: 12,
+            background: state.selfE2EEReady ? '#e6ffed' : '#fff3cd',
+            border: '1px solid',
+            borderColor: state.selfE2EEReady ? '#34c759' : '#ffcc00',
+            color: state.selfE2EEReady ? '#0a662a' : '#7a5d00'
+          }}
+        >
+          {state.selfE2EEReady ? 'E2EE ready' : 'E2EE not set up'}
+        </span>
+      </div>
 
       {state.isLoading ? (
         <Loading />
