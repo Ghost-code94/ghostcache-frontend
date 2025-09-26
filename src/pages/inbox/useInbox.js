@@ -27,6 +27,7 @@ export function useInbox() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isKeyBusy, setIsKeyBusy] = useState(false); // NEW: button busy
   const [swipeOffsets, setSwipeOffsets] = useState({});
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
@@ -43,7 +44,7 @@ export function useInbox() {
     return apiFetch(`keys/${userId}?v=${Date.now()}`);
   }, []);
 
-  // one-time setup probe (no auto-gen; just detect status + my keyId)
+  // one-time status probe (no auto-gen; just detect status + my keyId)
   useEffect(() => {
     if (!PREFER_E2EE || !user?.id) return;
     (async () => {
@@ -160,9 +161,41 @@ export function useInbox() {
 
   const labelFor = (u) => u?.name || u?.email || `User ${u?.userId || ''}`;
 
-  // --- NEW: single E2EE send with automatic stale-key retry ---
+  // --- NEW: Generate/publish key on demand (button) ---
+  const handleGenerateKey = useCallback(async () => {
+    if (!user?.id) {
+      toast.error('Please log in first.', { containerId: 'root-toaster' });
+      return;
+    }
+    if (isKeyBusy) return;
+    setIsKeyBusy(true);
+    try {
+      // Creates/stores local keypair and publishes public key
+      await ensureMessagingKey(user);
+
+      // Verify it’s visible on the server and remember keyId
+      try {
+        const k = await fetchActiveKey(user.id);
+        setSelfE2EEReady(true);
+        setMyActiveKeyId(k?.keyId || null);
+      } catch {
+        // If publish takes a moment, we still flag ready locally
+        setSelfE2EEReady(true);
+      }
+
+      toast.success('E2EE enabled on this device.', { containerId: 'root-toaster' });
+      await fetchData(); // refresh lists so “encrypted” blobs render consistently
+    } catch (e) {
+      console.error('E2EE setup failed:', e);
+      const msg = e?.message || 'E2EE setup failed.';
+      toast.error(msg, { containerId: 'root-toaster' });
+    } finally {
+      setIsKeyBusy(false);
+    }
+  }, [user, isKeyBusy, fetchActiveKey, fetchData]);
+
+  // --- E2EE send with stale-key auto-retry (unchanged) ---
   const sendE2EE = useCallback(async (recipientId, content) => {
-    // best-effort ensure we have a key locally (does not rotate if already present)
     try { await ensureMessagingKey(user); } catch (_) {}
 
     // 1) get freshest recipient key
@@ -195,7 +228,6 @@ export function useInbox() {
       // 3) refresh key and retry once
       const fresh = await fetchActiveKey(recipientId);
       if (fresh?.keyId === rec?.keyId) {
-        // server says stale but we got the same key; bail to avoid loop
         throw err;
       }
       return doSend(fresh);
@@ -224,14 +256,12 @@ export function useInbox() {
         return;
       }
 
-      // Attempt E2EE; server will reject if recipient lacks a key and REQUIRE_E2EE is on
       try {
         await sendE2EE(recipientId, replyText);
         toast.success('Message sent (E2EE).', { containerId: 'root-toaster' });
         setReplyText('');
         await fetchData();
       } catch (e) {
-        // Recipient not ready or other failure; optionally fall back if allowed
         if (!REQUIRE_E2EE) {
           await sendPlaintext(recipientId, replyText);
           toast.info('Message sent without encryption (recipient not E2EE-ready).', { containerId: 'root-toaster' });
@@ -239,7 +269,7 @@ export function useInbox() {
           await fetchData();
         } else {
           const who = labelFor(selectedUser);
-          toast.error(e?.message || `${who} hasn't enabled E2EE yet. Ask them to open the app and tap “Enable end-to-end encryption”.`, { containerId: 'root-toaster' });
+          toast.error(e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`, { containerId: 'root-toaster' });
         }
       }
 
@@ -296,7 +326,9 @@ export function useInbox() {
     selectedUser,
     replyText,
     isSending,
+    isKeyBusy,
     swipeOffsets,
+    selfE2EEReady,
     setReplyText,
     handleSelectUser,
     closeModal,
@@ -305,6 +337,7 @@ export function useInbox() {
     handleTouchMove,
     handleTouchEnd,
     handleDeleteClick,
-    selfE2EEReady,
+    // 🔘 expose generator
+    handleGenerateKey,
   };
 }

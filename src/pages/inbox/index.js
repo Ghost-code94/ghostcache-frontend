@@ -15,38 +15,39 @@ export default function Inbox() {
 
   return (
     <div className="inbox-page">
-      <ToastContainer containerId="root-toaster" />
+      {/* IMPORTANT: match containerId used in toasts */}
+      <ToastContainer containerId="root-toaster" position="top-center" newestOnTop />
 
-      {/* Top bar with manual E2EE control */}
-      <div className="inbox-topbar" style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+      {/* Top bar with Generate button + status */}
+      <div className="inbox-topbar" style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}>
+        <div style={{display:'flex', alignItems:'center', gap:8}}>
+          <span
+            style={{
+              width:10, height:10, borderRadius:'50%',
+              backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
+            }}
+            title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
+          />
+          <span style={{fontSize:14, color:'#666'}}>
+            {state.selfE2EEReady ? 'E2EE is enabled on this device' : 'E2EE is not enabled yet'}
+          </span>
+        </div>
+
         <button
-          onClick={state.generateE2EEKey}
-          disabled={state.isGeneratingKey}
-          className="btn btn-primary"
-          aria-label="Generate end-to-end encryption key"
-        >
-          {state.isGeneratingKey ? 'Generating…' : 'Generate E2EE key'}
-        </button>
-
-        <span
-          role="status"
-          title={
-            state.selfE2EEReady
-              ? 'Your public key is published; others can encrypt to you.'
-              : 'No E2EE key yet; generate one to receive encrypted messages.'
-          }
+          onClick={state.handleGenerateKey}
+          disabled={state.isKeyBusy}
           style={{
-            padding: '4px 8px',
-            borderRadius: 12,
-            fontSize: 12,
-            background: state.selfE2EEReady ? '#e6ffed' : '#fff3cd',
-            border: '1px solid',
-            borderColor: state.selfE2EEReady ? '#34c759' : '#ffcc00',
-            color: state.selfE2EEReady ? '#0a662a' : '#7a5d00'
+            padding:'8px 12px',
+            borderRadius:10,
+            border:'1px solid #e5e7eb',
+            background: state.isKeyBusy ? '#f3f4f6' : '#111827',
+            color: state.isKeyBusy ? '#6b7280' : '#ffffff',
+            fontWeight:600,
+            cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
           }}
         >
-          {state.selfE2EEReady ? 'E2EE ready' : 'E2EE not set up'}
-        </span>
+          {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+        </button>
       </div>
 
       {state.isLoading ? (
