@@ -15,6 +15,16 @@ const PREFER_E2EE = E2EE_MODE !== 'off';
 const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
 
+// --- Helpers to make Base64 robust (std/url-safe, with/without padding)
+function normalizeB64(s) {
+  if (!s || typeof s !== 'string') return s;
+  let t = s.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = t.length % 4;
+  if (pad === 2) t += '==';
+  else if (pad === 3) t += '=';
+  return t;
+}
+
 export function useInbox() {
   const [inboxMessages, setInboxMessages] = useState([]);
   const [sentMessages, setSentMessages] = useState([]);
@@ -29,9 +39,8 @@ export function useInbox() {
   const [isSending, setIsSending] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
 
-  // Track whether our key is published on the server (for UI badge)
+  // Manual E2EE controls/status
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
-  // Manual generation spinner
   const [isGeneratingKey, setIsGeneratingKey] = useState(false);
 
   const touchStartX = useRef(null);
@@ -86,40 +95,60 @@ export function useInbox() {
         setMergedMessages([]);
         return;
       }
-      const needsUnlock = PREFER_E2EE && encryptedMerged.some(isEncryptedMsg);
+
+      // If any encrypted message we could decrypt exists, unlock our key once
+      const needsUnlock = PREFER_E2EE && encryptedMerged.some((m) => isEncryptedMsg(m) && m.type !== 'sent');
       let mySk = null;
       if (needsUnlock) {
         try {
           setIsDecrypting(true);
           mySk = await getUnlockedPrivateKey();
         } catch (e) {
-          console.warn('E2EE unlock skipped:', e);
+          // Don’t mark messages as “unable to decrypt” just because we didn’t unlock.
+          console.warn('E2EE unlock skipped or cancelled:', e);
           setIsDecrypting(false);
         }
       }
+
       const out = await Promise.all(
         encryptedMerged.map(async (m) => {
-          if (mySk && isEncryptedMsg(m)) {
-            try {
-              const content = await decryptFromSender({
-                ciphertextB64: m.ciphertext,
-                nonceB64: m.nonce,
-                senderEphemeralPubKeyB64: m.senderEphemeralPubKey,
-                myPrivateKeyRaw: mySk
-              });
-              return { ...m, content };
-            } catch {
-              return { ...m, content: '[Unable to decrypt]' };
-            }
+          if (!isEncryptedMsg(m)) return m;
+
+          // 1) Do NOT try to decrypt our own sent E2EE messages.
+          if (m.type === 'sent') {
+            // (Optional) You could stash a local echo to show the exact plaintext,
+            // but by default show a friendly placeholder:
+            return { ...m, content: '[Encrypted message • sent]' };
           }
-          return m;
+
+          // 2) Received E2EE: decrypt only if we have our private key unlocked.
+          if (!mySk) {
+            // Leave content null; UI can show a subtle “locked” indicator instead of an error.
+            return m;
+          }
+
+          try {
+            const content = await decryptFromSender({
+              ciphertextB64: normalizeB64(m.ciphertext),
+              nonceB64: normalizeB64(m.nonce),
+              senderEphemeralPubKeyB64: normalizeB64(m.senderEphemeralPubKey),
+              myPrivateKeyRaw: mySk
+            });
+            return { ...m, content };
+          } catch (e) {
+            console.warn('Decrypt failed for message', m.id, e);
+            // True failure (bad bytes, wrong key, corrupted) → show explicit fallback
+            return { ...m, content: '[Unable to decrypt]' };
+          }
         })
       );
+
       if (!cancelled) {
         setMergedMessages(out);
         setIsDecrypting(false);
       }
     })();
+
     return () => { cancelled = true; };
   }, [encryptedMerged]);
 
@@ -143,10 +172,8 @@ export function useInbox() {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
   }, []);
 
-  // Helper to name users nicely in toasts
   const labelFor = (u) => u?.name || u?.email || `User ${u?.userId || ''}`;
 
-  // Manual key generation (triggered by the top button)
   const generateE2EEKey = useCallback(async () => {
     if (!user) return;
     setIsGeneratingKey(true);
@@ -190,7 +217,6 @@ export function useInbox() {
         return;
       }
 
-      // In manual mode: if E2EE is required, enforce our own key existence
       if (REQUIRE_E2EE) {
         try { await apiFetch(`keys/${user.id}`); }
         catch {
@@ -206,7 +232,7 @@ export function useInbox() {
       if (!rec || !rec.publicKey) {
         const who = labelFor(selectedUser);
         if (REQUIRE_E2EE) {
-          toast.error(`${who} hasn't enabled E2EE yet. Ask them to open the app and tap “Generate E2EE key”.`, {
+          toast.error(`${who} hasn't enabled E2EE yet. Ask them to tap “Generate E2EE key”.`, {
             containerId: 'root-toaster'
           });
           return;
@@ -219,7 +245,8 @@ export function useInbox() {
         }
       }
 
-      // Encrypt & send
+      // Encrypt & send (store a local echo so our “Sent” view shows plaintext nicely)
+      // Optional: if your UI wants immediate plaintext in Sent, keep a local map keyed by the POST response id.
       try {
         const enc = await encryptForRecipient(replyText, rec.publicKey);
         await apiFetch('messages/send', {
@@ -307,8 +334,6 @@ export function useInbox() {
     handleTouchMove,
     handleTouchEnd,
     handleDeleteClick,
-
-    // Manual E2EE controls/status for the UI
     selfE2EEReady,
     isGeneratingKey,
     generateE2EEKey,
