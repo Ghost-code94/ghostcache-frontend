@@ -1,10 +1,27 @@
 // High-level encrypt/decrypt helpers with libsodium
-import sodium from 'libsodium-wrappers';
+import * as sodium from 'libsodium-wrappers';
+
+function fromB64Any(s) {
+  if (!s) throw new Error('b64: empty');
+  try { return sodium.from_base64(s, sodium.base64_variants.ORIGINAL); } catch {}
+  try { return sodium.from_base64(s, sodium.base64_variants.URLSAFE_NO_PADDING); } catch {}
+  try { return sodium.from_base64(s, sodium.base64_variants.URLSAFE); } catch {}
+  // last resort: normalize to std with padding
+  let t = s.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = t.length % 4;
+  if (pad === 2) t += '==';
+  else if (pad === 3) t += '=';
+  return sodium.from_base64(t, sodium.base64_variants.ORIGINAL);
+}
 
 export async function encryptForRecipient(plainText, recipientPubKeyB64) {
   await sodium.ready;
   const msg = sodium.from_string(plainText);
-  const recipientPk = sodium.from_base64(recipientPubKeyB64, sodium.base64_variants.ORIGINAL);
+  const recipientPk = fromB64Any(recipientPubKeyB64);
+
+  if (recipientPk.length !== sodium.crypto_box_PUBLICKEYBYTES) {
+    throw new Error('Invalid recipient public key length');
+  }
 
   // ephemeral sender keypair for forward secrecy
   const eph = sodium.crypto_box_keypair();
@@ -23,9 +40,15 @@ export async function encryptForRecipient(plainText, recipientPubKeyB64) {
 
 export async function decryptFromSender({ ciphertextB64, nonceB64, senderEphemeralPubKeyB64, myPrivateKeyRaw }) {
   await sodium.ready;
-  const nonce = sodium.from_base64(nonceB64, sodium.base64_variants.ORIGINAL);
-  const cipher = sodium.from_base64(ciphertextB64, sodium.base64_variants.ORIGINAL);
-  const senderEpk = sodium.from_base64(senderEphemeralPubKeyB64, sodium.base64_variants.ORIGINAL);
+  const nonce = fromB64Any(nonceB64);
+  const cipher = fromB64Any(ciphertextB64);
+  const senderEpk = fromB64Any(senderEphemeralPubKeyB64);
+
+  if (nonce.length !== sodium.crypto_box_NONCEBYTES) throw new Error('Invalid nonce');
+  if (senderEpk.length !== sodium.crypto_box_PUBLICKEYBYTES) throw new Error('Invalid sender ephemeral key');
+  if (!(myPrivateKeyRaw instanceof Uint8Array) || myPrivateKeyRaw.length !== sodium.crypto_box_SECRETKEYBYTES) {
+    throw new Error('Invalid private key');
+  }
 
   const shared = sodium.crypto_box_beforenm(senderEpk, myPrivateKeyRaw);
   const plain = sodium.crypto_box_open_easy_afternm(cipher, nonce, shared);
