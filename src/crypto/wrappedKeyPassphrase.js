@@ -1,17 +1,15 @@
-// src/crypto/wrappedKeyPassphrase.js
 // Passphrase fallback for wrapping/unlocking the E2EE private key.
 // Uses libsodium's Argon2id KDF and XSalsa20-Poly1305 secretbox.
-// Stores small encrypted blobs in localStorage (safe since ciphertext-only).
+// Stores small encrypted blobs in localStorage.
 
 import sodium from 'libsodium-wrappers';
 
 const LSK = {
-  BOX:  'e2ee:skpw:box',   // ciphertext (base64)
-  NONCE:'e2ee:skpw:nonce',  // base64
-  SALT: 'e2ee:skpw:salt'    // base64
+  BOX:   'e2ee:skpw:box',   // ciphertext (base64)
+  NONCE: 'e2ee:skpw:nonce', // base64
+  SALT:  'e2ee:skpw:salt'   // base64
 };
 
-// Helper: small base64 utils via libsodium (keeps your stack consistent)
 function toB64(u8) { return sodium.to_base64(u8, sodium.base64_variants.ORIGINAL); }
 function fromB64(s) { return sodium.from_base64(s, sodium.base64_variants.ORIGINAL); }
 
@@ -26,9 +24,7 @@ export async function hasPassphraseWrappedPrivateKey() {
 export async function wrapAndStorePrivateKeyWithPassphrase(rawSk, passphrase) {
   await sodium.ready;
 
-  if (!(rawSk instanceof Uint8Array)) {
-    throw new Error('rawSk must be a Uint8Array');
-  }
+  if (!(rawSk instanceof Uint8Array)) throw new Error('rawSk must be a Uint8Array');
   if (!passphrase || typeof passphrase !== 'string' || passphrase.length < 6) {
     throw new Error('Passphrase must be at least 6 characters');
   }
@@ -61,9 +57,7 @@ export async function unlockPrivateKeyWithPassphrase(passphrase) {
   const nonceB64 = localStorage.getItem(LSK.NONCE);
   const saltB64  = localStorage.getItem(LSK.SALT);
 
-  if (!boxB64 || !nonceB64 || !saltB64) {
-    throw new Error('NO_STORED_KEY');
-  }
+  if (!boxB64 || !nonceB64 || !saltB64) throw new Error('NO_STORED_KEY');
 
   const boxed = fromB64(boxB64);
   const nonce = fromB64(nonceB64);
