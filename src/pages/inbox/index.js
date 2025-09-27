@@ -74,6 +74,9 @@ export default function Inbox() {
           onChangeReply={state.setReplyText}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
+          // NEW: decrypt button wiring
+          onDecrypt={state.handleManualDecrypt}
+          isDecrypting={state.isDecrypting}
         />
       )}
     </div>
