@@ -2,42 +2,9 @@
 
 import React, { createContext, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiFetch } from '../utils/api'; // ensure credentials: 'include' if using cookies
-import { lockPrivateKey } from '../crypto/e2eeKeys'; // wipe in-memory key only (not storage)
+import { apiFetch } from '../utils/api'; // Make sure this has credentials: 'include' if using cookies
 
 export const AuthContext = createContext();
-
-// E2EE keys we must preserve across logout/login cycles
-const E2EE_KEYS = [
-  'e2ee:skpw:box',
-  'e2ee:skpw:nonce',
-  'e2ee:skpw:salt',
-  'e2ee:skpw2:box',
-  'e2ee:skpw2:iv',
-  'e2ee:skpw2:salt',
-  'e2ee:skpw2:iter',
-  'e2ee:pub',
-];
-
-const snapshotE2EE = () => {
-  const snap = {};
-  try {
-    for (const k of E2EE_KEYS) {
-      const v = localStorage.getItem(k);
-      if (v != null) snap[k] = v;
-    }
-  } catch (_) {}
-  return snap;
-};
-
-const restoreE2EE = (snap) => {
-  if (!snap) return;
-  try {
-    for (const [k, v] of Object.entries(snap)) {
-      if (v != null) localStorage.setItem(k, v);
-    }
-  } catch (_) {}
-};
 
 // Utility function to normalize user data
 const normalizeUser = (data) => {
@@ -71,6 +38,9 @@ export const AuthProvider = ({ children }) => {
       const normalizedUser = normalizeUser(data);
       setUser(normalizedUser);
     } catch (error) {
+      // Gracefully handle a 401
+      // (Depending on your apiFetch, error.status might be undefined. 
+      //  If so, check error.message.includes('401') instead)
       if (error.status === 401 || error.errorCode === 'UNAUTHORIZED') {
         setUser(null);
       } else {
@@ -90,10 +60,11 @@ export const AuthProvider = ({ children }) => {
   // Log in
   const login = async (credentials) => {
     try {
-      await apiFetch('login', {
+      const data = await apiFetch('login', {
         method: 'POST',
         body: credentials,
       });
+      // Now that login is successful, re-check auth
       await checkAuth();
       navigate('/dashboard');
       return { success: true };
@@ -108,10 +79,11 @@ export const AuthProvider = ({ children }) => {
   // Sign up
   const signup = async (formData) => {
     try {
-      await apiFetch('create_account', {
+      const data = await apiFetch('create_account', {
         method: 'POST',
         body: formData,
       });
+      // Optionally re-check auth
       await checkAuth();
       navigate('/dashboard');
       return { success: true };
@@ -120,26 +92,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Log out (preserve E2EE wrapped key material)
+  // Log out
   const logout = async () => {
-    // 1) Snapshot E2EE items that should persist across sessions on this device
-    const e2eeSnap = snapshotE2EE();
-
     try {
-      await apiFetch('logout', { method: 'POST' });
-    } catch (error) {
-      // Even if the network/API fails, continue to local logout UX
-      console.error('AuthContext: Logout failed:', error?.message || error);
-    } finally {
-      // 2) Wipe the in-memory private key, but keep wrapped key in storage
-      try { lockPrivateKey(); } catch (_) {}
-
-      // 3) Restore E2EE items in case any other code cleared localStorage
-      restoreE2EE(e2eeSnap);
-
-      // 4) Clear app auth state & route to login
+      await apiFetch('logout', {
+        method: 'POST',
+      });
       setUser(null);
       navigate('/login');
+    } catch (error) {
+      console.error('AuthContext: Logout failed:', error.message);
+      // Optionally show a toast or message
     }
   };
 

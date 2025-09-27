@@ -18,11 +18,8 @@ export default function Inbox() {
       {/* IMPORTANT: match containerId used in toasts */}
       <ToastContainer containerId="root-toaster" position="top-center" newestOnTop />
 
-      {/* Top bar with Generate / Import / Export */}
-      <div
-        className="inbox-topbar"
-        style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}
-      >
+      {/* Top bar with Generate button + status */}
+      <div className="inbox-topbar" style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}>
         <div style={{display:'flex', alignItems:'center', gap:8}}>
           <span
             style={{
@@ -36,57 +33,21 @@ export default function Inbox() {
           </span>
         </div>
 
-        <div style={{display:'flex', gap:8}}>
-          <button
-            onClick={state.handleImportKey}
-            style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
-              background:'#ffffff',
-              color:'#111827',
-              fontWeight:600,
-              cursor:'pointer'
-            }}
-            title="Restore your wrapped key from a backup JSON"
-          >
-            Import Key
-          </button>
-
-          <button
-            onClick={state.handleExportKey}
-            disabled={!state.hasWrappedKey}
-            style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
-              background: state.hasWrappedKey ? '#ffffff' : '#f3f4f6',
-              color: state.hasWrappedKey ? '#111827' : '#6b7280',
-              fontWeight:600,
-              cursor: state.hasWrappedKey ? 'pointer' : 'not-allowed'
-            }}
-            title="Copy a backup JSON of your wrapped key"
-          >
-            Export Key
-          </button>
-
-          <button
-            onClick={state.handleGenerateKey}
-            disabled={state.isKeyBusy}
-            style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
-              background: state.isKeyBusy ? '#f3f4f6' : '#111827',
-              color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-              fontWeight:600,
-              cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
-            }}
-            title="Generate a new device keypair and publish your public key"
-          >
-            {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
-          </button>
-        </div>
+        <button
+          onClick={state.handleGenerateKey}
+          disabled={state.isKeyBusy}
+          style={{
+            padding:'8px 12px',
+            borderRadius:10,
+            border:'1px solid #e5e7eb',
+            background: state.isKeyBusy ? '#f3f4f6' : '#111827',
+            color: state.isKeyBusy ? '#6b7280' : '#ffffff',
+            fontWeight:600,
+            cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
+          }}
+        >
+          {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+        </button>
       </div>
 
       {state.isLoading ? (
@@ -113,7 +74,7 @@ export default function Inbox() {
           onChangeReply={state.setReplyText}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
-          // Decrypt button wiring
+          // NEW: decrypt button wiring
           onDecrypt={state.handleManualDecrypt}
           isDecrypting={state.isDecrypting}
         />

@@ -7,9 +7,6 @@ export default function ConversationModal({
   onChangeReply,
   onSend,
   onClose,
-  // NEW:
-  onDecrypt,
-  isDecrypting,
 }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -38,17 +35,7 @@ export default function ConversationModal({
           onChange={(e) => onChangeReply(e.target.value)}
         />
 
-        <div className="modal-actions" style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-          {/* NEW: Decrypt button */}
-          <button
-            className="decrypt-button"
-            onClick={onDecrypt}
-            disabled={isDecrypting}
-            title="Enter passphrase to decrypt this conversation"
-          >
-            {isDecrypting ? 'Decrypting…' : 'Decrypt'}
-          </button>
-
+        <div className="modal-actions">
           <button className="send-reply-button" onClick={onSend} disabled={isSending}>
             {isSending ? 'Sending...' : 'Send Reply'}
           </button>
