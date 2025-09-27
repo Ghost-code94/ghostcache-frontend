@@ -27,7 +27,7 @@ export function useInbox() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isKeyBusy, setIsKeyBusy] = useState(false); // NEW: button busy
+  const [isKeyBusy, setIsKeyBusy] = useState(false); // button busy
   const [swipeOffsets, setSwipeOffsets] = useState({});
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
@@ -44,7 +44,7 @@ export function useInbox() {
     return apiFetch(`keys/${userId}?v=${Date.now()}`);
   }, []);
 
-  // one-time status probe (no auto-gen; just detect status + my keyId)
+  // one-time status probe (detect status + my keyId)
   useEffect(() => {
     if (!PREFER_E2EE || !user?.id) return;
     (async () => {
@@ -86,6 +86,7 @@ export function useInbox() {
     setEncryptedMerged(combined);
   }, [inboxMessages, sentMessages]);
 
+  // Auto-decrypt pass on load/refresh (may be blocked on iOS without gesture)
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -161,7 +162,7 @@ export function useInbox() {
 
   const labelFor = (u) => u?.name || u?.email || `User ${u?.userId || ''}`;
 
-  // --- NEW: Generate/publish key on demand (button) ---
+  // Generate/publish key on demand (button)
   const handleGenerateKey = useCallback(async () => {
     if (!user?.id) {
       toast.error('Please log in first.', { containerId: 'root-toaster' });
@@ -194,7 +195,7 @@ export function useInbox() {
     }
   }, [user, isKeyBusy, fetchActiveKey, fetchData]);
 
-  // --- E2EE send with stale-key auto-retry (unchanged) ---
+  // E2EE send with stale-key auto-retry
   const sendE2EE = useCallback(async (recipientId, content) => {
     try { await ensureMessagingKey(user); } catch (_) {}
 
@@ -319,8 +320,65 @@ export function useInbox() {
     }
   }, [handleDeleteGroup]);
 
+  // ⛏️ NEW: Manual decrypt for the currently opened conversation (button in modal)
+  const handleManualDecrypt = useCallback(async () => {
+    if (!selectedUser) return;
+    try {
+      setIsDecrypting(true);
+
+      // Prompt for passphrase (libsodium path first, WebCrypto fallback)
+      const mySk = await getUnlockedPrivateKey();
+
+      const belongsToSelected = (m) =>
+        m.senderId === selectedUser.userId || m.receiverId === selectedUser.userId;
+
+      // Re-decrypt only messages in the open conversation
+      const out = await Promise.all(
+        mergedMessages.map(async (m) => {
+          if (!belongsToSelected(m)) return m;
+          if (!isEncryptedMsg(m)) return m;
+          if (m.type === 'sent') return { ...m, content: '[Encrypted message • sent]' };
+
+          if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
+            return { ...m, content: '[Encrypted to an old key — ask sender to refresh your key]' };
+          }
+
+          try {
+            const content = await decryptFromSender({
+              ciphertextB64: m.ciphertext,
+              nonceB64: m.nonce,
+              senderEphemeralPubKeyB64: m.senderEphemeralPubKey,
+              myPrivateKeyRaw: mySk
+            });
+            return { ...m, content };
+          } catch (e) {
+            console.warn('Decrypt failed for message', m.id, e);
+            return { ...m, content: '[Unable to decrypt]' };
+          }
+        })
+      );
+
+      // Update lists
+      setMergedMessages(out);
+
+      // Ensure the open modal gets the refreshed (decrypted) messages immediately
+      if (user) {
+        const updatedGroups = groupMessagesByPartner(out, user);
+        const updated = updatedGroups.find(g => g.userId === selectedUser.userId);
+        if (updated) setSelectedUser(updated);
+      }
+
+      toast.success('Conversation decrypted.', { containerId: 'root-toaster' });
+    } catch (e) {
+      toast.error(e?.message || 'Failed to decrypt.', { containerId: 'root-toaster' });
+    } finally {
+      setIsDecrypting(false);
+    }
+  }, [selectedUser, mergedMessages, myActiveKeyId, user]);
+
   return {
     groupedMessages,
+    // keep existing behavior (page spinner during decrypt)
     isLoading: isLoading || isDecrypting,
     showModal,
     selectedUser,
@@ -337,7 +395,11 @@ export function useInbox() {
     handleTouchMove,
     handleTouchEnd,
     handleDeleteClick,
-    // 🔘 expose generator
+    // expose generator
     handleGenerateKey,
+    // NEW: expose manual decrypt for modal button
+    handleManualDecrypt,
+    // expose state so button can show 'Decrypting…'
+    isDecrypting,
   };
 }
