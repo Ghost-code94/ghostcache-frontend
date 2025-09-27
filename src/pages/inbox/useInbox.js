@@ -15,6 +15,10 @@ const PREFER_E2EE = E2EE_MODE !== 'off';
 const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
 
+// localStorage keys used by your wrappers
+const LSK = { BOX: 'e2ee:skpw:box', NONCE: 'e2ee:skpw:nonce', SALT: 'e2ee:skpw:salt' };           // libsodium secretbox
+const LSK2 = { BOX: 'e2ee:skpw2:box', IV: 'e2ee:skpw2:iv', SALT: 'e2ee:skpw2:salt', ITER: 'e2ee:skpw2:iter' }; // WebCrypto AES-GCM
+
 export function useInbox() {
   const [inboxMessages, setInboxMessages] = useState([]);
   const [sentMessages, setSentMessages] = useState([]);
@@ -32,6 +36,7 @@ export function useInbox() {
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
+  const [hasWrappedKey, setHasWrappedKey] = useState(false); // NEW: for Import/Export UI
 
   const touchStartX = useRef(null);
   const navigate = useNavigate();
@@ -43,6 +48,14 @@ export function useInbox() {
     // Force fresh every time
     return apiFetch(`keys/${userId}?v=${Date.now()}`);
   }, []);
+
+  const recomputeHasWrapped = useCallback(() => {
+    const sodiumHas = !!(localStorage.getItem(LSK.BOX) && localStorage.getItem(LSK.NONCE) && localStorage.getItem(LSK.SALT));
+    const wcHas     = !!(localStorage.getItem(LSK2.BOX) && localStorage.getItem(LSK2.IV) && localStorage.getItem(LSK2.SALT) && localStorage.getItem(LSK2.ITER));
+    setHasWrappedKey(sodiumHas || wcHas);
+  }, []);
+
+  useEffect(() => { recomputeHasWrapped(); }, [recomputeHasWrapped]);
 
   // one-time status probe (detect status + my keyId)
   useEffect(() => {
@@ -174,6 +187,13 @@ export function useInbox() {
       // Creates/stores local keypair and publishes public key
       await ensureMessagingKey(user);
 
+      // Ask browser for persistent storage (best-effort; Safari may ignore)
+      try {
+        if (navigator.storage?.persist) {
+          await navigator.storage.persist();
+        }
+      } catch (_) {}
+
       // Verify it’s visible on the server and remember keyId
       try {
         const k = await fetchActiveKey(user.id);
@@ -184,6 +204,7 @@ export function useInbox() {
         setSelfE2EEReady(true);
       }
 
+      recomputeHasWrapped();
       toast.success('E2EE enabled on this device.', { containerId: 'root-toaster' });
       await fetchData(); // refresh lists so “encrypted” blobs render consistently
     } catch (e) {
@@ -193,7 +214,7 @@ export function useInbox() {
     } finally {
       setIsKeyBusy(false);
     }
-  }, [user, isKeyBusy, fetchActiveKey, fetchData]);
+  }, [user, isKeyBusy, fetchActiveKey, fetchData, recomputeHasWrapped]);
 
   // E2EE send with stale-key auto-retry
   const sendE2EE = useCallback(async (recipientId, content) => {
@@ -320,14 +341,139 @@ export function useInbox() {
     }
   }, [handleDeleteGroup]);
 
-  // ⛏️ NEW: Manual decrypt for the currently opened conversation (button in modal)
+  // === NEW: Backup/export & import of the wrapped private key ===
+  const exportWrappedKeyJSON = useCallback(() => {
+    const sodiumHas = localStorage.getItem(LSK.BOX) && localStorage.getItem(LSK.NONCE) && localStorage.getItem(LSK.SALT);
+    if (sodiumHas) {
+      return JSON.stringify({
+        fmt: 'sodium-secretbox',
+        box: localStorage.getItem(LSK.BOX),
+        nonce: localStorage.getItem(LSK.NONCE),
+        salt: localStorage.getItem(LSK.SALT),
+        note: 'Keep this safe. Still requires your passphrase to unlock.'
+      });
+    }
+    const wcHas = localStorage.getItem(LSK2.BOX) && localStorage.getItem(LSK2.IV) && localStorage.getItem(LSK2.SALT) && localStorage.getItem(LSK2.ITER);
+    if (wcHas) {
+      return JSON.stringify({
+        fmt: 'webcrypto-aesgcm',
+        box: localStorage.getItem(LSK2.BOX),
+        iv: localStorage.getItem(LSK2.IV),
+        salt: localStorage.getItem(LSK2.SALT),
+        iter: localStorage.getItem(LSK2.ITER),
+        note: 'Keep this safe. Still requires your passphrase to unlock.'
+      });
+    }
+    throw new Error('NO_STORED_KEY');
+  }, []);
+
+  const importWrappedKeyJSON = useCallback((jsonOrObj) => {
+    let obj = jsonOrObj;
+    if (typeof jsonOrObj === 'string') {
+      obj = JSON.parse(jsonOrObj);
+    }
+    if (obj?.fmt === 'sodium-secretbox') {
+      if (!obj.box || !obj.nonce || !obj.salt) throw new Error('Invalid sodium backup');
+      localStorage.setItem(LSK.BOX,   obj.box);
+      localStorage.setItem(LSK.NONCE, obj.nonce);
+      localStorage.setItem(LSK.SALT,  obj.salt);
+      // If any WebCrypto fallback leftovers exist, don’t remove them; they’re harmless.
+      return true;
+    }
+    if (obj?.fmt === 'webcrypto-aesgcm') {
+      if (!obj.box || !obj.iv || !obj.salt || !obj.iter) throw new Error('Invalid webcrypto backup');
+      localStorage.setItem(LSK2.BOX,  obj.box);
+      localStorage.setItem(LSK2.IV,   obj.iv);
+      localStorage.setItem(LSK2.SALT, obj.salt);
+      localStorage.setItem(LSK2.ITER, String(obj.iter));
+      return true;
+    }
+    throw new Error('Unsupported backup format');
+  }, []);
+
+  const handleExportKey = useCallback(async () => {
+    try {
+      const json = exportWrappedKeyJSON();
+      // Try clipboard first, fall back to prompt
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(json);
+        toast.success('E2EE key backup JSON copied to clipboard.', { containerId: 'root-toaster' });
+      } else {
+        window.prompt('Copy your E2EE key backup JSON:', json);
+      }
+    } catch (e) {
+      if (String(e?.message).includes('NO_STORED_KEY')) {
+        toast.error('No E2EE key stored on this device to export.', { containerId: 'root-toaster' });
+      } else {
+        toast.error('Failed to export key.', { containerId: 'root-toaster' });
+      }
+    }
+  }, [exportWrappedKeyJSON]);
+
+  const handleImportKey = useCallback(async () => {
+    const pasted = window.prompt('Paste your E2EE key backup JSON');
+    if (!pasted) return;
+    try {
+      importWrappedKeyJSON(pasted);
+      recomputeHasWrapped();
+      toast.success('E2EE key imported to this device.', { containerId: 'root-toaster' });
+    } catch (e) {
+      toast.error(e?.message || 'Invalid backup JSON.', { containerId: 'root-toaster' });
+    }
+  }, [importWrappedKeyJSON, recomputeHasWrapped]);
+
+  // ⛏️ Manual decrypt for the currently opened conversation (button in modal)
   const handleManualDecrypt = useCallback(async () => {
     if (!selectedUser) return;
     try {
       setIsDecrypting(true);
 
-      // Prompt for passphrase (libsodium path first, WebCrypto fallback)
-      const mySk = await getUnlockedPrivateKey();
+      let mySk = null;
+      try {
+        // Prompt for passphrase (libsodium path first, WebCrypto fallback)
+        mySk = await getUnlockedPrivateKey();
+      } catch (e) {
+        const msg = String(e?.message || e);
+        if (/NO_STORED_KEY/i.test(msg)) {
+          // Offer import-or-generate flow
+          const doImport = window.confirm(
+            'No stored E2EE key on this device. Click OK to import a backup.\nClick Cancel to generate a NEW key (old messages will remain unreadable).'
+          );
+          if (doImport) {
+            const pasted = window.prompt('Paste your E2EE key backup JSON');
+            if (pasted) {
+              try {
+                importWrappedKeyJSON(pasted);
+                recomputeHasWrapped();
+                // try unlock again after importing
+                mySk = await getUnlockedPrivateKey();
+                toast.success('Key imported. Decrypting…', { containerId: 'root-toaster' });
+              } catch (impErr) {
+                toast.error(impErr?.message || 'Import failed.', { containerId: 'root-toaster' });
+                setIsDecrypting(false);
+                return;
+              }
+            } else {
+              setIsDecrypting(false);
+              return;
+            }
+          } else {
+            try {
+              await ensureMessagingKey(user);
+              recomputeHasWrapped();
+              toast.info('Generated a new E2EE key. You cannot decrypt older messages encrypted to your previous key.', { containerId: 'root-toaster' });
+              setIsDecrypting(false);
+              return;
+            } catch (genErr) {
+              toast.error(genErr?.message || 'Failed to generate new key.', { containerId: 'root-toaster' });
+              setIsDecrypting(false);
+              return;
+            }
+          }
+        } else {
+          throw e; // some other error
+        }
+      }
 
       const belongsToSelected = (m) =>
         m.senderId === selectedUser.userId || m.receiverId === selectedUser.userId;
@@ -370,11 +516,13 @@ export function useInbox() {
 
       toast.success('Conversation decrypted.', { containerId: 'root-toaster' });
     } catch (e) {
-      toast.error(e?.message || 'Failed to decrypt.', { containerId: 'root-toaster' });
+      if (!/NO_STORED_KEY/i.test(String(e?.message || e))) {
+        toast.error(e?.message || 'Failed to decrypt.', { containerId: 'root-toaster' });
+      }
     } finally {
       setIsDecrypting(false);
     }
-  }, [selectedUser, mergedMessages, myActiveKeyId, user]);
+  }, [selectedUser, mergedMessages, myActiveKeyId, user, importWrappedKeyJSON, recomputeHasWrapped]);
 
   return {
     groupedMessages,
@@ -387,6 +535,7 @@ export function useInbox() {
     isKeyBusy,
     swipeOffsets,
     selfE2EEReady,
+    hasWrappedKey, // NEW
     setReplyText,
     handleSelectUser,
     closeModal,
@@ -397,7 +546,9 @@ export function useInbox() {
     handleDeleteClick,
     // expose generator
     handleGenerateKey,
-    // NEW: expose manual decrypt for modal button
+    // NEW: backup/restore + manual decrypt
+    handleExportKey,
+    handleImportKey,
     handleManualDecrypt,
     // expose state so button can show 'Decrypting…'
     isDecrypting,
