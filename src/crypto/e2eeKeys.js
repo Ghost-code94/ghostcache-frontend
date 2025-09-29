@@ -1,30 +1,80 @@
-// Passphrase-only E2EE key management.
-// - Always asks user for a passphrase to protect the X25519 private key.
-// - Primary store: libsodium Argon2id + XSalsa20-Poly1305 (localStorage).
-// - Fallback store: WebCrypto PBKDF2 + AES-GCM (localStorage) if libsodium unavailable.
+// src/crypto/e2eeKeys.js
+// Passphrase-only E2EE key management (IDB-backed).
+// - Primary store: libsodium Argon2id + XSalsa20-Poly1305 (sealed box in IDB).
+// - Fallback store: WebCrypto PBKDF2 + AES-GCM (sealed blob in IDB) if libsodium unavailable.
 
-import * as sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers';
 import {
   wrapAndStorePrivateKeyWithPassphrase as wrapAndStorePrivateKeyWithPassphrase_Sodium,
   unlockPrivateKeyWithPassphrase       as unlockPrivateKeyWithPassphrase_Sodium,
   hasPassphraseWrappedPrivateKey       as hasPassphraseWrappedPrivateKey_Sodium
-} from './wrappedKeyPassphrase';
+} from './wrappedKeyPassphrase.js';
+import { idbGet, idbSet, requestPersistentQuota } from './persist.js';
 import { apiFetch } from '../utils/api';
+
+// Public key location in IDB
+const IDB_PUB = 'e2ee:pub';
 
 const MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 let cachedPrivateKey = null; // Uint8Array in-memory only
 
-// WebCrypto PBKDF2 + AES-GCM fallback (if libsodium Argon2id not available)
-const LSK2 = { BOX: 'e2ee:skpw2:box', IV: 'e2ee:skpw2:iv', SALT: 'e2ee:skpw2:salt', ITER: 'e2ee:skpw2:iter' };
+// WebCrypto PBKDF2 + AES-GCM fallback (if libsodium Argon2id not available) — now in IDB
+const LSK2 = {
+  BOX:  'e2ee:skpw2:box',
+  IV:   'e2ee:skpw2:iv',
+  SALT: 'e2ee:skpw2:salt',
+  ITER: 'e2ee:skpw2:iter'
+};
+
 const te = new TextEncoder();
 const toB64 = (u8) => btoa(String.fromCharCode(...u8));
 const fromB64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
+/** One-time migration: move legacy localStorage → IDB (pub key + WebCrypto fallback + sodium sealed box). */
+async function migrateLocalStorageToIDB() {
+  // 1) Public key
+  const pubLS = localStorage.getItem(IDB_PUB);
+  if (pubLS && !(await idbGet(IDB_PUB))) {
+    await idbSet(IDB_PUB, pubLS);
+  }
+  localStorage.removeItem(IDB_PUB);
+
+  // 2) WebCrypto fallback fields
+  const wcBox = localStorage.getItem(LSK2.BOX);
+  const wcIV  = localStorage.getItem(LSK2.IV);
+  const wcSalt= localStorage.getItem(LSK2.SALT);
+  const wcIter= localStorage.getItem(LSK2.ITER);
+  if (wcBox && wcIV && wcSalt && wcIter) {
+    const [hasBox, hasIV, hasSalt, hasIter] = await Promise.all([
+      idbGet(LSK2.BOX), idbGet(LSK2.IV), idbGet(LSK2.SALT), idbGet(LSK2.ITER)
+    ]);
+    if (!hasBox && !hasIV && !hasSalt && !hasIter) {
+      await Promise.all([
+        idbSet(LSK2.BOX,  wcBox),
+        idbSet(LSK2.IV,   wcIV),
+        idbSet(LSK2.SALT, wcSalt),
+        idbSet(LSK2.ITER, wcIter),
+      ]);
+    }
+    [LSK2.BOX, LSK2.IV, LSK2.SALT, LSK2.ITER].forEach(k => localStorage.removeItem(k));
+  }
+
+  // 3) sodium sealed box fields (handled inside wrappedKeyPassphrase.js on first use)
+  // We don't double-migrate here to avoid race; that module already migrates its own keys.
+}
+
+export async function initKeyStorage() {
+  // Ask browser for persistent storage (reduces eviction risk)
+  requestPersistentQuota().catch(() => {});
+  // Migrate any legacy entries
+  await migrateLocalStorageToIDB().catch(() => {});
+}
+
 async function hasPassphraseWrappedPrivateKey_WebCrypto() {
-  return !!(localStorage.getItem(LSK2.BOX)
-    && localStorage.getItem(LSK2.IV)
-    && localStorage.getItem(LSK2.SALT)
-    && localStorage.getItem(LSK2.ITER));
+  const [box, iv, salt, iter] = await Promise.all([
+    idbGet(LSK2.BOX), idbGet(LSK2.IV), idbGet(LSK2.SALT), idbGet(LSK2.ITER)
+  ]);
+  return !!(box && iv && salt && iter);
 }
 
 async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawSk, passphrase) {
@@ -35,6 +85,7 @@ async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawSk, passphrase)
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv   = crypto.getRandomValues(new Uint8Array(12));
   const iter = 310000;
+
   const baseKey = await crypto.subtle.importKey('raw', te.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
   const aesKey  = await crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
@@ -44,17 +95,19 @@ async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawSk, passphrase)
     ['encrypt', 'decrypt']
   );
   const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, rawSk);
-  localStorage.setItem(LSK2.BOX,  toB64(new Uint8Array(ctBuf)));
-  localStorage.setItem(LSK2.IV,   toB64(iv));
-  localStorage.setItem(LSK2.SALT, toB64(salt));
-  localStorage.setItem(LSK2.ITER, String(iter));
+
+  await Promise.all([
+    idbSet(LSK2.BOX,  toB64(new Uint8Array(ctBuf))),
+    idbSet(LSK2.IV,   toB64(iv)),
+    idbSet(LSK2.SALT, toB64(salt)),
+    idbSet(LSK2.ITER, String(iter)),
+  ]);
 }
 
 async function unlockPrivateKeyWithPassphrase_WebCrypto(passphrase) {
-  const boxB64  = localStorage.getItem(LSK2.BOX);
-  const ivB64   = localStorage.getItem(LSK2.IV);
-  const saltB64 = localStorage.getItem(LSK2.SALT);
-  const iterStr = localStorage.getItem(LSK2.ITER);
+  const [boxB64, ivB64, saltB64, iterStr] = await Promise.all([
+    idbGet(LSK2.BOX), idbGet(LSK2.IV), idbGet(LSK2.SALT), idbGet(LSK2.ITER)
+  ]);
   if (!boxB64 || !ivB64 || !saltB64 || !iterStr) throw new Error('NO_STORED_KEY');
 
   const box  = fromB64(boxB64);
@@ -109,8 +162,9 @@ async function publishPublicKeyAndVerify(pubB64, user) {
 /** Create/verify a device keypair and publish the public key — PASSphrase only. */
 export async function ensureMessagingKey(user) {
   await sodium.ready;
+  await migrateLocalStorageToIDB();
 
-  const pubB64 = localStorage.getItem('e2ee:pub');
+  const pubB64 = await idbGet(IDB_PUB);
   const hasPWS = await hasPassphraseWrappedPrivateKey_Sodium().catch(() => false);
   const hasPWW = await hasPassphraseWrappedPrivateKey_WebCrypto().catch(() => false);
   const hasAnyPriv = hasPWS || hasPWW;
@@ -121,9 +175,10 @@ export async function ensureMessagingKey(user) {
     return { publicKeyB64: pubB64 };
   }
 
-  // pub present but no wrapped key (stale local storage) → regenerate
+  // pub present but no wrapped key (stale storage) → regenerate
   if (pubB64 && !hasAnyPriv) {
-    localStorage.removeItem('e2ee:pub');
+    // remove stale pub
+    await idbSet(IDB_PUB, null);
   }
 
   // Generate fresh device keypair (X25519)
@@ -143,7 +198,7 @@ export async function ensureMessagingKey(user) {
 
   // Publish + remember our public key
   await publishPublicKeyAndVerify(newPubB64, user);
-  localStorage.setItem('e2ee:pub', newPubB64);
+  await idbSet(IDB_PUB, newPubB64);
   return { publicKeyB64: newPubB64 };
 }
 

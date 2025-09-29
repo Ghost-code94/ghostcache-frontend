@@ -1,34 +1,55 @@
 // src/App.js
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import LandingPage from './pages/landing';
-import Dashboard from './components/Dashboard';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-const OpenAiQuery       = lazy(() => import('./pages/openai-query'));
-const MindMapPage       = lazy(() => import('./pages/mindmap'));
+import LandingPage from './pages/landing';
+import Dashboard from './components/Dashboard';
+
+// 🔐 add this:
+import { initKeyStorage } from './crypto/e2eeKeys.js';
+
+const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
+const MindMapPage         = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
-const PaymentsPage      = lazy(() => import('./components/payments/PaymentsPage'));
-const CheckoutButton    = lazy(() => import('./components/payments/CheckoutButton'));
-const PaymentSuccess    = lazy(() => import('./components/payments/PaymentSuccess'));
-const PaymentCancelled  = lazy(() => import('./components/payments/PaymentCancelled'));
-const Inbox             = lazy(() => import('./pages/inbox'));
-const UploadStory       = lazy(() => import('./pages/UploadStory'));
-const ResetPasswordPage = lazy(() => import('./pages/reset-password'));
-const ConnectionRequests= lazy(() => import('./pages/ConnectionRequests'));
-const StoryViewer       = lazy(() => import('./pages/StoryViewer'));
-const SearchResultsPage = lazy(() => import('./pages/search-results'));
-const ProfilePage       = lazy(() => import('./pages/profile'));
-const UserProfilePage   = lazy(() => import('./pages/user-profile'));
-const SharedFeedPage    = lazy(() => import('./pages/shared-feed'));
-const UserFeedPage      = lazy(() => import('./pages/user-feed'));
-const PublicMindMapPage      = lazy(() => import('./pages/mindmap/PublicMindMapPage'));
+const PaymentsPage        = lazy(() => import('./components/payments/PaymentsPage'));
+const CheckoutButton      = lazy(() => import('./components/payments/CheckoutButton'));
+const PaymentSuccess      = lazy(() => import('./components/payments/PaymentSuccess'));
+const PaymentCancelled    = lazy(() => import('./components/payments/PaymentCancelled'));
+const Inbox               = lazy(() => import('./pages/inbox'));
+const UploadStory         = lazy(() => import('./pages/UploadStory'));
+const ResetPasswordPage   = lazy(() => import('./pages/reset-password'));
+const ConnectionRequests  = lazy(() => import('./pages/ConnectionRequests'));
+const StoryViewer         = lazy(() => import('./pages/StoryViewer'));
+const SearchResultsPage   = lazy(() => import('./pages/search-results'));
+const ProfilePage         = lazy(() => import('./pages/profile'));
+const UserProfilePage     = lazy(() => import('./pages/user-profile'));
+const SharedFeedPage      = lazy(() => import('./pages/shared-feed'));
+const UserFeedPage        = lazy(() => import('./pages/user-feed'));
+const PublicMindMapPage   = lazy(() => import('./pages/mindmap/PublicMindMapPage'));
 const PrivateRoute        = lazy(() => import('./components/PrivateRoute'));
 const ProtectedLayout     = lazy(() => import('./components/ProtectedLayout'));
 const Login               = lazy(() => import('./pages/login'));
 
 export default function App() {
+  useEffect(() => {
+    // Initialize persistent IndexedDB storage + migrate any legacy localStorage blobs.
+    initKeyStorage().catch(() => { /* best-effort */ });
+
+    // Optional: nudge users if storage isn’t persisted (helps avoid eviction).
+    // (async () => {
+    //   if (navigator?.storage?.persisted) {
+    //     const persisted = await navigator.storage.persisted();
+    //     if (!persisted) {
+    //       toast.info('Tip: enable persistent storage to keep your E2EE keys safe.', {
+    //         containerId: 'root-toaster',
+    //       });
+    //     }
+    //   }
+    // })();
+  }, []);
+
   return (
     <div>
       <ToastContainer
@@ -39,7 +60,7 @@ export default function App() {
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        style={{ zIndex: 2147483647 }} // MAX z-index so overlays can't cover it
+        style={{ zIndex: 2147483647 }}
       />
 
       <Suspense fallback={<div>Loading…</div>}>
@@ -50,7 +71,7 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/maps/view/:token" element={<PublicMindMapPage />} />
 
-          {/* Protected (pathless parent, NO index route, children are ABSOLUTE paths) */}
+          {/* Protected */}
           <Route
             element={
               <PrivateRoute>

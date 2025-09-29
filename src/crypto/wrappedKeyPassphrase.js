@@ -1,8 +1,10 @@
+// src/crypto/wrappedKeyPassphrase.js
 // Passphrase fallback for wrapping/unlocking the E2EE private key.
 // Uses libsodium's Argon2id KDF and XSalsa20-Poly1305 secretbox.
-// Stores small encrypted blobs in localStorage.
+// Stores small encrypted blobs in IndexedDB (migrates from localStorage if present).
 
 import sodium from 'libsodium-wrappers';
+import { idbGet, idbSet } from './persist.js';
 
 const LSK = {
   BOX:   'e2ee:skpw:box',   // ciphertext (base64)
@@ -13,10 +15,37 @@ const LSK = {
 function toB64(u8) { return sodium.to_base64(u8, sodium.base64_variants.ORIGINAL); }
 function fromB64(s) { return sodium.from_base64(s, sodium.base64_variants.ORIGINAL); }
 
+/** One-time migration from localStorage → IndexedDB (best-effort). */
+async function migrateFromLocalStorageIfNeeded() {
+  const boxLS   = localStorage.getItem(LSK.BOX);
+  const nonceLS = localStorage.getItem(LSK.NONCE);
+  const saltLS  = localStorage.getItem(LSK.SALT);
+  if (boxLS && nonceLS && saltLS) {
+    // Write to IDB if not already there
+    const boxIDB   = await idbGet(LSK.BOX);
+    const nonceIDB = await idbGet(LSK.NONCE);
+    const saltIDB  = await idbGet(LSK.SALT);
+    if (!boxIDB && !nonceIDB && !saltIDB) {
+      await Promise.all([
+        idbSet(LSK.BOX, boxLS),
+        idbSet(LSK.NONCE, nonceLS),
+        idbSet(LSK.SALT,  saltLS)
+      ]);
+    }
+    // Clean up legacy copies
+    localStorage.removeItem(LSK.BOX);
+    localStorage.removeItem(LSK.NONCE);
+    localStorage.removeItem(LSK.SALT);
+  }
+}
+
 export async function hasPassphraseWrappedPrivateKey() {
-  const box = localStorage.getItem(LSK.BOX);
-  const nonce = localStorage.getItem(LSK.NONCE);
-  const salt = localStorage.getItem(LSK.SALT);
+  await migrateFromLocalStorageIfNeeded();
+  const [box, nonce, salt] = await Promise.all([
+    idbGet(LSK.BOX),
+    idbGet(LSK.NONCE),
+    idbGet(LSK.SALT),
+  ]);
   return !!(box && nonce && salt);
 }
 
@@ -44,18 +73,23 @@ export async function wrapAndStorePrivateKeyWithPassphrase(rawSk, passphrase) {
 
   const boxed = sodium.crypto_secretbox(rawSk, nonce, key);
 
-  localStorage.setItem(LSK.BOX,   toB64(boxed));
-  localStorage.setItem(LSK.NONCE, toB64(nonce));
-  localStorage.setItem(LSK.SALT,  toB64(salt));
+  await Promise.all([
+    idbSet(LSK.BOX,   toB64(boxed)),
+    idbSet(LSK.NONCE, toB64(nonce)),
+    idbSet(LSK.SALT,  toB64(salt)),
+  ]);
 }
 
 /** Unlock and return the raw private key given the passphrase. */
 export async function unlockPrivateKeyWithPassphrase(passphrase) {
   await sodium.ready;
+  await migrateFromLocalStorageIfNeeded();
 
-  const boxB64   = localStorage.getItem(LSK.BOX);
-  const nonceB64 = localStorage.getItem(LSK.NONCE);
-  const saltB64  = localStorage.getItem(LSK.SALT);
+  const [boxB64, nonceB64, saltB64] = await Promise.all([
+    idbGet(LSK.BOX),
+    idbGet(LSK.NONCE),
+    idbGet(LSK.SALT),
+  ]);
 
   if (!boxB64 || !nonceB64 || !saltB64) throw new Error('NO_STORED_KEY');
 
