@@ -1,6 +1,5 @@
 import React from 'react';
 import './Inbox.css';
-import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import 'animate.css/animate.min.css';
 
@@ -15,71 +14,77 @@ export default function Inbox() {
 
   return (
     <div className="inbox-page">
-      {/* IMPORTANT: match containerId used in toasts */}
-      <ToastContainer containerId="root-toaster" position="top-center" newestOnTop />
+      {/* No local ToastContainer here; use the one in App */}
 
       {/* Top bar with status + actions */}
       <div
         className="inbox-topbar"
-        style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}
       >
-        <div style={{display:'flex', alignItems:'center', gap:8}}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span
             style={{
-              width:10, height:10, borderRadius:'50%',
+              width: 10, height: 10, borderRadius: '50%',
               backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
             }}
             title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
           />
-          <span style={{fontSize:14, color:'#666'}}>
+          <span style={{ fontSize: 14, color: '#666' }}>
             {state.selfE2EEReady ? 'E2EE is enabled on this device' : 'E2EE is not enabled yet'}
           </span>
         </div>
 
-        <div style={{display:'flex', alignItems:'center', gap:8}}>
-          {/* NEW: Import/Export buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {/* Import */}
           <button
             onClick={state.handleImportBackup}
+            disabled={state.isImporting}
+            aria-busy={state.isImporting}
             style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
-              background:'#ffffff',
-              color:'#111827',
-              fontWeight:600,
-              cursor:'pointer'
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid #e5e7eb',
+              background: state.isImporting ? '#f3f4f6' : '#ffffff',
+              color: state.isImporting ? '#6b7280' : '#111827',
+              fontWeight: 600,
+              cursor: state.isImporting ? 'not-allowed' : 'pointer'
             }}
             title="Fetch encrypted key backup from cloud"
           >
-            Import from Cloud
+            {state.isImporting ? 'Importing…' : 'Import from Cloud'}
           </button>
 
+          {/* Export */}
           <button
             onClick={state.handleExportBackup}
+            disabled={state.isExporting}
+            aria-busy={state.isExporting}
             style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
-              background:'#ffffff',
-              color:'#111827',
-              fontWeight:600,
-              cursor:'pointer'
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid #e5e7eb',
+              background: state.isExporting ? '#f3f4f6' : '#ffffff',
+              color: state.isExporting ? '#6b7280' : '#111827',
+              fontWeight: 600,
+              cursor: state.isExporting ? 'not-allowed' : 'pointer'
             }}
             title="Upload encrypted key backup to cloud"
           >
-            Export to Cloud
+            {state.isExporting ? 'Exporting…' : 'Export to Cloud'}
           </button>
 
+          {/* Generate key */}
           <button
             onClick={state.handleGenerateKey}
             disabled={state.isKeyBusy}
+            aria-busy={state.isKeyBusy}
             style={{
-              padding:'8px 12px',
-              borderRadius:10,
-              border:'1px solid #e5e7eb',
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid #e5e7eb',
               background: state.isKeyBusy ? '#f3f4f6' : '#111827',
               color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-              fontWeight:600,
+              fontWeight: 600,
               cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
             }}
           >
@@ -112,8 +117,6 @@ export default function Inbox() {
           onChangeReply={state.setReplyText}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
-          // If your modal supports manual decrypt trigger:
-          // onDecrypt={state.handleManualDecrypt}
           isDecrypting={state.isDecrypting}
         />
       )}
