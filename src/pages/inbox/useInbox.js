@@ -9,6 +9,8 @@ import { groupMessagesByPartner } from './utils/groupMessages';
 // 🔐 E2EE
 import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys';
 import { encryptForRecipient, decryptFromSender } from '../../crypto/e2ee';
+// ⬇️ NEW: IndexedDB helpers for import/export
+import { idbGet, idbSet } from '../../crypto/persist';
 
 const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 const PREFER_E2EE = E2EE_MODE !== 'off';
@@ -27,7 +29,7 @@ export function useInbox() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isKeyBusy, setIsKeyBusy] = useState(false); // NEW: button busy
+  const [isKeyBusy, setIsKeyBusy] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
@@ -319,6 +321,102 @@ export function useInbox() {
     }
   }, [handleDeleteGroup]);
 
+  // -------------------------------
+  // NEW: Cloud backup import/export
+  // -------------------------------
+  const handleExportBackup = useCallback(async () => {
+    try {
+      if (!user?.id) {
+        toast.error('Please log in first.', { containerId: 'root-toaster' });
+        return;
+      }
+
+      const [pub, sBox, sNonce, sSalt, wcBox, wcIv, wcSalt, wcIter] = await Promise.all([
+        idbGet('e2ee:pub'),
+        idbGet('e2ee:skpw:box'),
+        idbGet('e2ee:skpw:nonce'),
+        idbGet('e2ee:skpw:salt'),
+        idbGet('e2ee:skpw2:box'),
+        idbGet('e2ee:skpw2:iv'),
+        idbGet('e2ee:skpw2:salt'),
+        idbGet('e2ee:skpw2:iter'),
+      ]);
+
+      if (!pub) {
+        toast.error('No public key found on this device. Generate keys first.', { containerId: 'root-toaster' });
+        return;
+      }
+
+      const payload = {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        pub,
+      };
+      if (sBox && sNonce && sSalt) payload.sodium = { box: sBox, nonce: sNonce, salt: sSalt };
+      if (wcBox && wcIv && wcSalt && wcIter) payload.wc = { box: wcBox, iv: wcIv, salt: wcSalt, iter: Number(wcIter) || 310000 };
+
+      if (!payload.sodium && !payload.wc) {
+        toast.error('No encrypted private key found. Unlock or generate a key first.', { containerId: 'root-toaster' });
+        return;
+      }
+
+      await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
+      toast.success('Encrypted key backup uploaded to cloud.', { containerId: 'root-toaster' });
+    } catch (err) {
+      console.error('Export backup failed:', err);
+      toast.error(err?.message || 'Failed to export backup.', { containerId: 'root-toaster' });
+    }
+  }, [user]);
+
+  const handleImportBackup = useCallback(async () => {
+    try {
+      if (!user?.id) {
+        toast.error('Please log in first.', { containerId: 'root-toaster' });
+        return;
+      }
+
+      const data = await apiFetch('e2ee/backup', { method: 'GET' }); // server returns the JSON blob
+
+      if (!data || typeof data !== 'object' || !data.pub) {
+        toast.error('Invalid backup format.', { containerId: 'root-toaster' });
+        return;
+      }
+
+      await idbSet('e2ee:pub', data.pub);
+      if (data.sodium) {
+        await Promise.all([
+          idbSet('e2ee:skpw:box',   data.sodium.box),
+          idbSet('e2ee:skpw:nonce', data.sodium.nonce),
+          idbSet('e2ee:skpw:salt',  data.sodium.salt),
+        ]);
+      }
+      if (data.wc) {
+        await Promise.all([
+          idbSet('e2ee:skpw2:box',  data.wc.box),
+          idbSet('e2ee:skpw2:iv',   data.wc.iv),
+          idbSet('e2ee:skpw2:salt', data.wc.salt),
+          idbSet('e2ee:skpw2:iter', String(data.wc.iter ?? 310000)),
+        ]);
+      }
+
+      toast.success('Encrypted key backup restored on this device.', { containerId: 'root-toaster' });
+
+      // Refresh keyId indicator (best-effort)
+      try {
+        const k = await fetchActiveKey(user.id);
+        setSelfE2EEReady(true);
+        setMyActiveKeyId(k?.keyId || null);
+      } catch { /* ignore */ }
+    } catch (err) {
+      if (err?.status === 404) {
+        toast.info('No cloud backup found for this account.', { containerId: 'root-toaster' });
+        return;
+      }
+      console.error('Import backup failed:', err);
+      toast.error(err?.message || 'Failed to import backup.', { containerId: 'root-toaster' });
+    }
+  }, [user, fetchActiveKey]);
+
   return {
     groupedMessages,
     isLoading: isLoading || isDecrypting,
@@ -339,5 +437,10 @@ export function useInbox() {
     handleDeleteClick,
     // 🔘 expose generator
     handleGenerateKey,
+    // 🌩️ new cloud backup actions
+    handleExportBackup,
+    handleImportBackup,
+    // expose decrypt state if your modal needs it
+    isDecrypting,
   };
 }
