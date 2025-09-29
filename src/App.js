@@ -38,16 +38,16 @@ export default function App() {
     initKeyStorage().catch(() => { /* best-effort */ });
 
     // Optional: nudge users if storage isn’t persisted (helps avoid eviction).
-    // (async () => {
-    //   if (navigator?.storage?.persisted) {
-    //     const persisted = await navigator.storage.persisted();
-    //     if (!persisted) {
-    //       toast.info('Tip: enable persistent storage to keep your E2EE keys safe.', {
-    //         containerId: 'root-toaster',
-    //       });
-    //     }
-    //   }
-    // })();
+    (async () => {
+      if (navigator?.storage?.persisted) {
+        const persisted = await navigator.storage.persisted();
+        if (!persisted) {
+          toast.info('Tip: enable persistent storage to keep your E2EE keys safe.', {
+            containerId: 'root-toaster',
+          });
+        }
+      }
+    })();
   }, []);
 
   return (
