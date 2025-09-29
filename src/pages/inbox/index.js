@@ -18,8 +18,11 @@ export default function Inbox() {
       {/* IMPORTANT: match containerId used in toasts */}
       <ToastContainer containerId="root-toaster" position="top-center" newestOnTop />
 
-      {/* Top bar with Generate button + status */}
-      <div className="inbox-topbar" style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}>
+      {/* Top bar with status + actions */}
+      <div
+        className="inbox-topbar"
+        style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:12}}
+      >
         <div style={{display:'flex', alignItems:'center', gap:8}}>
           <span
             style={{
@@ -33,21 +36,56 @@ export default function Inbox() {
           </span>
         </div>
 
-        <button
-          onClick={state.handleGenerateKey}
-          disabled={state.isKeyBusy}
-          style={{
-            padding:'8px 12px',
-            borderRadius:10,
-            border:'1px solid #e5e7eb',
-            background: state.isKeyBusy ? '#f3f4f6' : '#111827',
-            color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-            fontWeight:600,
-            cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
-          }}
-        >
-          {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
-        </button>
+        <div style={{display:'flex', alignItems:'center', gap:8}}>
+          {/* NEW: Import/Export buttons */}
+          <button
+            onClick={state.handleImportBackup}
+            style={{
+              padding:'8px 12px',
+              borderRadius:10,
+              border:'1px solid #e5e7eb',
+              background:'#ffffff',
+              color:'#111827',
+              fontWeight:600,
+              cursor:'pointer'
+            }}
+            title="Fetch encrypted key backup from cloud"
+          >
+            Import from Cloud
+          </button>
+
+          <button
+            onClick={state.handleExportBackup}
+            style={{
+              padding:'8px 12px',
+              borderRadius:10,
+              border:'1px solid #e5e7eb',
+              background:'#ffffff',
+              color:'#111827',
+              fontWeight:600,
+              cursor:'pointer'
+            }}
+            title="Upload encrypted key backup to cloud"
+          >
+            Export to Cloud
+          </button>
+
+          <button
+            onClick={state.handleGenerateKey}
+            disabled={state.isKeyBusy}
+            style={{
+              padding:'8px 12px',
+              borderRadius:10,
+              border:'1px solid #e5e7eb',
+              background: state.isKeyBusy ? '#f3f4f6' : '#111827',
+              color: state.isKeyBusy ? '#6b7280' : '#ffffff',
+              fontWeight:600,
+              cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
+            }}
+          >
+            {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+          </button>
+        </div>
       </div>
 
       {state.isLoading ? (
@@ -74,8 +112,8 @@ export default function Inbox() {
           onChangeReply={state.setReplyText}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
-          // NEW: decrypt button wiring
-          onDecrypt={state.handleManualDecrypt}
+          // If your modal supports manual decrypt trigger:
+          // onDecrypt={state.handleManualDecrypt}
           isDecrypting={state.isDecrypting}
         />
       )}
