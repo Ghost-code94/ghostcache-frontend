@@ -36,18 +36,6 @@ export default function App() {
   useEffect(() => {
     // Initialize persistent IndexedDB storage + migrate any legacy localStorage blobs.
     initKeyStorage().catch(() => { /* best-effort */ });
-
-    // Optional: nudge users if storage isn’t persisted (helps avoid eviction).
-    (async () => {
-      if (navigator?.storage?.persisted) {
-        const persisted = await navigator.storage.persisted();
-        if (!persisted) {
-          toast.info('Tip: enable persistent storage to keep your E2EE keys safe.', {
-            containerId: 'root-toaster',
-          });
-        }
-      }
-    })();
   }, []);
 
   return (
