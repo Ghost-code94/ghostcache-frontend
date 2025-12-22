@@ -1,4 +1,4 @@
-name: "Ghostcache Observability Agent (ai: comment)"
+name: "Ghostcache Observability Agent (ai: comment) "
 
 on:
   issue_comment:
