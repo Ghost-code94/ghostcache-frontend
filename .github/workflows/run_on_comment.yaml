@@ -1,4 +1,4 @@
-name: "Ghostcache Observability Agent (ai: comment)"
+name: "Ghostcache Observability Agent (ai: comment) "
 
 on:
   issue_comment:
@@ -38,5 +38,6 @@ jobs:
               --arg repo "$REPO" \
               --arg comment "$COMMENT_BODY" \
               --arg commentUrl "$COMMENT_URL" \
+              --arg service "ghostcache-frontend" \
               --argjson prNumber "$PR_NUMBER" \
-              '{repo:$repo, pr_number:$prNumber, operator_note:$comment, comment_url:$commentUrl}')"
+              '{repo:$repo, pr_number:$prNumber, operator_note:$comment, comment_url:$commentUrl, service:$service }')"
