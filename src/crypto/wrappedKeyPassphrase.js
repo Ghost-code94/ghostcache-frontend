@@ -3,7 +3,7 @@
 // Uses libsodium's Argon2id KDF and XSalsa20-Poly1305 secretbox.
 // Stores small encrypted blobs in IndexedDB (migrates from localStorage if present).
 
-import sodium from 'libsodium-wrappers/dist/modules/libsodium-wrappers.js';
+import sodium from 'libsodium-wrappers-sumo';
 import { idbGet, idbSet } from './persist.js';
 
 const LSK = {
