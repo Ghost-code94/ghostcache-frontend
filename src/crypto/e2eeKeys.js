@@ -3,7 +3,7 @@
 // - Primary store: libsodium Argon2id + XSalsa20-Poly1305 (sealed box in IDB).
 // - Fallback store: WebCrypto PBKDF2 + AES-GCM (sealed blob in IDB) if libsodium unavailable.
 
-import sodium from 'libsodium-wrappers/dist/modules/libsodium-wrappers.js';
+import sodium from 'libsodium-wrappers-sumo';
 
 import {
   wrapAndStorePrivateKeyWithPassphrase as wrapAndStorePrivateKeyWithPassphrase_Sodium,
