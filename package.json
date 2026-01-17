@@ -32,7 +32,7 @@
     "@stripe/stripe-js": "^7.5.0",
     "axios": "^1.6.8",
 
-    "libsodium-wrappers-sumo": "0.7.16",
+    "libsodium-wrappers": "^0.8.1",
 
     "idb": "^7.1.1",
 
@@ -44,8 +44,7 @@
     "ajv": "6.12.6",
     "ajv-keywords": "3.5.2",
     "ajv-formats": "0.0.0-semantic-release",
-    "libsodium-wrappers-sumo": "0.7.16",
-    "libsodium": "0.7.16"
+    "libsodium-wrappers": "^0.8.1"
   },
 
   "devDependencies": {
