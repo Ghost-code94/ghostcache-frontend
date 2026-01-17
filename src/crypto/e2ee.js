@@ -1,5 +1,6 @@
 // High-level encrypt/decrypt helpers with libsodium
-import * as sodium from 'libsodium-wrappers';
+import * as sodium from 'libsodium-wrappers/dist/modules/libsodium-wrappers.js';
+
 
 function fromB64Any(s) {
   if (!s) throw new Error('b64: empty');
