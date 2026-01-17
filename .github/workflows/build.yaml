@@ -43,22 +43,22 @@ jobs:
       - name: Install deps (exact lockfile)
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Debug libsodium install
-        run: |
-          echo "pwd=$(pwd)"
-          ls -la
-          echo "package.json libsodium-wrappers line:"
-          node -p "require('./package.json').dependencies['libsodium-wrappers']"
+      # - name: Debug libsodium install
+      #   run: |
+      #     echo "pwd=$(pwd)"
+      #     ls -la
+      #     echo "package.json libsodium-wrappers line:"
+      #     node -p "require('./package.json').dependencies['libsodium-wrappers']"
 
-          echo "Installed versions:"
-          npm ls libsodium-wrappers libsodium || true
+      #     echo "Installed versions:"
+      #     npm ls libsodium-wrappers libsodium || true
 
-          echo "Actual installed libsodium-wrappers version:"
-          node -p "require('libsodium-wrappers/package.json').version"
+      #     echo "Actual installed libsodium-wrappers version:"
+      #     node -p "require('libsodium-wrappers/package.json').version"
 
-          echo "Does modules-esm exist?"
-          ls -la node_modules/libsodium-wrappers/dist || true
-          ls -la node_modules/libsodium-wrappers/dist/modules-esm || true
+      #     echo "Does modules-esm exist?"
+      #     ls -la node_modules/libsodium-wrappers/dist || true
+      #     ls -la node_modules/libsodium-wrappers/dist/modules-esm || true
 
 
 
