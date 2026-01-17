@@ -14,9 +14,11 @@
     ENV REACT_APP_E2EE_MODE=${REACT_APP_E2EE_MODE}
     
     
-    COPY package*.json ./
+    
+
+    COPY package.json package-lock.json ./
     COPY .babelrc ./
-    RUN npm install --legacy-peer-deps
+    RUN npm ci --legacy-peer-deps
     # RUN npm i @github/webauthn-json
 
     
