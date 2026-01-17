@@ -1,5 +1,5 @@
 // High-level encrypt/decrypt helpers with libsodium
-import sodium from 'libsodium-wrappers-sumo';
+import sodium from 'libsodium-wrappers';
 
 
 
