@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useContext } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
 import FeedItem from './FeedItem';
 import StoriesStrip from './StoriesStrip';
+import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 function LiveFeedSection({
   liveFeedItems,
@@ -21,13 +22,9 @@ function LiveFeedSection({
 
   // pagination
   const [page, setPage] = useState(1);
-  const limit = 5; // keep stable to avoid creating multiple cache buckets
+  const limit = 5;
   const [hasMore, setHasMore] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
-
-  // Infinite scroll sentinel ref
-  const sentinelRef = useRef(null);
-  const observerRef = useRef(null);
 
   const buildAvatarUrl = useCallback(
     (item) => {
@@ -66,7 +63,6 @@ function LiveFeedSection({
 
         const items = Array.isArray(data) ? data : [];
 
-        // If server returns fewer than limit, we're likely at the end.
         setHasMore(items.length === limit);
 
         setLiveFeedItems((prev) => {
@@ -94,9 +90,6 @@ function LiveFeedSection({
     setHasMore(true);
     setInitialLoaded(false);
 
-    // Optionally clear existing items immediately to avoid showing stale feed for previous user
-    // setLiveFeedItems([]);
-
     fetchLiveFeedItems({ nextPage: 1, append: false });
   }, [user, fetchLiveFeedItems]);
 
@@ -105,41 +98,14 @@ function LiveFeedSection({
     fetchLiveFeedItems({ nextPage: page + 1, append: true });
   }, [isLiveFeedLoading, hasMore, fetchLiveFeedItems, page]);
 
-  // Setup IntersectionObserver for infinite scroll
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
+  // Hook handles the observer; you just render the sentinel div.
+  const { sentinelRef } = useInfiniteScroll({
+    onLoadMore: loadNextPage,
+    enabled: initialLoaded && hasMore && !isLiveFeedLoading,
+    rootMargin: '600px 0px',
+    threshold: 0.01
+  });
 
-    // If we're already loading or there's nothing more, don't attach an observer.
-    if (isLiveFeedLoading || !hasMore) return;
-
-    // Disconnect any previous observer before creating a new one
-    if (observerRef.current) observerRef.current.disconnect();
-
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const first = entries[0];
-        if (!first) return;
-        if (first.isIntersecting) {
-          loadNextPage();
-        }
-      },
-      {
-        // Trigger a bit before the user hits the bottom (pre-fetch vibes)
-        root: null,
-        rootMargin: '600px 0px',
-        threshold: 0.01
-      }
-    );
-
-    observerRef.current.observe(el);
-
-    return () => {
-      if (observerRef.current) observerRef.current.disconnect();
-    };
-  }, [loadNextPage, isLiveFeedLoading, hasMore, renderedItemsLength(liveFeedItems)]); // note: see helper below
-
-  // Enrich items with cache-busted avatars once per render
   const renderedItems = useMemo(() => {
     if (!Array.isArray(liveFeedItems)) return [];
     return liveFeedItems.map((item) => ({
@@ -174,7 +140,7 @@ function LiveFeedSection({
         )}
       </div>
 
-      {/* Infinite scroll footer */}
+      {/* Footer text */}
       {renderedItems.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
           {hasMore ? (
@@ -187,26 +153,10 @@ function LiveFeedSection({
         </div>
       )}
 
-      {/* Sentinel: the observer watches this little invisible(ish) div */}
-      <div
-        ref={sentinelRef}
-        aria-hidden="true"
-        style={{
-          height: 1,
-          width: '100%',
-          marginTop: 1
-        }}
-      />
+      {/* Sentinel */}
+      <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, width: '100%', marginTop: 1 }} />
     </div>
   );
-}
-
-/**
- * Helper to stabilize dependency on list length without re-creating observer for
- * every render that doesn't change list size.
- */
-function renderedItemsLength(items) {
-  return Array.isArray(items) ? items.length : 0;
 }
 
 export default LiveFeedSection;
