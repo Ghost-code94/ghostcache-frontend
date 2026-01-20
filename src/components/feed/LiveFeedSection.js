@@ -21,7 +21,7 @@ function LiveFeedSection({
 
   // pagination (Option A: Load More)
   const [page, setPage] = useState(1);
-  const limit = 50; // keep stable to avoid creating multiple cache buckets
+  const limit = 5; // keep stable to avoid creating multiple cache buckets
   const [hasMore, setHasMore] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
 
