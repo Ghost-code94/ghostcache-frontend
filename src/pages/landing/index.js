@@ -10,7 +10,6 @@ import { useLandingAuth } from './useLandingAuth';
 import Hero from './sections/Hero';
 import CTAButtons from './sections/CTAButtons';
 import GoogleSignInButton from './components/GoogleSignInButton';
-import FixedQuickButtons from './components/FixedQuickButtons';
 import CreateAccountModal from './modals/CreateAccountModal';
 import LoginModal from './modals/LoginModal';
 
@@ -52,11 +51,6 @@ export default function LandingPage() {
           variant="icon"
         />
       </section>
-
-      <FixedQuickButtons
-        onChat={() => state.toastInfo('Chat feature coming soon!')}
-        onSupport={() => state.toastInfo('Support feature coming soon!')}
-      />
 
       <CreateAccountModal
         isOpen={state.showCreateAccount}
