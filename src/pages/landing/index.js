@@ -13,6 +13,8 @@ import GoogleSignInButton from './components/GoogleSignInButton';
 import CreateAccountModal from './modals/CreateAccountModal';
 import LoginModal from './modals/LoginModal';
 
+import Features from './sections/Features';
+
 Modal.setAppElement('#root');
 
 export default function LandingPage() {
@@ -51,6 +53,8 @@ export default function LandingPage() {
           variant="icon"
         />
       </section>
+
+      <Features />
 
       <CreateAccountModal
         isOpen={state.showCreateAccount}
