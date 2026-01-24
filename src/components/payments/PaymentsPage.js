@@ -44,7 +44,7 @@ export default function PaymentsPage() {
           </ul>
 
           <div className="text-center mb-6">
-            <span className="text-5xl font-extrabold text-gray-900">$1.00</span>
+            <span className="text-5xl font-extrabold text-gray-900">$4.99</span>
             <span className="text-xl text-gray-500">/month</span>
           </div>
 
