@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import AOS from 'aos';
 
 const FEATURE_CATEGORIES = [
   { key: 'all', label: 'All' },
@@ -10,6 +11,11 @@ const FEATURE_CATEGORIES = [
 
 export default function Features() {
   const [active, setActive] = useState('all');
+
+  useEffect(() => {
+    // let AOS know new nodes exist
+    AOS.refreshHard();
+  }, []);
 
   const features = useMemo(() => ([
     {
