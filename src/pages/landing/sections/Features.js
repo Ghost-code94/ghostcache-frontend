@@ -20,26 +20,26 @@ export default function Features() {
   const features = useMemo(() => ([
     {
       key: 'e2ee',
-      title: 'End-to-End Encrypted Notes & Messages',
+      title: 'End-to-End Encrypted Messages',
       category: 'security',
-      desc: 'Your data stays yours. Keys live client-side, not on vibes.',
+      desc: 'Your data stays yours. Keys live client-side, Cloud backup available.',
       bullets: ['Client-side key storage', 'Secure sharing patterns', 'Zero-trust friendly'],
       tag: 'Security'
     },
     {
-      key: 'redis',
-      title: 'Redis-backed Sessions & Caching',
+      key: 'session',
+      title: 'Patented Session Management System',
       category: 'speed',
-      desc: 'Low-latency reads and resilient session handling for web + mobile.',
-      bullets: ['Fast session lookups', 'Cache stats/health checks', 'Graceful fallbacks'],
+      desc: 'Low-latency reads and resilient session handling with CSRF protections.',
+      bullets: ['Fast session lookups', 'Secure Orchestration of Services', 'Graceful fallbacks'],
       tag: 'Performance'
     },
     {
       key: 'uploads',
       title: 'Media Uploads + Blob Storage',
       category: 'speed',
-      desc: 'Upload, stream, and retrieve files without the “please don’t crash” prayer.',
-      bullets: ['Secure uploads', 'Download routes', 'Storage abstraction'],
+      desc: 'Upload, stream, and retrieve files',
+      bullets: ['Secure uploads', 'Storage abstraction'],
       tag: 'Storage'
     },
     {
@@ -47,7 +47,7 @@ export default function Features() {
       title: 'Real-time Chat via WebSockets',
       category: 'collab',
       desc: 'Instant updates for messages, activity, and live interactions.',
-      bullets: ['WebSocket chat', 'Live updates', 'Scales horizontally'],
+      bullets: ['WebSocket chat', 'Live updates', 'Map Collaborations'],
       tag: 'Realtime'
     },
     {
@@ -63,7 +63,7 @@ export default function Features() {
       title: 'Observability Built In',
       category: 'security',
       desc: 'Track what matters: uptime, latency, and behavior patterns.',
-      bullets: ['OpenTelemetry-ready', 'Health checks', 'Actionable tracing'],
+      bullets: ['OpenTelemetry-ready', 'Observability Agent Integration', 'Actionable tracing'],
       tag: 'Ops'
     },
   ]), []);
@@ -75,9 +75,9 @@ export default function Features() {
   return (
     <section id="features" className="features-section" data-aos="fade-up">
       <div className="features-header">
-        <h2 className="features-title">What Ghostcache can do 👻</h2>
+        <h2 className="features-title">Features</h2>
         <p className="features-subtitle">
-          A quick tour of the “capabilities cabinet” without the marketing fog machine.
+          A quick tour of the “capabilities cabinet”.
         </p>
       </div>
 
@@ -115,7 +115,7 @@ export default function Features() {
 
       <div className="features-cta" data-aos="fade-up">
         <p className="features-cta-text">
-          Want the full haunted tour? Create an account and explore.
+          Want the full tour? Create an account and explore.
         </p>
         <a className="features-cta-link" href="#home">Back to top</a>
       </div>
