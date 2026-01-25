@@ -32,6 +32,8 @@ export default function LandingPage() {
 
   useEffect(() => {
     AOS.init({ duration: 1000, easing: 'ease-in-out' });
+
+    AOS.refreshHard();
   }, []);
 
   return (
