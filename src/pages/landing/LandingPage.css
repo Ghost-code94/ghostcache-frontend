@@ -524,4 +524,10 @@ textarea.form-control {
     }
 }
 
-/* Smooth scale for the icon-only Google button */
+/* Prevent AOS from hiding the Features section if it never animates */
+#features[data-aos],
+#features [data-aos] {
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
