@@ -24,7 +24,7 @@ export function useAcceptedConnections() {
 
   // pagination
   const [page, setPage] = useState(1);
-  const limit = 25;
+  const limit = 10;
   const [hasMore, setHasMore] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
 
