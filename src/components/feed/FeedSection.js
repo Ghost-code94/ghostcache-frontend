@@ -32,7 +32,7 @@ function FeedSection({
 
   // pagination (match live-feed pattern)
   const [page, setPage] = useState(1);
-  const limit = 10; // personal feed can be a bit bigger than live feed; tweak as you like
+  const limit = 5; // personal feed can be a bit bigger than live feed; tweak as you like
   const [hasMore, setHasMore] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
 
