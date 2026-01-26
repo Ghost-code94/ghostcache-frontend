@@ -12,6 +12,9 @@ import MessageModal from './components/MessageModal';
 export default function AcceptedConnectionsPage() {
   const state = useAcceptedConnections();
 
+  const showInitialLoader = state.isLoading && !state.initialLoaded; // if you expose it
+  const showInlineLoader = state.isLoading && state.initialLoaded;   // if you expose it
+
   return (
     <div className={styles.acceptedConnectionsPage}>
       {/* unify toasts with Inbox */}
@@ -22,11 +25,13 @@ export default function AcceptedConnectionsPage() {
           <h2 className={styles.acceptedConnectionsHeader}>My Accepted Connections</h2>
 
           {/* E2EE status + generator */}
-          <div style={{display:'flex', alignItems:'center', gap:10}}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span
               title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
               style={{
-                width:10, height:10, borderRadius:'50%',
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
                 backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
               }}
             />
@@ -35,12 +40,12 @@ export default function AcceptedConnectionsPage() {
               disabled={state.isKeyBusy}
               className={styles.generateBtn}
               style={{
-                padding:'8px 12px',
-                borderRadius:10,
-                border:'1px solid #e5e7eb',
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: '1px solid #e5e7eb',
                 background: state.isKeyBusy ? '#f3f4f6' : '#111827',
                 color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-                fontWeight:600,
+                fontWeight: 600,
                 cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
               }}
             >
@@ -49,22 +54,45 @@ export default function AcceptedConnectionsPage() {
           </div>
         </div>
 
-        {state.isLoading ? (
+        {/* INITIAL LOADER (only when first page is loading) */}
+        {state.isLoading && state.connections.length === 0 ? (
           <Loading />
         ) : state.error ? (
           <p className={styles.errorMessage}>{state.error}</p>
         ) : state.connections.length === 0 ? (
           <EmptyState />
         ) : (
-          <ConnectionsList
-            connections={state.connections}
-            cacheBustValues={state.cacheBustValues}
-            menuOpenFor={state.menuOpenFor}
-            onViewProfile={state.handleViewProfile}
-            onOpenSendMessage={state.handleOpenSendMessageModal}
-            onToggleMenu={state.handleToggleMenu}
-            onRemoveConnection={state.handleRemoveConnection}
-          />
+          <>
+            <ConnectionsList
+              connections={state.connections}
+              cacheBustValues={state.cacheBustValues}
+              menuOpenFor={state.menuOpenFor}
+              onViewProfile={state.handleViewProfile}
+              onOpenSendMessage={state.handleOpenSendMessageModal}
+              onToggleMenu={state.handleToggleMenu}
+              onRemoveConnection={state.handleRemoveConnection}
+            />
+
+            {/* Footer text (optional but nice) */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
+              {state.hasMore ? (
+                <span style={{ color: '#6b7280', fontWeight: 600 }}>
+                  {state.isLoading ? 'Loading…' : 'Scroll for more'}
+                </span>
+              ) : (
+                <span style={{ color: '#6b7280', fontWeight: 600 }}>
+                  You’re all caught up.
+                </span>
+              )}
+            </div>
+
+            {/* Sentinel (THIS is what triggers pagination) */}
+            <div
+              ref={state.sentinelRef}
+              aria-hidden="true"
+              style={{ height: 1, width: '100%', marginTop: 1 }}
+            />
+          </>
         )}
       </div>
 
