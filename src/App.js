@@ -10,6 +10,9 @@ import Dashboard from './components/Dashboard';
 // 🔐 add this:
 import { initKeyStorage } from './crypto/e2eeKeys.js';
 
+import PrivacyPage from "./pages/PrivacyPage";
+import TermsPage from "./pages/TermsPage";
+
 const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
 const MindMapPage         = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
@@ -58,6 +61,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/maps/view/:token" element={<PublicMindMapPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
 
           {/* Protected */}
           <Route
