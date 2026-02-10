@@ -10,8 +10,8 @@ import Dashboard from './components/Dashboard';
 // 🔐 add this:
 import { initKeyStorage } from './crypto/e2eeKeys.js';
 
-import PrivacyPage from "./pages/privacy";
-import TermsPage from "./pages/terms";
+import PrivacyPage from "./pages/privacy/privacy";
+import TermsPage from "./pages/terms/terms";
 
 const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
 const MindMapPage         = lazy(() => import('./pages/mindmap'));
