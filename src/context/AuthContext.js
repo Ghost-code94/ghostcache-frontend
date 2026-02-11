@@ -99,7 +99,7 @@ export const AuthProvider = ({ children }) => {
         method: 'POST',
       });
       setUser(null);
-      navigate('/login');
+      navigate('/');
     } catch (error) {
       console.error('AuthContext: Logout failed:', error.message);
       // Optionally show a toast or message
