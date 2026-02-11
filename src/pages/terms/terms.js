@@ -102,7 +102,7 @@ export default function TermsPage() {
           </section>
 
           <section className="legal-card legal-footer">
-            <h2>11. Contact</h2>
+            <h2>10. Contact</h2>
             <p>
               GhostCache LLC<br />
               Email: <a href="mailto:support@ghostcache.app">support@ghostcache.app</a>

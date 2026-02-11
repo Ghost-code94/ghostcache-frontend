@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react'; // + useState/useCallback
+import React, { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import Modal from 'react-modal';
 import './LandingPage.css';
 import AOS from 'aos';
@@ -12,7 +13,6 @@ import CTAButtons from './sections/CTAButtons';
 import GoogleSignInButton from './components/GoogleSignInButton';
 import CreateAccountModal from './modals/CreateAccountModal';
 import LoginModal from './modals/LoginModal';
-
 import Features from './sections/Features';
 
 Modal.setAppElement('#root');
@@ -20,15 +20,12 @@ Modal.setAppElement('#root');
 export default function LandingPage() {
   const state = useLandingAuth();
 
-  // --- NEW: prevent double clicks while redirecting ---
   const [googleBusy, setGoogleBusy] = useState(false);
   const onGoogleClick = useCallback(() => {
-    if (googleBusy) return;        // ignore repeats
+    if (googleBusy) return;
     setGoogleBusy(true);
-    // if handleGoogle is synchronous (redirect), this still blocks extra clicks
     state.handleGoogle();
   }, [googleBusy, state]);
-  // ----------------------------------------------------
 
   useEffect(() => {
     AOS.init({ duration: 1000, easing: 'ease-in-out' });
@@ -40,18 +37,29 @@ export default function LandingPage() {
 
       <section id="home" className="home-container" data-aos="fade-in">
         <Hero />
+
         <CTAButtons
           onOpenCreate={() => state.setShowCreateAccount(true)}
           onOpenLogin={() => state.setShowLogin(true)}
         />
 
-        {/* Hover grows to a larger icon via CSS; disabled while busy */}
         <GoogleSignInButton
           onClick={onGoogleClick}
-          size={40}               // base size
-          isLoading={googleBusy}  // blocks double taps
+          size={40}
+          isLoading={googleBusy}
           variant="icon"
         />
+
+        {/* 🔐 Legal links */}
+        <div
+          className="legal-links"
+          data-aos="fade-up"
+          data-aos-delay="150"
+        >
+          <Link to="/privacy">Privacy</Link>
+          <span className="legal-sep">•</span>
+          <Link to="/terms">Terms</Link>
+        </div>
       </section>
 
       <Features />
