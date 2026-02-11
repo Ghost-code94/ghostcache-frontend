@@ -7,9 +7,6 @@ import { useLogin } from './useLogin';
 import LoginForm from './components/LoginForm';
 import PasswordResetButton from './components/PasswordResetButton';
 
-import { Link } from 'react-router-dom';
-
-
 export default function LoginPage() {
   const state = useLogin();
 
@@ -56,17 +53,6 @@ export default function LoginPage() {
           </p>
         )}
       </form>
-
-      <div
-          className="legal-links"
-          data-aos="fade-up"
-          data-aos-delay="150"
-        >
-          <Link to="/privacy">Privacy</Link>
-          <span className="legal-sep">•</span>
-          <Link to="/terms">Terms</Link>
-      </div>
-
     </div>
   );
 }
