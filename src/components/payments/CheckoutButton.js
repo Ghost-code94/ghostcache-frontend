@@ -5,23 +5,18 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Loader2 } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 
-export default function CheckoutButton() {
+export default function CheckoutButton({ tier = 'pro' }) {
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
   const [stripePk, setStripePk] = useState(null);
   const [pkError, setPkError] = useState('');
 
-  // Fetch publishable key at runtime from your backend (Option A)
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const cfg = await apiFetch('public-config'); // -> { stripePublishableKey: 'pk_...' }
-        const pk =
-          cfg?.stripePublishableKey ||
-          cfg?.stripe_pk ||
-          cfg?.stripe ||
-          null;
+        const cfg = await apiFetch('public-config');
+        const pk = cfg?.stripePublishableKey || cfg?.stripe_pk || cfg?.stripe || null;
         if (alive) setStripePk(pk);
       } catch (e) {
         if (alive) {
@@ -37,12 +32,15 @@ export default function CheckoutButton() {
     if (!user || user.hasSubscription || loading) return;
     setLoading(true);
     try {
-      // 1) Create a Checkout Session first so we can see backend activity even if Stripe.js has issues
-      const resp = await apiFetch('create-checkout-session', { method: 'POST' });
+      const resp = await apiFetch('create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier }), // ✅ send tier
+      });
+
       const sessionId = resp?.data?.sessionId || resp?.sessionId || resp?.id;
       if (!sessionId) throw new Error('No sessionId returned from API');
 
-      // 2) Resolve a publishable key: runtime config → window fallback → build-time env
       const pk =
         stripePk ||
         (typeof window !== 'undefined' && window.__STRIPE_PUBLISHABLE_KEY__) ||
@@ -50,9 +48,9 @@ export default function CheckoutButton() {
 
       if (!pk) throw new Error('Missing Stripe publishable key');
 
-      // 3) Load Stripe and redirect
       const stripe = await loadStripe(pk);
       if (!stripe) throw new Error('Stripe.js failed to load (check CSP/ad blockers)');
+
       const { error } = await stripe.redirectToCheckout({ sessionId });
       if (error) throw error;
     } catch (err) {
@@ -66,6 +64,10 @@ export default function CheckoutButton() {
 
   const disabled = loading || !user || user.hasSubscription;
 
+  const label = user?.hasSubscription
+    ? 'Subscribed'
+    : `Subscribe to ${tier.charAt(0).toUpperCase() + tier.slice(1)}`;
+
   return (
     <div className="flex justify-center">
       <button
@@ -78,9 +80,9 @@ export default function CheckoutButton() {
           text-lg font-semibold rounded-xl shadow-lg transition`}
         title={pkError || undefined}
       >
-        {loading 
+        {loading
           ? (<><Loader2 className="animate-spin w-5 h-5 mr-2" /> Processing...</>)
-          : (user?.hasSubscription ? 'Subscribed' : 'Subscribe Now')}
+          : label}
       </button>
     </div>
   );
