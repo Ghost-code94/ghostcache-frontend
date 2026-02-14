@@ -4,7 +4,7 @@ import { Outlet } from 'react-router-dom';
 import { CreditCard, Check } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import CancelSubscriptionButton from './CancelSubscriptionButton';
-import CheckoutButton from '../billing/CheckoutButton';
+import CheckoutButton from './CheckoutButton';
 import './PaymentsPage.css';
 
 const TIERS = [
