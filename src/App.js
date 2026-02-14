@@ -17,7 +17,6 @@ const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
 const MindMapPage         = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
 const PaymentsPage        = lazy(() => import('./components/payments/PaymentsPage'));
-const CheckoutButton      = lazy(() => import('./components/payments/CheckoutButton'));
 const PaymentSuccess      = lazy(() => import('./components/payments/PaymentSuccess'));
 const PaymentCancelled    = lazy(() => import('./components/payments/PaymentCancelled'));
 const Inbox               = lazy(() => import('./pages/inbox'));
@@ -86,7 +85,6 @@ export default function App() {
             <Route path="/stories/:id" element={<StoryViewer />} />
             <Route path="/mindmap" element={<MindMapPage />} />
             <Route path="/payments" element={<PaymentsPage />}>
-              <Route index element={<CheckoutButton />} />
               <Route path="success" element={<PaymentSuccess />} />
               <Route path="cancelled" element={<PaymentCancelled />} />
             </Route>
