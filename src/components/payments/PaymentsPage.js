@@ -13,10 +13,7 @@ const TIERS = [
     name: 'Basic',
     price: 4.99,
     blurb: 'Great for getting started.',
-    bullets: [
-      'Upload video content',
-      'Early access to new features',
-    ],
+    bullets: ['Upload video content', 'Early access to new features'],
     highlight: false,
   },
   {
@@ -24,10 +21,7 @@ const TIERS = [
     name: 'Pro',
     price: 9.99,
     blurb: 'For creators who want more.',
-    bullets: [
-      'Everything in Basic',
-      'Higher limits and premium features',
-    ],
+    bullets: ['Everything in Basic', 'Higher limits and premium features'],
     highlight: true,
   },
   {
@@ -35,10 +29,7 @@ const TIERS = [
     name: 'Business',
     price: 19.99,
     blurb: 'Teams and heavy usage.',
-    bullets: [
-      'Everything in Pro',
-      'Highest limits + priority support',
-    ],
+    bullets: ['Everything in Pro', 'Highest limits + priority support'],
     highlight: false,
   },
 ];
@@ -47,38 +38,36 @@ export default function PaymentsPage() {
   const { user } = useContext(AuthContext);
   const [selectedTier, setSelectedTier] = useState('pro');
 
-  // If you add user.planTier later, this will automatically pick it up.
-  const userTier = (user?.planTier || user?.tier || '').toLowerCase(); // optional, safe
+  const userTier = (user?.planTier || user?.tier || '').toLowerCase();
   const hasSubscription = !!user?.hasSubscription;
 
   const handleCanceled = () => window.location.reload();
 
   const currentTierKey = useMemo(() => {
     if (!hasSubscription) return null;
-    // If backend starts returning planTier, use it. Otherwise treat “subscribed” as unknown.
     if (userTier === 'basic' || userTier === 'pro' || userTier === 'business') return userTier;
     return null;
   }, [hasSubscription, userTier]);
 
   return (
-    <div className="paymentsPage min-h-screen bg-gray-50">
+    <div className="paymentsPage">
       <div className="h-16 w-full" />
 
-      <div className="flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl shadow-2xl max-w-3xl w-full mt-8">
-          <div className="flex justify-center mb-6">
-            <CreditCard className="w-12 h-12 text-blue-600" />
+      <div className="paymentsWrap">
+        <div className="paymentsShell">
+          <div className="paymentsHeader">
+            <div className="paymentsIconWrap">
+              <CreditCard className="paymentsIcon" />
+            </div>
+
+            <h2 className="paymentsTitle">Choose your plan</h2>
+            <p className="paymentsSubtitle">
+              Upgrade anytime. Business includes Pro features.
+            </p>
           </div>
 
-          <h2 className="text-3xl font-extrabold text-gray-900 mb-2 text-center">
-            Choose your plan
-          </h2>
-          <p className="text-gray-500 text-center mb-8">
-            Upgrade anytime. Business includes Pro features.
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-3 mb-8">
-            {TIERS.map(t => {
+          <div className="tierGrid" role="list">
+            {TIERS.map((t) => {
               const isSelected = selectedTier === t.key;
               const isCurrent = currentTierKey === t.key;
 
@@ -88,51 +77,53 @@ export default function PaymentsPage() {
                   type="button"
                   onClick={() => setSelectedTier(t.key)}
                   className={[
-                    'text-left p-5 rounded-2xl border transition shadow-sm',
-                    isSelected ? 'border-blue-600 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300',
-                    t.highlight ? 'bg-gradient-to-b from-blue-50 to-white' : 'bg-white',
+                    'tierCard',
+                    isSelected ? 'isSelected' : '',
+                    isCurrent ? 'isCurrent' : '',
+                    t.highlight ? 'isHighlight' : '',
                   ].join(' ')}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="text-lg font-bold text-gray-900">{t.name}</div>
-                    {isCurrent && (
-                      <span className="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700">
-                        Current
-                      </span>
-                    )}
+                  <div className="tierTop">
+                    <div className="tierName">{t.name}</div>
+                    {isCurrent && <span className="tierChip">Current</span>}
                   </div>
 
-                  <div className="text-gray-500 text-sm mb-3">{t.blurb}</div>
+                  <div className="tierBlurb">{t.blurb}</div>
 
-                  <div className="mb-4">
-                    <span className="text-3xl font-extrabold text-gray-900">
-                      ${t.price.toFixed(2)}
-                    </span>
-                    <span className="text-gray-500">/month</span>
+                  <div className="tierPriceRow">
+                    <span className="tierAmount">${t.price.toFixed(2)}</span>
+                    <span className="tierPer">/month</span>
                   </div>
 
-                  <ul className="space-y-2">
+                  <ul className="tierBullets">
                     {t.bullets.map((b, i) => (
-                      <li key={i} className="flex items-start text-sm text-gray-700">
-                        <Check className="w-4 h-4 mt-0.5 text-green-500" />
-                        <span className="ml-2">{b}</span>
+                      <li key={i} className="tierBullet">
+                        <Check className="tierCheck" />
+                        <span className="tierBulletText">{b}</span>
                       </li>
                     ))}
                   </ul>
+
+                  <div className="tierHint">
+                    {t.key === 'business'
+                      ? 'Best for teams and heavy usage'
+                      : t.key === 'pro'
+                        ? 'Most popular for solo builders'
+                        : 'Good starter plan'}
+                  </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Subscribe button for the selected tier */}
-          <CheckoutButton tier={selectedTier} />
-
-          <div className="mt-6">
-            <Outlet />
+          <div className="paymentsActions">
+            <CheckoutButton tier={selectedTier} />
+            <CancelSubscriptionButton onCanceled={handleCanceled} />
           </div>
 
-          <div className="mt-6">
-            <CancelSubscriptionButton onCanceled={handleCanceled} />
+          {/* Success/cancel nested routes can still render here */}
+          <div className="paymentsOutlet">
+            <Outlet />
           </div>
         </div>
       </div>
