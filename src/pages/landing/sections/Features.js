@@ -60,11 +60,11 @@ export default function Features() {
       },
       {
         key: 'ai',
-        title: 'AI Requests + Smart Utilities',
+        title: 'AI Integrations',
         category: 'ai',
         icon: '🧠',
-        desc: 'Connect AI workflows to your app features without duct-tape APIs.',
-        bullets: ['AI query routes', 'Structured responses', 'Extensible pipelines'],
+        desc: 'Turn prompts into live map updates, create structure, refine nodes, and auto-organize entire boards in seconds.',
+        bullets: ['Prompt → map updates', 'Create/edit/connect nodes', 'One-click tidy & layout'],
         tag: 'AI',
       },
       {

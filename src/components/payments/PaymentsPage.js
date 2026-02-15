@@ -13,7 +13,7 @@ const TIERS = [
     name: 'Basic',
     price: 4.99,
     blurb: 'Great for getting started.',
-    bullets: ['Upload video content', 'Early access to new features'],
+    bullets: ['Encryption Key Backup', 'Early Access to New Features', 'Image Upload', 'Up to 3 AI Collaborative Maps', 'Access to GhostCache AI'],
     highlight: false,
   },
   {
@@ -21,7 +21,7 @@ const TIERS = [
     name: 'Pro',
     price: 9.99,
     blurb: 'For creators who want more.',
-    bullets: ['Everything in Basic', 'Higher limits and premium features'],
+    bullets: ['Everything in Basic', 'Unlimited Collaborative Maps'],
     highlight: true,
   },
   {
@@ -29,7 +29,7 @@ const TIERS = [
     name: 'Business',
     price: 19.99,
     blurb: 'Teams and heavy usage.',
-    bullets: ['Everything in Pro', 'Highest limits + priority support'],
+    bullets: ['Everything in Pro', 'Video Upload'],
     highlight: false,
   },
 ];
