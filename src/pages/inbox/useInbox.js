@@ -348,7 +348,6 @@ export function useInbox() {
       tSuccess('export-ok', 'Encrypted key backup uploaded to cloud.');
     } catch (err) {
       console.error('Export backup failed:', err);
-      tError('export-err', err?.message || 'Failed to export backup.');
     } finally {
       setIsExporting(false);
     }
