@@ -21,7 +21,7 @@ const TIERS = [
     name: 'Pro',
     price: 9.99,
     blurb: 'For creators who want more.',
-    bullets: ['Everything in Basic', 'Unlimited Collaborative Maps'],
+    bullets: ['Everything in Basic', 'Unlimited Collaborative Maps', 'Up to 10 Connections'],
     highlight: true,
   },
   {
@@ -29,7 +29,7 @@ const TIERS = [
     name: 'Business',
     price: 19.99,
     blurb: 'Teams and heavy usage.',
-    bullets: ['Everything in Pro', 'Video Upload'],
+    bullets: ['Everything in Pro', 'Video Upload', 'Unlimited Connections'],
     highlight: false,
   },
 ];
