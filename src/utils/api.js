@@ -1,7 +1,11 @@
 // src/utils/api.js
+import { toast } from 'react-toastify';
 
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
+
+const TOAST_CONTAINER = 'root-toaster';
+const toastOpts = (id) => ({ containerId: TOAST_CONTAINER, toastId: id });
 
 /**
  * Read a cookie value (last non-empty), safely URL-decodes it.
@@ -156,12 +160,17 @@ export const apiFetch = async (endpoint, options = {}) => {
       response.statusText ||
       'API request failed';
 
+    // ✅ Toast on subscription/tier/quota requirement
+    if (response.status === 402) {
+      toast.error(message || 'Subscription required. Please upgrade to continue.', toastOpts('subscription-required'));
+    }
+
     const err = new Error(message);
     err.status = response.status;
     err.errorCode = (isJson && payload && payload.errorCode) || 'API_ERROR';
     err.details = payload;
     throw err;
-    }
+  }
 
   // Success
   return rawText
