@@ -396,7 +396,6 @@ export function useInbox() {
         tInfo('import-404', 'No cloud backup found for this account.');
       } else {
         console.error('Import backup failed:', err);
-        tError('import-err', err?.message || 'Failed to import backup.');
       }
     } finally {
       setIsImporting(false);
