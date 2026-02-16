@@ -66,7 +66,6 @@ export function useOpenAiQuery(options = {}) {
       if (!question.trim()) {
         const msg = 'Please enter a question.';
         setError(msg);
-        toast.error(msg);
         return;
       }
 
