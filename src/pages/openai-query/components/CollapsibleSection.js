@@ -4,38 +4,39 @@ export default function CollapsibleSection({
   title,
   subtitle,
   defaultOpen = false,
-  rightSlot,
   children,
+  rightSlot,
+  className = '',
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const contentId = useId();
+  const id = useId();
 
   return (
-    <section className={`gc-section ${open ? 'is-open' : ''}`}>
+    <section className={`gc-collapsible ${className} ${open ? 'is-open' : ''}`}>
       <button
         type="button"
-        className="gc-section__header"
+        className="gc-collapsible__header"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-controls={contentId}
+        aria-controls={id}
       >
-        <div className="gc-section__headerLeft">
-          <div className="gc-section__titleRow">
-            <span className="gc-section__title">{title}</span>
-            {subtitle ? <span className="gc-section__subtitle">{subtitle}</span> : null}
+        <div className="gc-collapsible__left">
+          <div className="gc-collapsible__titleRow">
+            <span className="gc-collapsible__title">{title}</span>
+            {subtitle ? <span className="gc-collapsible__subtitle">{subtitle}</span> : null}
           </div>
         </div>
 
-        <div className="gc-section__headerRight">
-          {rightSlot ? <div className="gc-section__rightSlot">{rightSlot}</div> : null}
-          <span className={`gc-section__chev ${open ? 'open' : ''}`} aria-hidden>
+        <div className="gc-collapsible__right">
+          {rightSlot ? <div className="gc-collapsible__rightSlot">{rightSlot}</div> : null}
+          <span className={`gc-collapsible__chev ${open ? 'open' : ''}`} aria-hidden>
             ▾
           </span>
         </div>
       </button>
 
-      <div id={contentId} className="gc-section__bodyWrap" hidden={!open}>
-        <div className="gc-section__body">{children}</div>
+      <div id={id} className="gc-collapsible__body" hidden={!open}>
+        {children}
       </div>
     </section>
   );

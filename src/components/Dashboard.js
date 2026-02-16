@@ -325,9 +325,28 @@ function Dashboard() {
             {activeTab === 'feed' && <FeedTabPanel {...feedProps} />}
 
             {activeTab === 'ask-ai' && (
-              <>
-                {/* Ask AI toolbar: target map + drawing toggle */}
-                <div className="askai-toolbar" role="group" aria-label="Ask AI toolbar">
+            <>
+              <div className="askai-premium-shell">
+                <div className="askai-premium-hero">
+                  <div className="askai-premium-kicker">GhostCache AI</div>
+                  <h2 className="askai-premium-title">Ask AI</h2>
+                  <div className="askai-premium-hint">
+                    Premium answers, wired to your workspace.
+                  </div>
+                </div>
+
+                <CollapsibleSection
+                  title="Target map"
+                  subtitle={selectedMapName ? `Selected: ${selectedMapName}` : 'Pick a map'}
+                  defaultOpen={false}
+                  rightSlot={
+                    <span className={`gc-pill ${isDrawingMode ? 'on' : ''}`}>
+                      {isDrawingMode ? 'Drawing: ON' : 'Drawing: OFF'}
+                    </span>
+                  }
+                  className="askai-collapsible"
+                >
+                <div className="askai-toolbar askai-toolbar--inside">
                   <div className="map-picker">
                     <label htmlFor="mapNameSelect" className="map-picker__label">
                       Target map
@@ -362,10 +381,19 @@ function Dashboard() {
                     </label>
                   </div>
                 </div>
+                  </CollapsibleSection>
 
-                <AskAiPanel {...askAiProps} />
+                  <CollapsibleSection
+                    title="Ask AI"
+                    subtitle="Ask anything. Get crisp answers."
+                    defaultOpen={true}
+                    className="askai-collapsible"
+                  >
+                    <AskAiPanel {...askAiProps} />
+                  </CollapsibleSection>
+                </div>
               </>
-            )}
+              )}
           </div>
         </div>
 
