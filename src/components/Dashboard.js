@@ -22,7 +22,7 @@ import FeedTabPanel from '../pages/feed/FeedTabPanel';
 import LiveFeedTabPanel from '../pages/feed/LiveFeedTabPanel'; // used as "Shared Feed"
 import MindMapTabPanel from '../pages/mindmap/MindMapTabPanel';
 
-import CollapsibleSection from '../components/pages/openai-query/components/CollapsibleSection';
+import CollapsibleSection from '../pages/openai-query/components/CollapsibleSection';
 
 function Dashboard() {
   const navigate = useNavigate();
