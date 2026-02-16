@@ -1,88 +1,195 @@
 /* src/components/livefeed/StoriesStrip.css */
+
+/* Container */
 .stories-strip {
-    margin-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.stories-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* Horizontal rail */
+.stories-rail {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 0 6px; /* top padding helps ring shadow/gradient not clip */
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Firefox */
+}
+
+.stories-rail::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+/* Story button pill */
+.story-pill {
+  /* Reset button defaults that can affect centering */
+  appearance: none;
+  -webkit-appearance: none;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+
+  background: transparent;
+  border: none;
+  margin: 0;
+  padding: 0;
+
+  cursor: pointer;
+  line-height: 1;
+  text-align: center;
+
+  /* Avoid weird selection/drag behavior */
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.story-pill:focus {
+  outline: none;
+}
+
+.story-pill:focus-visible .ring {
+  /* Accessible focus ring without shifting layout */
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.45);
+}
+
+/* The gradient ring container */
+.story-pill .ring {
+  width: 64px;
+  height: 64px;
+
+  border-radius: 999px;
+
+  /* ring thickness */
+  padding: 2px;
+  box-sizing: border-box;
+
+  display: grid;
+  place-items: center;
+
+  /* Critical: prevents image from visually “sliding” or bleeding */
+  overflow: hidden;
+
+  /* Optional: keeps ring crisp */
+  background-clip: padding-box;
+}
+
+/* States */
+.story-pill.unseen .ring {
+  background: conic-gradient(#f9ce34, #ee2a7b, #6228d7, #f9ce34);
+}
+
+.story-pill.seen .ring {
+  background: #d1d5db;
+}
+
+.story-pill.inactive .ring {
+  background: #e5e7eb;
+}
+
+/* The avatar image itself */
+.story-pill .ring img {
+  /* Critical: remove inline baseline alignment issues */
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  border-radius: 999px;
+
+  /* Perfect crop centering */
+  object-fit: cover;
+  object-position: center;
+
+  background: #fff;
+
+  /* Prevent dragging ghost images */
+  -webkit-user-drag: none;
+}
+
+/* Name label */
+.story-pill .name {
+  font-size: 12px;
+  max-width: 72px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Skeleton */
+.stories-rail.skeleton {
+  pointer-events: none;
+}
+
+.skeleton .skeleton-pill {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #eee, #f6f6f6, #eee);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% 0;
   }
-  .stories-title {
-    font-weight: 600;
-    margin-bottom: 8px;
+  100% {
+    background-position: -200% 0;
   }
-  .stories-rail {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    -webkit-overflow-scrolling: touch;
-  }
-  .story-pill {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-  }
-  .story-pill .ring {
-    width: 64px; height: 64px;
-    border-radius: 999px;
-    padding: 2px; /* ring thickness */
-    display: grid; place-items: center;
-  }
-  .story-pill.unseen .ring {
-    background: conic-gradient(#f9ce34, #ee2a7b, #6228d7, #f9ce34);
-  }
-  .story-pill.seen .ring {
-    background: #d1d5db; /* gray ring for seen */
-  }
-  .story-pill.inactive .ring {
-    background: #e5e7eb; /* lighter gray for no active stories */
-  }
-  .story-pill img {
-    width: 100%; height: 100%;
-    border-radius: 999px;
-    object-fit: cover;
-    background: #fff;
-  }
-  .story-pill .name {
-    font-size: 12px;
-    max-width: 72px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  
-  /* Skeleton */
-  .skeleton .skeleton-pill {
-    width: 64px; height: 64px;
-    border-radius: 999px;
-    background: linear-gradient(90deg,#eee,#f6f6f6,#eee);
-    animation: shimmer 1.4s infinite;
-  }
-  @keyframes shimmer {
-    0% { background-position: -40px 0; }
-    100% { background-position: 40px 0; }
-  }
-  
-  /* Modal */
-  .stories-modal {
-    position: fixed; inset: 0; z-index: 60;
-  }
-  .stories-modal-backdrop {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.6);
-  }
-  .stories-modal-body {
-    position: absolute; inset: 5% 8%;
-    background: #000; /* let videos/images pop */
-    display: grid; place-items: center;
-    border-radius: 16px;
-    overflow: hidden;
-  }
-  .stories-modal-close {
-    position: absolute; top: 12px; right: 16px;
-    z-index: 1;
-    background: rgba(255,255,255,0.9);
-    border: none; border-radius: 10px;
-    padding: 6px 10px; cursor: pointer;
-    font-size: 16px;
-  }
-  
+}
+
+/* Modal */
+.stories-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.stories-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.stories-modal-body {
+  position: absolute;
+  inset: 5% 8%;
+  background: #000;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.stories-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 1;
+
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 10px;
+
+  padding: 6px 10px;
+  cursor: pointer;
+
+  font-size: 16px;
+  line-height: 1;
+}
+
+.stories-modal-close:focus {
+  outline: none;
+}
+
+.stories-modal-close:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+}
