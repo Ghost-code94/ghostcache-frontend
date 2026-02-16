@@ -1,13 +1,23 @@
 import React from 'react';
 
+function DetailRow({ label, value }) {
+  if (!value) return null;
+
+  return (
+    <div className="profile-detail-row">
+      <div className="profile-detail-label">{label}</div>
+      <div className="profile-detail-value">{value}</div>
+    </div>
+  );
+}
+
 export default function Details({ data }) {
   return (
     <div className="profile-details">
-      <p><strong>Email:</strong> {data.email}</p>
-      {data.firstName && <p><strong>First Name:</strong> {data.firstName}</p>}
-      {data.lastName &&  <p><strong>Last Name:</strong> {data.lastName}</p>}
-      {data.bio &&       <p><strong>Bio:</strong> {data.bio}</p>}
-      {/* Add more fields as needed */}
+      <DetailRow label="Email" value={data.email} />
+      <DetailRow label="First Name" value={data.firstName} />
+      <DetailRow label="Last Name" value={data.lastName} />
+      <DetailRow label="Bio" value={data.bio} />
     </div>
   );
 }
