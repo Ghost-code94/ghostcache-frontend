@@ -1,282 +1,470 @@
-/* ================================
-   Drawing Mode Toggle (Beautiful)
-   ================================ */
+/* =========================================
+   Base variables (safe fallbacks)
+========================================= */
+.openai-query-container {
+  --gc-bg: rgba(10, 10, 12, 0.92);
+  --gc-surface: rgba(16, 16, 20, 0.62);
+  --gc-border: rgba(255, 255, 255, 0.10);
+  --gc-border-soft: rgba(255, 255, 255, 0.08);
+  --gc-text: rgba(255, 255, 255, 0.90);
+  --gc-text-muted: rgba(255, 255, 255, 0.60);
+  --gc-primary: rgba(138, 107, 255, 0.95);
+  --gc-primary-2: rgba(113, 83, 255, 0.95);
 
-   .drawing-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
-    padding: var(--spacing-xs) var(--spacing-sm);
-    background: linear-gradient(
-      180deg,
-      var(--color-surface) 0%,
-      rgba(0,0,0,0.02) 100%
-    );
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
+  /* Keep your existing vars if present */
+  font-family: var(--font-family, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif);
+}
+
+/* ================================
+   Premium Shell
+================================ */
+.openai-query-container.gc-premium {
+  max-width: 860px;
+  margin: 24px auto;
+  padding: 18px;
+}
+
+.gc-hero {
+  margin-bottom: 14px;
+  padding: 16px 16px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--gc-border-soft);
+  background:
+    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+    rgba(18, 18, 22, 0.65);
+  backdrop-filter: blur(10px);
+}
+
+.gc-hero__kicker {
+  color: rgba(255,255,255,0.65);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  font-size: 0.85rem;
+}
+
+.gc-hero__title {
+  margin: 6px 0 4px;
+  font-size: 2rem;
+  color: rgba(193, 169, 255, 0.95);
+}
+
+.gc-hero__hint {
+  color: rgba(255,255,255,0.70);
+  font-size: 0.95rem;
+}
+
+/* ================================
+   Collapsible Sections
+================================ */
+.gc-section {
+  border-radius: 14px;
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  margin-bottom: 12px;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.22);
+}
+
+.gc-section__header {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,0.92);
+  cursor: pointer;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 14px 14px;
+  text-align: left;
+}
+
+.gc-section__header:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.gc-section__titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.gc-section__title {
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.2px;
+}
+
+.gc-section__subtitle {
+  color: rgba(255,255,255,0.55);
+  font-size: 0.9rem;
+}
+
+.gc-section__headerRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gc-section__chev {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.06);
+  transform: rotate(0deg);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.gc-section__chev.open {
+  transform: rotate(180deg);
+  background: rgba(255,255,255,0.10);
+}
+
+.gc-section__body {
+  padding: 14px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+/* little status pill */
+.gc-pill {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.72);
+  background: rgba(255,255,255,0.06);
+}
+
+.gc-pill.on {
+  color: rgba(193, 169, 255, 0.95);
+  background: rgba(138,107,255,0.14);
+  border-color: rgba(138,107,255,0.22);
+}
+
+/* ================================
+   Fields inside panels
+================================ */
+.gc-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 820px) {
+  .gc-grid {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
   }
-  
-  /* Label */
-  .drawing-toggle__label {
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    color: var(--color-text);
-    user-select: none;
-  }
-  
-  /* Switch container */
-  .drawing-toggle__switch {
-    --_w: 56px;
-    --_h: 30px;
-    position: relative;
-    width: var(--_w);
-    height: var(--_h);
-    border-radius: 999px;
-    background-color: var(--color-border);
-    box-shadow:
-      inset 0 1px 2px rgba(0,0,0,0.08),
-      0 1px 1px rgba(0,0,0,0.05);
-    transition: background-color var(--transition-duration), box-shadow var(--transition-duration);
-  }
-  
-  /* The hidden checkbox keeps it accessible */
-  .drawing-toggle__checkbox {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-    margin: 0;
-  }
-  
-  /* Thumb */
-  .drawing-toggle__thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: calc(var(--_h) - 6px);
-    height: calc(var(--_h) - 6px);
-    border-radius: 50%;
-    background: var(--color-surface);
-    box-shadow:
-      0 2px 4px rgba(0,0,0,0.15),
-      inset 0 -1px 0 rgba(0,0,0,0.04);
-    transition: transform var(--transition-duration), box-shadow var(--transition-duration);
-  }
-  
-  /* Focus ring for keyboard users */
-  .drawing-toggle__checkbox:focus-visible + .drawing-toggle__thumb {
-    box-shadow:
-      0 0 0 3px rgba(63, 125, 194, 0.35),
-      0 2px 4px rgba(0,0,0,0.15),
-      inset 0 -1px 0 rgba(0,0,0,0.04);
-  }
-  
-  /* Checked state (on) */
-  .drawing-toggle__checkbox:checked ~ .drawing-toggle__switch {
-    background-color: var(--color-primary);
-    box-shadow:
-      inset 0 1px 2px rgba(255,255,255,0.2),
-      0 2px 8px rgba(63,125,194,0.35);
-  }
-  .drawing-toggle__checkbox:checked + .drawing-toggle__thumb {
-    transform: translateX(calc(var(--_w) - var(--_h)));
-  }
-  
-  /* Hover affordance */
-  .drawing-toggle:hover .drawing-toggle__switch {
-    box-shadow:
-      inset 0 1px 3px rgba(0,0,0,0.10),
-      0 2px 8px rgba(0,0,0,0.06);
-  }
-  
-  /* Optional tiny hint text below the toggle */
-  .drawing-toggle__hint {
-    width: 100%;
-    text-align: center;
-    font-size: 0.85rem;
-    color: var(--color-text-muted, #6b7b7f);
-    margin-top: calc(var(--spacing-xs) / 2);
-  }
-  
-  /* ================================
-     (Your existing styles remain)
-     ================================ */
-  
-  /* Define CSS variables for a modern look */
-  .openai-query-container {
-    max-width: 700px;
-    margin: var(--spacing-lg) auto;
-    padding: var(--spacing-lg);
-    font-family: var(--font-family);
-    background-color: var(--color-background);
-  }
-  
-  /* Toggle button container for API settings */
-  .api-settings-toggle {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--spacing-md);
-  }
-  
-  /* Card styling for sections */
-  .card {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    padding: var(--spacing-md);
-    margin-bottom: var(--spacing-lg);
-  }
-  
-  /* Header styling */
-  .card h2 {
-    text-align: center;
-    margin-bottom: var(--spacing-md);
-    color: var(--color-primary);
-  }
-  
-  /* API Key input section */
-  .api-key-input {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    align-items: center;
-  }
-  
-  .api-key-input label {
-    font-weight: bold;
-    color: var(--color-text);
-  }
-  
-  .api-key-input input {
-    width: 100%;
-    max-width: 400px;
-    padding: var(--spacing-xs);
-    font-size: 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    background-color: var(--color-background);
-    color: var(--color-text);
-    transition: border-color var(--transition-duration);
-  }
-  
-  .api-key-input input:focus {
-    outline: none;
-    border-color: var(--color-primary);
-  }
-  
-  /* Adjust the button group in the API settings panel */
-  .api-key-input .button-group {
-    display: flex;
-    gap: var(--spacing-xs);
-    margin-top: var(--spacing-sm);
-    justify-content: center;
-  }
-  
-  /* Textarea for question input */
-  .query-textarea {
-    width: 100%;
-    padding: var(--spacing-xs);
-    font-size: 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    margin-bottom: var(--spacing-md);
-    resize: vertical;
-    background-color: var(--color-background);
-    color: var(--color-text);
-    transition: border-color var(--transition-duration);
-  }
-  
-  .query-textarea:focus {
-    outline: none;
-    border-color: var(--color-primary);
-  }
-  
-  /* Container for action buttons */
-  .button-group {
-    display: flex;
-    gap: var(--spacing-xs);
-    margin-bottom: var(--spacing-md);
-  }
-  
-  /* Common button styles */
-  .btn {
-    padding: var(--spacing-xs) var(--spacing-md);
-    font-size: 1rem;
-    border: none;
-    border-radius: var(--border-radius-sm);
-    cursor: pointer;
-    transition: background-color var(--transition-duration), transform var(--transition-duration);
-  }
-  
-  .btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-  
-  /* Primary button style */
-  .btn.btn-primary {
-    background-color: var(--color-primary);
-    color: var(--color-surface);
-  }
-  
-  .btn.btn-primary:hover:not(:disabled) {
-    background-color: #3f7dc2;
-    transform: translateY(-2px);
-  }
-  
-  /* Secondary button style */
-  .btn.btn-secondary {
-    background-color: var(--color-grey);
-    color: var(--color-surface);
-  }
-  
-  .btn.btn-secondary:hover:not(:disabled) {
-    background-color: #6b7b7f;
-    transform: translateY(-2px);
-  }
-  
-  /* Error message styling */
-  .error {
-    color: var(--color-error);
-    margin-top: var(--spacing-sm);
-    text-align: center;
-  }
-  
-  /* Answer output styling */
-  .answer {
-    margin-top: var(--spacing-md);
-    padding: var(--spacing-md);
-    background-color: var(--color-background);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    color: var(--color-text);
-  }
-  
-  /* Back button styling */
-  .back-button {
-    margin-top: var(--spacing-lg);
-    display: block;
-    width: fit-content;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  
-  /* Spinner for loading state */
-  .spinner {
-    border: 4px solid var(--color-border);
-    border-top: 4px solid var(--color-primary);
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    animation: spin 0.8s linear infinite;
-  }
-  
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  
+}
+
+.gc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gc-label {
+  color: rgba(255,255,255,0.78);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.gc-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gc-border);
+  background: rgba(10, 10, 12, 0.9);
+  color: rgba(255,255,255,0.92);
+  outline: none;
+}
+
+.gc-select:focus {
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+.gc-help {
+  color: rgba(255,255,255,0.56);
+  font-size: 0.9rem;
+}
+
+.gc-help code {
+  background: rgba(255,255,255,0.06);
+  padding: 2px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ================================
+   Card + form alignment (existing classes)
+================================ */
+.card {
+  background: rgba(16,16,20,0.45);
+  border: 1px solid var(--gc-border-soft);
+  border-radius: 14px;
+  box-shadow: none; /* section already has the shadow */
+  padding: 14px;
+  margin: 0; /* stop extra gaps inside collapsibles */
+}
+
+.card h2 {
+  text-align: center;
+  margin-bottom: 10px;
+  color: rgba(193, 169, 255, 0.95);
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.api-key-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.api-key-input label {
+  font-weight: 800;
+  color: var(--gc-text);
+}
+
+.api-key-input input {
+  width: 100%;
+  max-width: 520px;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid var(--gc-border);
+  border-radius: 12px;
+  background: rgba(10, 10, 12, 0.9);
+  color: var(--gc-text);
+  outline: none;
+}
+
+.api-key-input input:focus {
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+/* Textarea for question input */
+.query-textarea {
+  width: 100%;
+  padding: 12px 12px;
+  font-size: 1rem;
+  border: 1px solid var(--gc-border);
+  border-radius: 14px;
+  margin-bottom: 12px;
+  resize: vertical;
+  background: rgba(10, 10, 12, 0.92);
+  color: var(--gc-text);
+  outline: none;
+}
+
+.query-textarea:focus {
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+/* Button group */
+.button-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.api-key-input .button-group {
+  justify-content: center;
+}
+
+/* ================================
+   Darker GhostCache Buttons
+================================ */
+.btn {
+  padding: 10px 14px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 160ms ease, filter 160ms ease, background 160ms ease;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Primary */
+.btn.btn-primary {
+  background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
+  color: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+}
+
+.btn.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+
+/* Secondary becomes DARK */
+.btn.btn-secondary {
+  background: rgba(18, 18, 22, 0.95);
+  color: rgba(255,255,255,0.86);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+}
+
+.btn.btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(24, 24, 30, 0.95);
+}
+
+/* ================================
+   Answer + Error blocks
+================================ */
+.error {
+  color: rgba(255, 125, 125, 0.95);
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.answer {
+  margin-top: 12px;
+  padding: 14px;
+  background: rgba(10, 10, 12, 0.72);
+  border: 1px solid var(--gc-border-soft);
+  border-radius: 14px;
+  color: var(--gc-text);
+}
+
+.answer h3 {
+  margin: 0 0 8px;
+  color: rgba(255,255,255,0.92);
+  font-weight: 900;
+}
+
+/* Back button */
+.back-button {
+  margin-top: 10px;
+}
+
+/* Footer row */
+.gc-footerRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* Spinner */
+.spinner {
+  border: 4px solid rgba(255,255,255,0.12);
+  border-top: 4px solid rgba(138,107,255,0.95);
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   Drawing Mode Toggle (Beautiful) - kept + slightly tuned
+========================================================= */
+.drawing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  margin-bottom: 6px;
+  padding: 10px 12px;
+
+  background: linear-gradient(180deg, rgba(16,16,20,0.75) 0%, rgba(0,0,0,0.02) 100%);
+  border: 1px solid var(--gc-border-soft);
+  border-radius: 14px;
+}
+
+.drawing-toggle__label {
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  color: rgba(255,255,255,0.88);
+  user-select: none;
+}
+
+.drawing-toggle__switch {
+  --_w: 56px;
+  --_h: 30px;
+
+  position: relative;
+  width: var(--_w);
+  height: var(--_h);
+
+  border-radius: 999px;
+  background-color: rgba(255,255,255,0.12);
+
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,0.35),
+    0 1px 1px rgba(0,0,0,0.10);
+
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.drawing-toggle__checkbox {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.drawing-toggle__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+
+  width: calc(var(--_h) - 6px);
+  height: calc(var(--_h) - 6px);
+
+  border-radius: 50%;
+  background: rgba(255,255,255,0.92);
+
+  box-shadow:
+    0 2px 6px rgba(0,0,0,0.25),
+    inset 0 -1px 0 rgba(0,0,0,0.08);
+
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.drawing-toggle__checkbox:focus-visible + .drawing-toggle__thumb {
+  box-shadow:
+    0 0 0 3px rgba(138,107,255,0.22),
+    0 2px 6px rgba(0,0,0,0.25),
+    inset 0 -1px 0 rgba(0,0,0,0.08);
+}
+
+/* Checked */
+.drawing-toggle__checkbox:checked ~ .drawing-toggle__switch {
+  background-color: rgba(138,107,255,0.55);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.10),
+    0 2px 10px rgba(138,107,255,0.20);
+}
+
+.drawing-toggle__checkbox:checked + .drawing-toggle__thumb {
+  transform: translateX(calc(var(--_w) - var(--_h)));
+}
