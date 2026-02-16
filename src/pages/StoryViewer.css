@@ -1,64 +1,147 @@
+/* ================================
+   Story Viewer Container
+================================ */
+
 .story-viewer {
-    position: relative;
-    max-width: 90vw;
-    max-height: 90vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+  position: relative;
+  z-index: 2; /* ensure it sits above any modal backdrop */
 
-  .delete-btn {
-    position: absolute;          /* anchor inside .story-viewer             */
-    top: 0.7rem;
-    right: 0.7rem;
-    background: rgba(0,0,0,0.5); /* match nav buttons’ translucent look      */
-    color: #fff;
-    border: none;
-    padding: 0.4rem 0.6rem;
-    border-radius: 4px;
-    cursor: pointer;
-    z-index: 1;                  /* make sure it sits above the media        */
-  }
+  max-width: 90vw;
+  max-height: 90vh;
 
-  .delete-btn:hover { background: rgba(0,0,0,0.7); }
-  
-  .story-media {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 8px;
-  }
-  
-  .nav {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(0,0,0,0.4);
-    color: #fff;
-    border: none;
-    font-size: 2rem;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  .nav.prev { left: 0.5rem; }
-  .nav.next { right: 0.5rem; }
-  .nav:hover { background: rgba(0,0,0,0.6); }
-  
-  .progress-dots {
-    position: absolute;
-    bottom: 0.7rem;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 0.4rem;
-  }
-  .dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.5);
-    cursor: pointer;
-  }
-  .dot.active { background: #fff; }
-  
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Prevent inherited filters / opacity */
+  filter: none !important;
+  opacity: 1 !important;
+  isolation: isolate; /* creates its own stacking context */
+}
+
+/* ================================
+   Media (Image / Video)
+================================ */
+
+.story-media {
+  display: block;
+
+  max-width: 100%;
+  max-height: 100%;
+
+  border-radius: 8px;
+
+  object-fit: contain;
+  object-position: center;
+
+  /* HARD reset against global brightness filters */
+  filter: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  backdrop-filter: none !important;
+}
+
+/* Make sure video behaves like image */
+.story-media video,
+video.story-media {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+/* ================================
+   Delete Button
+================================ */
+
+.delete-btn {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+
+  border: none;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+
+  cursor: pointer;
+  z-index: 3; /* above nav + media */
+
+  transition: background 0.2s ease;
+}
+
+.delete-btn:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* ================================
+   Navigation Arrows
+================================ */
+
+.nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+
+  border: none;
+  font-size: 2rem;
+
+  width: 2.5rem;
+  height: 2.5rem;
+
+  border-radius: 50%;
+  cursor: pointer;
+
+  z-index: 3; /* above media */
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: background 0.2s ease;
+}
+
+.nav.prev { left: 0.5rem; }
+.nav.next { right: 0.5rem; }
+
+.nav:hover {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* ================================
+   Progress Dots
+================================ */
+
+.progress-dots {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 50%;
+  transform: translateX(-50%);
+
+  display: flex;
+  gap: 0.4rem;
+
+  z-index: 3; /* above media */
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.dot.active {
+  background: #fff;
+}
