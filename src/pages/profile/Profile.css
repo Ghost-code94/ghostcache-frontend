@@ -95,10 +95,9 @@
 }
 
 .profile-subtitle {
-  margin-top: 4px;
-  color: rgba(255,255,255,0.62);
-  font-size: 0.95rem;
-  font-weight: 700;
+  color: rgba(255,255,255,0.60);
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 /* If you don't have subtitle markup, this won't hurt anything. */
@@ -291,6 +290,54 @@
 /* Bio row looks slightly more spacious */
 .profile-detail-row:last-child {
   align-items: start;
+}
+
+/* ================================
+   Full Hero Banner
+================================ */
+
+.gc-premium-profile {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 400px at 90% 0%, rgba(63,125,194,0.18), transparent 55%),
+    #0d0d11;
+}
+
+/* Hero top section */
+.profile-hero {
+  padding: 70px 20px 50px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  backdrop-filter: blur(8px);
+}
+
+/* Larger avatar inside hero */
+.profile-hero .avatar-image,
+.profile-hero .avatar-fallback {
+  width: 130px;
+  height: 130px;
+  margin-bottom: 18px;
+}
+
+/* Name becomes bigger */
+.profile-hero .profile-name {
+  font-size: 2.4rem;
+  margin-bottom: 8px;
+}
+
+/* Body container */
+.profile-body {
+  max-width: 820px;
+  margin: -30px auto 60px; /* pulls upward into hero slightly */
+  padding: 30px;
+  border-radius: 18px;
+
+  background: rgba(16,16,20,0.70);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+
+  box-shadow: 0 25px 60px rgba(0,0,0,0.4);
 }
 
 /* Responsive */

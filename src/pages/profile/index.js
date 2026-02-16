@@ -44,19 +44,24 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="profile-page">
-      <div className="profile-container">
+    <div className="profile-page gc-premium-profile">
+  
+      <div className="profile-hero">
         <Header
           name={s.profileData.name}
           avatarUrl={s.profileData.avatarUrl}
         />
+      </div>
+  
+      <div className="profile-body">
         <Details data={s.profileData} />
         <Actions
           isNavigating={s.isNavigating}
           onViewFeed={s.handleViewFeed}
         />
       </div>
+  
       <ToastContainer />
     </div>
-  );
+  );  
 }
