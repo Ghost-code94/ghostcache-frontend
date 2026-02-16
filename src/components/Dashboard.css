@@ -901,9 +901,183 @@
   .drawing-toggle__checkbox:checked + .drawing-toggle__thumb { background: var(--color-primary); }
   .drawing-toggle__checkbox:checked + .drawing-toggle__thumb::after { transform: translateX(24px); }
   
-  /* =========================
-      17. End of CSS
-  ========================= */
+  /* =========================================
+    Ask AI Premium Shell (Dashboard)
+  ========================================= */
+  .askai-premium-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .askai-premium-hero {
+    padding: 16px 16px 10px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background:
+      radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+      radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+      rgba(18, 18, 22, 0.65);
+    backdrop-filter: blur(10px);
+  }
+
+  .askai-premium-kicker {
+    color: rgba(255,255,255,0.65);
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    font-size: 0.85rem;
+  }
+
+  .askai-premium-title {
+    margin: 6px 0 4px;
+    font-size: 2rem;
+    color: rgba(193, 169, 255, 0.95);
+  }
+
+  .askai-premium-hint {
+    color: rgba(255,255,255,0.70);
+    font-size: 0.95rem;
+  }
+
+  /* =========================================
+    Collapsible (Dashboard)
+  ========================================= */
+  .gc-collapsible {
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(16, 16, 20, 0.62);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.22);
+  }
+
+  .gc-collapsible__header {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: rgba(255,255,255,0.92);
+    cursor: pointer;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 14px 14px;
+    text-align: left;
+  }
+
+  .gc-collapsible__header:hover {
+    background: rgba(255,255,255,0.03);
+  }
+
+  .gc-collapsible__titleRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  .gc-collapsible__title {
+    font-weight: 900;
+    font-size: 1.05rem;
+    letter-spacing: 0.2px;
+  }
+
+  .gc-collapsible__subtitle {
+    color: rgba(255,255,255,0.55);
+    font-size: 0.9rem;
+  }
+
+  .gc-collapsible__right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gc-collapsible__chev {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.06);
+    transform: rotate(0deg);
+    transition: transform 180ms ease, background 180ms ease;
+  }
+
+  .gc-collapsible__chev.open {
+    transform: rotate(180deg);
+    background: rgba(255,255,255,0.10);
+  }
+
+  .gc-collapsible__body {
+    padding: 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* Status pill */
+  .gc-pill {
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.10);
+    color: rgba(255,255,255,0.72);
+    background: rgba(255,255,255,0.06);
+  }
+
+  .gc-pill.on {
+    color: rgba(193, 169, 255, 0.95);
+    background: rgba(138,107,255,0.14);
+    border-color: rgba(138,107,255,0.22);
+  }
+
+  /* Put toolbar inside collapsible nicely */
+  .askai-toolbar--inside {
+    margin: 0;
+    background: rgba(10,10,12,0.55);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+  }
+
+  /* Darker buttons inside Ask AI */
+  .dashboard-page .btn.btn-secondary,
+  .dashboard-page .btn.btn-primary {
+    border-radius: 12px;
+    font-weight: 900;
+  }
+
+  .dashboard-page .btn.btn-secondary {
+    background: rgba(18, 18, 22, 0.95) !important;
+    color: rgba(255,255,255,0.86) !important;
+    border: 1px solid rgba(255,255,255,0.10) !important;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  }
+
+  .dashboard-page .btn.btn-secondary:hover:not(:disabled) {
+    background: rgba(24, 24, 30, 0.95) !important;
+    transform: translateY(-1px);
+  }
+
+  /* Make the map select look premium too */
+  .dashboard-page .map-picker__select {
+    background: rgba(10,10,12,0.9) !important;
+    border: 1px solid rgba(255,255,255,0.10) !important;
+    color: rgba(255,255,255,0.92) !important;
+    border-radius: 12px !important;
+  }
+
+  /* Ensure AskAiPanel cards don’t look like “default bootstrap” */
+  .dashboard-page .ask-ai-section,
+  .dashboard-page .openai-query-container,
+  .dashboard-page .card {
+    background: rgba(16, 16, 20, 0.62);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+  }
+
+
   
   /* Desktop: make ONLY the mind map span the full viewport width */
 @media (min-width: 1200px) {
