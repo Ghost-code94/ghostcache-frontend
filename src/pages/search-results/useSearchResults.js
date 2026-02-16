@@ -100,7 +100,6 @@ export function useSearchResults() {
       setConnections((prev) => ({ ...prev, [u.id]: 'pending' }));
       toast.success('Connection request sent!');
     } catch (err) {
-      toast.error(`Error: ${err.message}`);
       if (err.errorCode === 'UNAUTHORIZED' || err.message === 'Unauthorized') {
         navigate('/login');
       }
