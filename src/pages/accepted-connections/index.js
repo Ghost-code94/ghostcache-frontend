@@ -24,33 +24,43 @@ export default function AcceptedConnectionsPage() {
         <div className={styles.headerRow}>
           <h2 className={styles.acceptedConnectionsHeader}>My Accepted Connections</h2>
 
-          {/* E2EE status + generator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: '50%',
-                backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
-              }}
-            />
-            <button
-              onClick={state.handleGenerateKey}
-              disabled={state.isKeyBusy}
-              className={styles.generateBtn}
-              style={{
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: '1px solid #e5e7eb',
-                background: state.isKeyBusy ? '#f3f4f6' : '#111827',
-                color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-                fontWeight: 600,
-                cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
-              }}
-            >
-              {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
-            </button>
+          {/* E2EE status + generator + searchable username */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span
+                title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
+                }}
+              />
+              <button
+                onClick={state.handleGenerateKey}
+                disabled={state.isKeyBusy}
+                className={styles.generateBtn}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                  border: '1px solid #e5e7eb',
+                  background: state.isKeyBusy ? '#f3f4f6' : '#111827',
+                  color: state.isKeyBusy ? '#6b7280' : '#ffffff',
+                  fontWeight: 600,
+                  cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+              </button>
+            </div>
+
+            {/* ✅ searchable username */}
+            <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 600 }}>
+              Searchable username:{' '}
+              <span style={{ color: '#111827' }}>
+                {state.selfUsername ? state.selfUsername : '…'}
+              </span>
+            </div>
           </div>
         </div>
 

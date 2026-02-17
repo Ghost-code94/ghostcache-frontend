@@ -5,7 +5,6 @@ import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
 
-// ✅ infinite scroll hook (same pattern as LiveFeedSection)
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 // 🔐 E2EE
@@ -17,9 +16,12 @@ export function useAcceptedConnections() {
   const { cacheBustValues } = useContext(WebSocketContext);
   const navigate = useNavigate();
 
+  // ✅ NEW: self searchable username
+  const [selfUsername, setSelfUsername] = useState('');
+
   // data (paged)
   const [connections, setConnections] = useState([]);
-  const [loading, setLoading] = useState(true); // "current request" loading
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   // pagination
@@ -42,6 +44,31 @@ export function useAcceptedConnections() {
   const [isKeyBusy, setIsKeyBusy] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
 
+  // ✅ NEW: fetch /api/user-info to learn username
+  const fetchSelfUserInfo = useCallback(async () => {
+    if (!user?.id) {
+      setSelfUsername('');
+      return;
+    }
+    try {
+      const info = await apiFetch(`user-info?v=${Date.now()}`, { method: 'GET' });
+      setSelfUsername(info?.username || '');
+    } catch (e) {
+      // not fatal; page can still work
+      setSelfUsername('');
+    }
+  }, [user?.id]);
+
+  // call once when user becomes available
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setSelfUsername('');
+      return;
+    }
+    fetchSelfUserInfo();
+  }, [authLoading, user, fetchSelfUserInfo]);
+
   const fetchActiveKey = useCallback(
     async (userId) => apiFetch(`keys/${userId}?v=${Date.now()}`),
     []
@@ -63,7 +90,6 @@ export function useAcceptedConnections() {
     }
   }, [user?.id, fetchActiveKey]);
 
-  // probe once on mount + when auth/cache events happen
   useEffect(() => {
     probeSelfKey();
   }, [probeSelfKey]);
@@ -76,7 +102,6 @@ export function useAcceptedConnections() {
     probeSelfKey();
   }, [cacheBustValues, probeSelfKey]);
 
-  // refresh on localStorage changes (e.g., generated in another route)
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key === 'e2ee:pub') probeSelfKey();
@@ -119,14 +144,12 @@ export function useAcceptedConnections() {
 
       setLoading(true);
       try {
-        // ✅ use query params your server now expects: /connections/accepted?page&limit
         const data = await apiFetch(`connections/accepted?page=${nextPage}&limit=${limit}`, {
           method: 'GET'
         });
 
         const items = Array.isArray(data?.acceptedConnections) ? data.acceptedConnections : [];
 
-        // if we got fewer than limit, we’re done
         setHasMore(items.length === limit);
 
         setConnections((prev) => {
@@ -147,8 +170,6 @@ export function useAcceptedConnections() {
         }
 
         toast.error(err?.message || 'Failed to fetch connections.', { containerId: 'root-toaster' });
-
-        // on initial load failure, clear
         if (!append) setConnections([]);
       } finally {
         setLoading(false);
@@ -157,7 +178,6 @@ export function useAcceptedConnections() {
     [user, authLoading, navigate, limit, mergeDedupeById]
   );
 
-  // initial load / user change
   useEffect(() => {
     if (authLoading) return;
     if (!user) return;
@@ -171,7 +191,6 @@ export function useAcceptedConnections() {
     fetchConnectionsPage({ nextPage: page + 1, append: true });
   }, [loading, hasMore, initialLoaded, fetchConnectionsPage, page]);
 
-  // infinite scroll sentinel
   const { sentinelRef } = useInfiniteScroll({
     onLoadMore: loadNextPage,
     enabled: initialLoaded && hasMore && !loading,
@@ -179,7 +198,6 @@ export function useAcceptedConnections() {
     threshold: 0.01
   });
 
-  // Optional: cache-bust avatar URLs (keeps existing behavior, but done once via memo)
   const renderedConnections = useMemo(() => {
     if (!Array.isArray(connections)) return [];
     return connections.map((c) => {
@@ -202,7 +220,6 @@ export function useAcceptedConnections() {
     async (u) => {
       setSelectedUser(u);
       setShowModal(true);
-      // re-probe self key when opening composer (handles recent key generation)
       await probeSelfKey();
     },
     [probeSelfKey]
@@ -226,7 +243,6 @@ export function useAcceptedConnections() {
         toast.success('Connection successfully removed', { containerId: 'root-toaster' });
         setMenuOpenFor(null);
 
-        // ✅ refresh paged list cleanly
         resetPagination();
         fetchConnectionsPage({ nextPage: 1, append: false });
       } catch (err) {
@@ -237,7 +253,6 @@ export function useAcceptedConnections() {
     [resetPagination, fetchConnectionsPage]
   );
 
-  // 🔘 Generate/publish my E2EE key on demand (same UX as Inbox)
   const handleGenerateKey = useCallback(async () => {
     if (!user?.id) {
       toast.error('Please log in first.', { containerId: 'root-toaster' });
@@ -247,8 +262,8 @@ export function useAcceptedConnections() {
 
     setIsKeyBusy(true);
     try {
-      await ensureMessagingKey(user); // create/store locally + publish
-      await probeSelfKey();           // verify + capture keyId
+      await ensureMessagingKey(user);
+      await probeSelfKey();
       toast.success('E2EE enabled on this device.', { containerId: 'root-toaster' });
     } catch (e) {
       console.error('E2EE setup failed:', e);
@@ -258,16 +273,11 @@ export function useAcceptedConnections() {
     }
   }, [user, isKeyBusy, probeSelfKey]);
 
-  // ✉️ E2EE send with stale-key auto-retry (senderKeyId is optional)
   const sendE2EE = useCallback(
     async (recipientId, content) => {
-      // Make sure our public key is published (idempotent; won’t re-prompt if already set)
-      try {
-        await ensureMessagingKey(user);
-      } catch (_) {}
-      await probeSelfKey(); // update myActiveKeyId in case we just published
+      try { await ensureMessagingKey(user); } catch (_) {}
+      await probeSelfKey();
 
-      // 1) fetch freshest recipient key
       let rec = await fetchActiveKey(recipientId);
 
       const doSend = async (target) => {
@@ -280,7 +290,6 @@ export function useAcceptedConnections() {
             nonce: enc.nonce,
             ciphertext: enc.ciphertext,
             recipientKeyId: target.keyId,
-            // senderKeyId is nice-to-have for audits; not required by server
             senderKeyId: myActiveKeyId || null,
             senderEphemeralPubKey: enc.senderEphemeralPubKey
           }
@@ -312,14 +321,8 @@ export function useAcceptedConnections() {
       return;
     }
     try {
-      // If we somehow still have no published key, encourage the user once here.
       if (!selfE2EEReady) {
-        // Try to self-heal:
-        try {
-          await handleGenerateKey();
-        } catch {}
-
-        // Re-check:
+        try { await handleGenerateKey(); } catch {}
         if (!selfE2EEReady) {
           toast.error('Enable E2EE first: click “Generate E2EE Key”.', { containerId: 'root-toaster' });
           return;
@@ -355,16 +358,16 @@ export function useAcceptedConnections() {
 
   return {
     // data
-    connections: renderedConnections, // ✅ now returns cache-busted list
+    connections: renderedConnections,
     cacheBustValues,
 
-    // pagination state (handy for footer UI)
+    // ✅ expose these (your page references initialLoaded)
+    initialLoaded,
     page,
     limit,
     hasMore,
     sentinelRef,
 
-    // ui
     isLoading: loading || authLoading,
     error,
     showModal,
@@ -376,11 +379,13 @@ export function useAcceptedConnections() {
     // e2ee status
     selfE2EEReady,
     isKeyBusy,
+    myActiveKeyId,
 
-    // setters
+    // ✅ NEW: self username for UI
+    selfUsername,
+
     setMessage,
 
-    // handlers
     handleViewProfile,
     handleOpenSendMessageModal,
     handleCloseModal,

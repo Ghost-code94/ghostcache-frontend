@@ -167,7 +167,7 @@ export function useUserProfile() {
       await apiFetch(`account/${user.id}`, { method: 'DELETE' });
       toast.success('Account deleted successfully!');
       setUser(null);
-      navigate('/login');
+      navigate('/');
     } catch (err) {
       toast.error(err.message || 'Failed to delete account. Please try again.');
     }
