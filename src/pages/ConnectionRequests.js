@@ -143,7 +143,7 @@ function ConnectionRequests() {
             <p className={styles.emptyText}>No pending connection requests right now.</p>
 
             <div className={styles.emptyActions}>
-              <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/feed')}>
+              <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/dashboard')}>
                 Back to Feed
               </button>
               <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={fetchPendingRequests}>

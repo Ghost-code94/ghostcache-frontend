@@ -124,10 +124,8 @@ export default function AcceptedConnectionsPage() {
               <ConnectionsList
                 connections={state.connections}
                 cacheBustValues={state.cacheBustValues}
-                menuOpenFor={state.menuOpenFor}
                 onViewProfile={state.handleViewProfile}
                 onOpenSendMessage={state.handleOpenSendMessageModal}
-                onToggleMenu={state.handleToggleMenu}
                 onRemoveConnection={state.handleRemoveConnection}
               />
 
