@@ -50,44 +50,6 @@
   max-width: 960px;
 }
 
-
-
-/* =========================
-   Connections List + Item Row
-========================= */
-.connectionsList {
-  width: 100%;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.connectionItem {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--gc-border-soft);
-  background: var(--gc-surface);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-1);
-
-  padding: 14px;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-
-  cursor: pointer;
-
-  transition: transform 160ms var(--ease),
-              box-shadow 160ms var(--ease),
-              border-color 160ms var(--ease),
-              background 160ms var(--ease);
-}
-
 .connectionItem:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-2);
@@ -100,36 +62,11 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .connectionDetails {
   min-width: 0;
-}
-
-/* ✅ THIS is the crucial fix: hard cap avatar size */
-.connectionAvatar {
-  width: 52px;
-  height: 52px;
-
-  min-width: 52px;
-  min-height: 52px;
-  max-width: 52px;
-  max-height: 52px;
-
-  flex: 0 0 52px;
-  border-radius: 999px;
-  object-fit: cover;
-  display: block;
-
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 10px 25px rgba(0,0,0,0.24);
-
-  transition: transform 160ms var(--ease), border-color 160ms var(--ease);
-}
-
-.connectionItem:hover .connectionAvatar {
-  transform: scale(1.03);
-  border-color: rgba(138, 107, 255, 0.28);
 }
 
 /* Text */
@@ -611,32 +548,15 @@
   backdrop-filter: blur(10px);
   box-shadow: var(--shadow-1);
 
-  padding: 14px;
-
+  /* ✅ column so expanded content goes UNDER */
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  flex-direction: column;
+  align-items: stretch;
 
-  transition: transform 160ms var(--ease),
-              box-shadow 160ms var(--ease),
-              border-color 160ms var(--ease),
-              background 160ms var(--ease);
+  padding: 0;          /* hero button handles padding */
+  overflow: hidden;
 }
 
-.connectionItem:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-2);
-  border-color: rgba(138, 107, 255, 0.20);
-  background: rgba(18, 18, 22, 0.72);
-}
-
-.userInfo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0; /* allows text ellipsis instead of pushing layout */
-}
 
 .connectionDetails {
   min-width: 0;
@@ -662,11 +582,6 @@
   transition: transform 160ms var(--ease), border-color 160ms var(--ease);
 }
 
-.connectionItem:hover .connectionAvatar {
-  transform: scale(1.03);
-  border-color: rgba(138, 107, 255, 0.28);
-}
-
 /* text */
 .connectionDetails h3 {
   margin: 0 0 4px;
@@ -690,14 +605,6 @@
   white-space: nowrap;
 }
 
-
-/* =========================
-   Collapsible Connection Hero
-========================= */
-.connectionItem {
-  padding: 0; /* hero button handles padding */
-  overflow: hidden;
-}
 
 .connectionItemOpen {
   border-color: rgba(138, 107, 255, 0.22);
@@ -759,40 +666,50 @@
    Collapsible Actions Panel
 ========================= */
 .connectionActionsWrap {
+  width: 100%;
+  border-top: 1px solid rgba(255,255,255,0.06);
+
   max-height: 0;
   overflow: hidden;
-  transition: max-height 220ms var(--ease);
-  border-top: 1px solid rgba(255,255,255,0.06);
+  transition: max-height 240ms var(--ease);
 }
 
 .actionsOpen {
-  max-height: 200px; /* enough for buttons; adjust if you add more */
+  max-height: 240px; /* enough for buttons; adjust if you add more */
 }
 
 .connectionActions {
+  width: 100%;
   padding: 12px 14px 14px;
-  display: flex;
-  flex-wrap: wrap;
+
+  display: grid;
+  grid-template-columns: 1fr; /* mobile default */
   gap: 10px;
 }
 
 /* Subtle action buttons */
 .actionBtn {
-  padding: 8px 10px;
+  width: 100%;
+  padding: 10px 12px;
   border-radius: 12px;
-  font-weight: 950;
+
+  font-weight: 900;
   letter-spacing: 0.15px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 
   cursor: pointer;
   border: 1px solid rgba(255,255,255,0.10);
   background: rgba(255,255,255,0.06);
   color: rgba(255,255,255,0.88);
 
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
   transition: transform 160ms var(--ease),
               background 160ms var(--ease),
-              border-color 160ms var(--ease),
-              filter 160ms var(--ease);
+              border-color 160ms var(--ease);
 }
 
 .actionBtn:hover {
@@ -841,6 +758,12 @@
   .actionBtn {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (min-width: 680px) {
+  .connectionActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
