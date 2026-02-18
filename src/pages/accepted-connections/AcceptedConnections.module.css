@@ -50,6 +50,183 @@
   max-width: 960px;
 }
 
+
+
+/* =========================
+   Connections List + Item Row
+========================= */
+.connectionsList {
+  width: 100%;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.connectionItem {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+
+  padding: 14px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  cursor: pointer;
+
+  transition: transform 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease),
+              background 160ms var(--ease);
+}
+
+.connectionItem:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2);
+  border-color: rgba(138, 107, 255, 0.20);
+  background: rgba(18, 18, 22, 0.72);
+}
+
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.connectionDetails {
+  min-width: 0;
+}
+
+/* ✅ THIS is the crucial fix: hard cap avatar size */
+.connectionAvatar {
+  width: 52px;
+  height: 52px;
+
+  min-width: 52px;
+  min-height: 52px;
+  max-width: 52px;
+  max-height: 52px;
+
+  flex: 0 0 52px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.24);
+
+  transition: transform 160ms var(--ease), border-color 160ms var(--ease);
+}
+
+.connectionItem:hover .connectionAvatar {
+  transform: scale(1.03);
+  border-color: rgba(138, 107, 255, 0.28);
+}
+
+/* Text */
+.connectionName {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 950;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92);
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connectionEmail {
+  margin: 0;
+  color: var(--gc-text-muted);
+  font-size: 0.92rem;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================
+   Send Message Button (GhostCache)
+========================= */
+.sendMessageButton {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  font-size: 0.95rem;
+
+  background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
+  color: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+
+  transition: transform 160ms var(--ease), filter 160ms var(--ease);
+}
+
+.sendMessageButton:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.sendMessageButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+}
+
+/* =========================
+   3-dot menu
+========================= */
+.moreOptionsWrapper {
+  position: relative;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+.moreOptionsButton {
+  width: 36px;
+  height: 36px;
+
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.86);
+
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: transform 160ms var(--ease), background 160ms var(--ease);
+}
+
+.moreOptionsButton:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.10);
+}
+
+.moreOptionsButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+}
+
+
 /* =========================
    Hero
 ========================= */
@@ -408,6 +585,109 @@
 .modalTextarea:focus {
   border-color: rgba(138,107,255,0.55);
   box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+
+
+
+/* =========================
+   Connections List + Items
+========================= */
+.connectionsList {
+  width: 100%;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.connectionItem {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+
+  padding: 14px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  transition: transform 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease),
+              background 160ms var(--ease);
+}
+
+.connectionItem:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2);
+  border-color: rgba(138, 107, 255, 0.20);
+  background: rgba(18, 18, 22, 0.72);
+}
+
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0; /* allows text ellipsis instead of pushing layout */
+}
+
+.connectionDetails {
+  min-width: 0;
+}
+
+/* ✅ Avatar: hard cap so it can NEVER fill the screen */
+.connectionAvatar {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  max-width: 52px;
+  max-height: 52px;
+
+  flex: 0 0 52px; /* prevents flex stretch */
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.24);
+
+  transition: transform 160ms var(--ease), border-color 160ms var(--ease);
+}
+
+.connectionItem:hover .connectionAvatar {
+  transform: scale(1.03);
+  border-color: rgba(138, 107, 255, 0.28);
+}
+
+/* text */
+.connectionDetails h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 950;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92);
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connectionDetails p {
+  margin: 0;
+  color: var(--gc-text-muted);
+  font-size: 0.92rem;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* =========================
