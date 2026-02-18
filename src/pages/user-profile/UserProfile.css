@@ -357,6 +357,92 @@ body {
   font-size: var(--font-size-xl);
 }
 
+/* Layout */
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+/* Danger container */
+.danger-zone {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  overflow: hidden;
+  box-shadow: var(--shadow-elevation-1);
+}
+
+/* Toggle */
+.danger-toggle {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: color-mix(in srgb, var(--color-error) 75%, var(--color-text));
+  user-select: none;
+}
+
+.danger-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.danger-toggle::after {
+  content: "▾";
+  float: right;
+  transition: transform var(--transition-duration);
+}
+
+.danger-zone[open] .danger-toggle::after {
+  transform: rotate(-180deg);
+}
+
+/* Panel */
+.danger-panel {
+  padding: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Text */
+.danger-text {
+  font-size: var(--font-size-sm);
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+}
+
+.danger-instruction {
+  font-size: var(--font-size-sm);
+  color: color-mix(in srgb, var(--color-error) 80%, var(--color-text));
+}
+
+/* Confirmation input */
+.danger-input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-background) 85%, transparent);
+  color: var(--color-text);
+  outline: none;
+  transition: box-shadow var(--transition-duration), border-color var(--transition-duration);
+}
+
+.danger-input:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 20%, transparent);
+}
+
+/* Delete button */
+.danger-delete {
+  width: 100%;
+}
+
 /* =========================
    Responsive
 ========================= */
