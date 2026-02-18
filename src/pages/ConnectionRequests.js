@@ -1,27 +1,43 @@
-import React, { useEffect, useState, useCallback, useContext } from 'react';
+import React, { useEffect, useState, useCallback, useContext, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './ConnectionRequests.module.css';
-import { AuthContext } from '../context/AuthContext'; // Import AuthContext for authentication
-import { WebSocketContext } from '../context/WebSocketContext'; // Import WebSocketContext for cache busting
-import { apiFetch } from '../utils/api'; // Import the apiFetch utility
+import { AuthContext } from '../context/AuthContext';
+import { WebSocketContext } from '../context/WebSocketContext';
+import { apiFetch } from '../utils/api';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import ImageWithFallback from '../utils/ImageWithFallback'; // Import ImageWithFallback
+import ImageWithFallback from '../utils/ImageWithFallback';
 
 function ConnectionRequests() {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useContext(AuthContext); // Access user and loading state
-  const { cacheBustValues } = useContext(WebSocketContext); // Access cacheBustValues from WebSocketContext
 
-  // Fetch pending connection requests
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useContext(AuthContext);
+  const { cacheBustValues } = useContext(WebSocketContext);
+
+  const pendingCount = pendingRequests.length;
+
+  const toastConfig = useMemo(
+    () => ({
+      position: 'top-right',
+      autoClose: 4500,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      theme: 'dark',
+      toastClassName: styles.gcToast,
+      bodyClassName: styles.gcToastBody,
+    }),
+    []
+  );
+
   const fetchPendingRequests = useCallback(async () => {
+    setIsLoading(true);
     try {
-      const data = await apiFetch('connections/pending', {
-        method: 'GET',
-      });
-      setPendingRequests(data.pendingRequests || []);
+      const data = await apiFetch('connections/pending', { method: 'GET' });
+      setPendingRequests(data?.pendingRequests || []);
     } catch (error) {
       toast.error('Error fetching pending connection requests.');
     } finally {
@@ -29,20 +45,22 @@ function ConnectionRequests() {
     }
   }, []);
 
-  // Effect to handle authentication and fetch data
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        // If user is not authenticated, redirect to login
-        toast.error('You must be logged in to view connection requests.');
-        navigate('/login');
-      } else {
-        fetchPendingRequests();
-      }
+    if (authLoading) return;
+
+    if (!user) {
+      toast.error('You must be logged in to view connection requests.');
+      navigate('/login');
+      return;
     }
+
+    fetchPendingRequests();
   }, [fetchPendingRequests, authLoading, user, navigate]);
 
-  // Handle Approving a Connection Request
+  const removeRequestById = useCallback((id) => {
+    setPendingRequests((prev) => prev.filter((request) => request.requesterId !== id));
+  }, []);
+
   const handleApproveRequest = useCallback(
     async (id) => {
       try {
@@ -50,8 +68,8 @@ function ConnectionRequests() {
           method: 'POST',
           body: { requesterId: Number(id) },
         });
-        setPendingRequests((prev) => prev.filter((request) => request.requesterId !== id));
-        toast.success('Connection request approved successfully!');
+        removeRequestById(id);
+        toast.success('Connection request approved!');
       } catch (error) {
         toast.error(`Error approving request: ${error.message}`);
         if (error.errorCode === 'UNAUTHORIZED' || error.message === 'Unauthorized') {
@@ -59,10 +77,9 @@ function ConnectionRequests() {
         }
       }
     },
-    [navigate]
+    [navigate, removeRequestById]
   );
 
-  // Handle Declining a Connection Request
   const handleDeclineRequest = useCallback(
     async (id) => {
       try {
@@ -70,8 +87,8 @@ function ConnectionRequests() {
           method: 'POST',
           body: { requesterId: Number(id) },
         });
-        setPendingRequests((prev) => prev.filter((request) => request.requesterId !== id));
-        toast.success('Connection request declined successfully!');
+        removeRequestById(id);
+        toast.success('Connection request declined.');
       } catch (error) {
         toast.error(`Error declining request: ${error.message}`);
         if (error.errorCode === 'UNAUTHORIZED' || error.message === 'Unauthorized') {
@@ -79,89 +96,145 @@ function ConnectionRequests() {
         }
       }
     },
-    [navigate]
+    [navigate, removeRequestById]
   );
 
-  // Render loading state
+  // Loading state
   if (isLoading || authLoading) {
     return (
       <div className={styles.connectionRequestsPage}>
-        <div className={styles.loading}>
-          <div className={styles.spinner}></div>
-          <p>Loading pending connection requests...</p>
+        <div className={styles.shell}>
+          <header className={styles.hero}>
+            <div className={styles.heroTopRow}>
+              <div className={styles.kicker}>SOCIAL</div>
+              <span className={`${styles.pill} ${styles.pillMuted}`}>Loading</span>
+            </div>
+            <h1 className={styles.title}>Connection Requests</h1>
+            <p className={styles.subtitle}>Checking who wants to connect…</p>
+          </header>
+
+          <div className={styles.loadingCard}>
+            <div className={styles.spinner} aria-hidden="true" />
+            <p>Loading pending connection requests…</p>
+          </div>
         </div>
-        <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
+
+        <ToastContainer {...toastConfig} />
       </div>
     );
   }
 
-  // Render no pending requests
-  if (pendingRequests.length === 0) {
+  // Empty state
+  if (pendingCount === 0) {
     return (
       <div className={styles.connectionRequestsPage}>
-        <header className={styles.connectionRequestsHeader}>
-          <h1>Pending Connection Requests</h1>
-        </header>
-        <p>No pending connection requests.</p>
-        <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
+        <div className={styles.shell}>
+          <header className={styles.hero}>
+            <div className={styles.heroTopRow}>
+              <div className={styles.kicker}>SOCIAL</div>
+              <span className={`${styles.pill} ${styles.pillOn}`}>0 pending</span>
+            </div>
+            <h1 className={styles.title}>Connection Requests</h1>
+            <p className={styles.subtitle}>You’re all caught up.</p>
+          </header>
+
+          <div className={styles.emptyCard}>
+            <h2 className={styles.emptyTitle}>All clear ✨</h2>
+            <p className={styles.emptyText}>No pending connection requests right now.</p>
+
+            <div className={styles.emptyActions}>
+              <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/feed')}>
+                Back to Feed
+              </button>
+              <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={fetchPendingRequests}>
+                Refresh
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ToastContainer {...toastConfig} />
       </div>
     );
   }
 
+  // Normal state
   return (
     <div className={styles.connectionRequestsPage}>
-      <header className={styles.connectionRequestsHeader}>
-        <h1>Pending Connection Requests</h1>
-      </header>
+      <div className={styles.shell}>
+        <header className={styles.hero}>
+          <div className={styles.heroTopRow}>
+            <div className={styles.kicker}>SOCIAL</div>
+            <span className={`${styles.pill} ${styles.pillOn}`}>{pendingCount} pending</span>
+          </div>
+          <h1 className={styles.title}>Connection Requests</h1>
+          <p className={styles.subtitle}>Review and respond to people who want to connect with you.</p>
+        </header>
 
-      <ul className={styles.pendingRequestsList}>
-        {pendingRequests.map((request) => {
-          const cacheBustValue = cacheBustValues[String(request.requesterId)] || '';
+        <ul className={styles.pendingRequestsList}>
+          {pendingRequests.map((request) => {
+            const id = request.requesterId;
 
-          // Modify how we build the URL with cache busting
-          const baseUrl = request.avatarUrl || '/default-avatar.jpg';
-          const separator = baseUrl.includes('?') ? '&' : '?';
-          const imageUrl = cacheBustValue ? `${baseUrl}${separator}cacheBust=${cacheBustValue}` : baseUrl;
+            const cacheBustValue = cacheBustValues?.[String(id)] || '';
+            const baseUrl = request.avatarUrl || '/default-avatar.jpg';
+            const separator = baseUrl.includes('?') ? '&' : '?';
+            const imageUrl = cacheBustValue ? `${baseUrl}${separator}cacheBust=${cacheBustValue}` : baseUrl;
 
-          return (
-            <li key={request.requesterId} className={styles.pendingRequestItem}>
-              <div className={styles.requesterInfo}>
-                <ImageWithFallback
-                  src={imageUrl}
-                  fallbackSrc="/default-avatar.jpg"
-                  alt={`${request.requesterName}'s avatar`}
-                  className={styles.requesterAvatar}
-                />
-                <div className={styles.requesterDetails}>
-                  <h3>{request.requesterName}</h3>
-                  <p>{request.requesterEmail || 'Email not available'}</p>
-                  <p className={styles.requestTimestamp}>
-                    Requested on: {new Date(request.timestamp).toLocaleString()}
-                  </p>
+            return (
+              <li key={id} className={styles.pendingRequestItem}>
+                <div className={styles.requesterInfo}>
+                  <ImageWithFallback
+                    src={imageUrl}
+                    fallbackSrc="/default-avatar.jpg"
+                    alt={`${request.requesterName}'s avatar`}
+                    className={styles.requesterAvatar}
+                  />
+
+                  <div className={styles.requesterDetails}>
+                    <h3 title={request.requesterName}>{request.requesterName}</h3>
+                    <p title={request.requesterEmail || ''}>{request.requesterEmail || 'Email not available'}</p>
+                    <p className={styles.requestTimestamp}>
+                      Requested on: {new Date(request.timestamp).toLocaleString()}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className={styles.requestActions}>
-                <button
-                  className={styles.approveButton}
-                  onClick={() => handleApproveRequest(request.requesterId)}
-                  aria-label={`Approve request from ${request.requesterName}`}
-                >
-                  ✅ Approve
-                </button>
-                <button
-                  className={styles.declineButton}
-                  onClick={() => handleDeclineRequest(request.requesterId)}
-                  aria-label={`Decline request from ${request.requesterName}`}
-                >
-                  ❌ Decline
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
 
-      <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
+                <div className={styles.requestActions}>
+                  <button
+                    className={`${styles.btn} ${styles.btnPrimary}`}
+                    onClick={() => handleApproveRequest(id)}
+                    aria-label={`Approve request from ${request.requesterName}`}
+                    type="button"
+                  >
+                    ✅ Approve
+                  </button>
+
+                  <button
+                    className={`${styles.btn} ${styles.btnSecondary} ${styles.btnDangerHint}`}
+                    onClick={() => handleDeclineRequest(id)}
+                    aria-label={`Decline request from ${request.requesterName}`}
+                    type="button"
+                  >
+                    ❌ Decline
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className={styles.footerRow}>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/feed')} type="button">
+            Back
+          </button>
+
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={fetchPendingRequests} type="button">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <ToastContainer {...toastConfig} />
     </div>
   );
 }

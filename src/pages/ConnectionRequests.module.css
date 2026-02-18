@@ -1,390 +1,434 @@
 /* =========================
-   1. Reset and Basic Styles
+   Base + Theme Variables
 ========================= */
-
-/* Reset and basic styles */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body,
-html,
 .connectionRequestsPage {
-  height: 100%;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: var(--color-background);
-  color: var(--color-text);
-  scroll-behavior: smooth;
-}
+  --gc-bg: rgba(10, 10, 12, 0.92);
+  --gc-surface: rgba(16, 16, 20, 0.62);
+  --gc-surface-2: rgba(18, 18, 22, 0.72);
+  --gc-border: rgba(255, 255, 255, 0.10);
+  --gc-border-soft: rgba(255, 255, 255, 0.08);
 
-/* =========================
-   2. CSS Variables for Theming
-========================= */
+  --gc-text: rgba(255, 255, 255, 0.90);
+  --gc-text-muted: rgba(255, 255, 255, 0.62);
 
-/* =========================
-   3. Connection Requests Page Styles
-========================= */
+  --gc-primary: rgba(138, 107, 255, 0.95);
+  --gc-primary-2: rgba(113, 83, 255, 0.95);
+  --gc-danger: rgba(255, 90, 90, 0.92);
 
-/* Connection Requests Page Container */
-.connectionRequestsPage {
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: var(--spacing-lg);
-  padding-top: calc(var(--top-bar-height) + var(--spacing-lg)); /* Added top padding */
+  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-sm: 12px;
+
+  --shadow-1: 0 10px 35px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 14px 45px rgba(0, 0, 0, 0.28);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   min-height: 100vh;
+  padding: 18px;
+  padding-top: calc(var(--top-bar-height, 0px) + 18px);
+
+  color: var(--gc-text);
+  font-family: var(--font-family, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif);
+
+  background:
+    radial-gradient(1200px 500px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
+    radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
+    radial-gradient(700px 400px at 55% 120%, rgba(138, 107, 255, 0.10), transparent 55%),
+    var(--gc-bg);
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: fadeIn var(--transition-duration) var(--transition-ease);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-elevation-2);
-  transition: background var(--transition-duration), box-shadow var(--transition-duration);
+  animation: fadeIn 220ms var(--ease);
 }
 
-.connectionRequestsPage:hover {
-  background: #4A4A4A; /* Solid darker grey on hover */
-  box-shadow: var(--shadow-elevation-3);
-}
-
-/* Header Styles */
-.connectionRequestsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: center; /* Center the title */
+.shell {
   width: 100%;
-  margin-bottom: var(--spacing-xl); /* Increased margin-bottom for more space */
+  max-width: 860px;
 }
 
-.connectionRequestsHeader h1 {
-  color: var(--color-secondary);
-  font-size: var(--font-size-xxl);
-  position: relative;
-  padding-top: var(--spacing-sm);
-  padding-bottom: var(--spacing-md); /* Added padding-bottom to accommodate underline */
+/* =========================
+   Hero
+========================= */
+.hero {
+  width: 100%;
+  margin-bottom: 14px;
+
+  padding: 16px 16px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background:
+    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+    rgba(18, 18, 22, 0.65);
+
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
 }
 
-.connectionRequestsHeader h1::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -var(--spacing-xs);
-  transform: translateX(-50%);
-  width: 60px;
-  height: 3px;
-  background: var(--color-primary);
-  border-radius: var(--border-radius-sm);
-}
-
-/* Loading Styles */
-.loading {
+.heroTopRow {
   display: flex;
-  justify-content: center;
   align-items: center;
-  height: 50vh;
-  font-size: var(--font-size-lg);
-  color: var(--color-text-secondary);
+  justify-content: space-between;
+  gap: 10px;
 }
 
+.kicker {
+  color: rgba(255,255,255,0.65);
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  font-size: 0.82rem;
+}
+
+.title {
+  margin: 8px 0 6px;
+  font-size: 2rem;
+  color: rgba(193, 169, 255, 0.95);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+}
+
+.subtitle {
+  margin: 0;
+  color: rgba(255,255,255,0.70);
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+/* Pills */
+.pill {
+  font-size: 0.8rem;
+  font-weight: 900;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.72);
+  background: rgba(255,255,255,0.06);
+  white-space: nowrap;
+}
+
+.pillOn {
+  color: rgba(193, 169, 255, 0.95);
+  background: rgba(138,107,255,0.14);
+  border-color: rgba(138,107,255,0.22);
+}
+
+.pillMuted {
+  color: rgba(255,255,255,0.70);
+}
+
+/* =========================
+   Loading Card
+========================= */
+.loadingCard {
+  width: 100%;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.loadingCard p {
+  margin: 0;
+  color: var(--gc-text-muted);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+/* Spinner */
 .spinner {
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  width: 36px;
-  height: 36px;
+  border: 4px solid rgba(255,255,255,0.12);
+  border-top: 4px solid rgba(138,107,255,0.95);
   border-radius: 50%;
-  border-left-color: #C0C0C0; /* Silver color */
-  animation: spin 1s ease infinite;
-  margin-right: 10px;
+  width: 18px;
+  height: 18px;
+  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
-/* Pending Requests List Styles */
+/* =========================
+   List + Items
+========================= */
 .pendingRequestsList {
+  width: 100%;
   list-style: none;
   padding: 0;
   margin: 0;
-  width: 100%;
-  max-width: 800px;
+
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-md); /* Added margin-top for additional spacing */
+  gap: 12px;
 }
 
 .pendingRequestItem {
-  background: var(--color-surface);
-  padding: var(--spacing-md);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+
+  padding: 14px;
+
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  transition: background var(--transition-duration), transform var(--transition-duration), box-shadow var(--transition-duration);
-  cursor: pointer;
-  box-shadow: var(--shadow-elevation-1);
+  justify-content: space-between;
+  gap: 14px;
+
+  transition: transform 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease),
+              background 160ms var(--ease);
 }
 
 .pendingRequestItem:hover {
-  background: rgba(192, 192, 192, 0.1); /* Light metallic hover */
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2);
+  border-color: rgba(138, 107, 255, 0.20);
+  background: rgba(18, 18, 22, 0.72);
 }
 
-/* Requester Info Styles */
 .requesterInfo {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: 12px;
+  min-width: 0;
 }
 
-/* Adjusted Avatar Styles */
 .requesterAvatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
   object-fit: cover;
-  border: 2px solid var(--color-border);
-  transition: border-color var(--transition-duration), transform var(--transition-duration);
+
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.24);
+
+  transition: transform 160ms var(--ease), border-color 160ms var(--ease);
 }
 
-.requesterAvatar:hover {
-  border-color: var(--color-primary);
-  transform: scale(1.05);
+.pendingRequestItem:hover .requesterAvatar {
+  transform: scale(1.03);
+  border-color: rgba(138, 107, 255, 0.28);
+}
+
+.requesterDetails {
+  min-width: 0;
 }
 
 .requesterDetails h3 {
-  font-size: var(--font-size-lg);
-  color: var(--color-text);
-  margin-bottom: 4px;
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 950;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92);
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 520px;
 }
 
 .requesterDetails p {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  margin: 0;
+  color: var(--gc-text-muted);
+  font-size: 0.92rem;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 520px;
 }
 
 .requestTimestamp {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.52);
 }
 
-/* Request Actions Styles */
+/* =========================
+   Buttons
+========================= */
+.btn {
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  transition: transform 160ms var(--ease),
+              filter 160ms var(--ease),
+              background 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease);
+
+  font-weight: 950;
+  letter-spacing: 0.2px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btnPrimary {
+  background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
+  color: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.btnSecondary {
+  background: rgba(18, 18, 22, 0.95);
+  color: rgba(255,255,255,0.86);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+}
+
+.btnSecondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(24, 24, 30, 0.95);
+}
+
+.btnDangerHint:hover:not(:disabled) {
+  border-color: rgba(255, 90, 90, 0.22);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+}
+
 .requestActions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.approveButton,
-.declineButton {
-  padding: var(--spacing-xxs) var(--spacing-sm);
-  border: none;
-  border-radius: var(--border-radius-sm);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-  transition: background var(--transition-duration), transform var(--transition-duration);
+/* =========================
+   Empty State
+========================= */
+.emptyCard {
+  width: 100%;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+}
+
+.emptyTitle {
+  margin: 0 0 6px;
+  color: rgba(193, 169, 255, 0.95);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+}
+
+.emptyText {
+  margin: 0;
+  color: rgba(255,255,255,0.70);
+}
+
+.emptyActions {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-xxs);
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
 }
 
-.approveButton {
-  background: var(--color-primary);
-  color: var(--color-text);
-}
-
-.approveButton:hover {
-  background: var(--color-primary-variant);
-  transform: scale(1.05);
-}
-
-.declineButton {
-  background: var(--color-error);
-  color: var(--color-text);
-}
-
-.declineButton:hover {
-  background: #ff1a1a; /* Darker red on hover */
-  transform: scale(1.05);
+/* Footer row */
+.footerRow {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
 }
 
 /* =========================
-   4. Animations
+   Toastify (GhostCache skins)
 ========================= */
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.gcToast {
+  background: rgba(16, 16, 20, 0.85) !important;
+  border: 1px solid rgba(255,255,255,0.10) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.35);
+  color: rgba(255,255,255,0.92) !important;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(192, 192, 192, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(192, 192, 192, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(192, 192, 192, 0);
-  }
+.gcToastBody {
+  font-weight: 850;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92) !important;
 }
 
 /* =========================
-   5. Responsive Styles
+   Responsive
 ========================= */
-
-/* Adjust container padding and header styles on tablets and smaller screens */
 @media (max-width: 768px) {
-  .connectionRequestsPage {
-    padding: var(--spacing-md);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-md)); /* Maintain top padding */
-  }
-
-  .connectionRequestsHeader h1 {
-    font-size: var(--font-size-xl); /* Reduced font size for tablets */
-    padding-top: var(--spacing-xs);
-    padding-bottom: var(--spacing-md); /* Ensure consistent padding */
-  }
-
-  .pendingRequestItem {
-    padding: var(--spacing-sm);
-  }
-
-  .requesterAvatar {
-    width: 50px; /* Slightly reduced avatar size for tablets */
-    height: 50px;
-  }
-
-  .requesterDetails h3 {
-    font-size: var(--font-size-md);
-  }
-
-  .requesterDetails p,
-  .requestTimestamp {
-    font-size: var(--font-size-xs);
-  }
-
-  .approveButton,
-  .declineButton {
-    font-size: var(--font-size-xs);
-    padding: var(--spacing-xxs) var(--spacing-xs);
+  .title {
+    font-size: 1.55rem;
   }
 
   .requestActions {
     flex-direction: row;
-    gap: var(--spacing-xs);
+    gap: 10px;
+  }
+
+  .requesterDetails h3,
+  .requesterDetails p {
+    max-width: 260px;
   }
 }
 
-/* Adjust avatar size, header styles, and container padding on mobile screens */
-@media (max-width: 600px) {
-  .connectionRequestsPage {
-    padding: var(--spacing-sm);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-sm)); /* Adjust top padding */
-  }
-
-  .connectionRequestsHeader h1 {
-    font-size: var(--font-size-lg); /* Further reduced font size for mobile */
-    padding-top: var(--spacing-xxs);
-    padding-bottom: var(--spacing-md); /* Ensure consistent padding */
-  }
-
-  .requesterAvatar {
-    width: 40px; /* Further reduced avatar size for mobile screens */
-    height: 40px;
-  }
-
-  .requesterInfo {
-    gap: var(--spacing-xs);
-  }
-
-  .requesterDetails h3 {
-    font-size: var(--font-size-md);
-  }
-
-  .requesterDetails p,
-  .requestTimestamp {
-    font-size: var(--font-size-xs);
-  }
-
-  .approveButton,
-  .declineButton {
-    font-size: var(--font-size-xs);
-    padding: var(--spacing-xxs) var(--spacing-xs);
-  }
-
-  .requestActions {
-    flex-direction: row;
-    gap: var(--spacing-xs);
-  }
-}
-
-/* Adjust layout and header styles on very small screens */
-@media (max-width: 400px) {
-  .connectionRequestsPage {
-    padding: var(--spacing-xs);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-xs)); /* Adjust top padding */
-  }
-
-  .connectionRequestsHeader h1 {
-    font-size: var(--font-size-md); /* Minimum readable font size */
-    padding-top: var(--spacing-xxs);
-    padding-bottom: var(--spacing-md); /* Ensure consistent padding */
-  }
-
+@media (max-width: 520px) {
   .pendingRequestItem {
     flex-direction: column;
-    align-items: flex-start;
-    padding: var(--spacing-sm); /* Ensure consistent padding */
+    align-items: stretch;
+    gap: 12px;
   }
 
   .requestActions {
     width: 100%;
-    flex-direction: row;
-    justify-content: space-between;
-    margin-top: var(--spacing-sm);
   }
 
-  .approveButton,
-  .declineButton {
-    flex: 1;
-    text-align: center;
+  .btn {
+    width: 100%;
   }
 
-  .requesterAvatar {
-    width: 35px; /* Further reduced avatar size for very small screens */
-    height: 35px;
+  .requesterDetails h3,
+  .requesterDetails p {
+    max-width: 100%;
   }
+}
+
+/* =========================
+   Animations
+========================= */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
