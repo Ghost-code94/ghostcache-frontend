@@ -24,7 +24,7 @@ export default function UserProfilePage() {
   return (
     <div className="user-profile">
       <div className="profile-header">
-        <h1>Edit Profile</h1>
+        <h2>Edit Profile</h2>
       </div>
 
       <ToastContainer />
