@@ -188,6 +188,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+
+  /* ✅ allow wrap when space is tight */
+  flex-wrap: wrap;
 }
 
 .kicker {
@@ -195,12 +198,23 @@
   font-weight: 800;
   letter-spacing: 0.35px;
   font-size: 0.82rem;
+
+  /* ✅ prevent SOCIA / L splitting */
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  flex: 0 0 auto;
 }
 
 .heroRight {
   display: flex;
   align-items: center;
   gap: 10px;
+
+  /* ✅ keep right side from crushing the kicker */
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: min(260px, 100%);
 }
 
 /* E2EE dot */
