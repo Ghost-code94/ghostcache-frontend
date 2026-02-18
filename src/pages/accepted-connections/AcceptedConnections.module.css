@@ -158,7 +158,7 @@
 /* =========================
    Send Message Button (GhostCache)
 ========================= */
-.sendMessageButton {
+/* .sendMessageButton {
   padding: 10px 14px;
   border: none;
   border-radius: 12px;
@@ -184,18 +184,18 @@
 .sendMessageButton:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
-}
+} */
 
 /* =========================
    3-dot menu
 ========================= */
-.moreOptionsWrapper {
+/* .moreOptionsWrapper {
   position: relative;
   margin-left: 8px;
   flex-shrink: 0;
-}
+} */
 
-.moreOptionsButton {
+/* .moreOptionsButton {
   width: 36px;
   height: 36px;
 
@@ -214,7 +214,7 @@
   justify-content: center;
 
   transition: transform 160ms var(--ease), background 160ms var(--ease);
-}
+} */
 
 .moreOptionsButton:hover {
   transform: translateY(-1px);
@@ -688,6 +688,160 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+
+/* =========================
+   Collapsible Connection Hero
+========================= */
+.connectionItem {
+  padding: 0; /* hero button handles padding */
+  overflow: hidden;
+}
+
+.connectionItemOpen {
+  border-color: rgba(138, 107, 255, 0.22);
+  background: rgba(18, 18, 22, 0.72);
+}
+
+.connectionHeroBtn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 14px;
+  text-align: left;
+}
+
+.connectionHeroBtn:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.connectionHeroBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+}
+
+/* Chevron */
+.chev {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.78);
+
+  transform: rotate(0deg);
+  transition: transform 180ms var(--ease), background 180ms var(--ease);
+}
+
+.chevOpen {
+  transform: rotate(180deg);
+  background: rgba(255,255,255,0.10);
+}
+
+/* Keep identifiers only: name + avatar; email is optional and muted */
+.connectionEmail {
+  opacity: 0.75;
+}
+
+/* =========================
+   Collapsible Actions Panel
+========================= */
+.connectionActionsWrap {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 220ms var(--ease);
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.actionsOpen {
+  max-height: 200px; /* enough for buttons; adjust if you add more */
+}
+
+.connectionActions {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Subtle action buttons */
+.actionBtn {
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-weight: 950;
+  letter-spacing: 0.15px;
+  font-size: 0.9rem;
+
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.88);
+
+  transition: transform 160ms var(--ease),
+              background 160ms var(--ease),
+              border-color 160ms var(--ease),
+              filter 160ms var(--ease);
+}
+
+.actionBtn:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.10);
+}
+
+.actionBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+}
+
+/* Primary message button: smaller + less shouty than before */
+.actionPrimary {
+  border-color: rgba(138,107,255,0.22);
+  background: rgba(138,107,255,0.14);
+  color: rgba(193, 169, 255, 0.95);
+}
+
+.actionPrimary:hover {
+  filter: brightness(1.03);
+}
+
+/* Danger remove button */
+.actionDanger {
+  border-color: rgba(255, 90, 90, 0.22);
+  background: rgba(255, 90, 90, 0.10);
+  color: rgba(255, 190, 190, 0.95);
+}
+
+.actionDanger:hover {
+  background: rgba(255, 90, 90, 0.14);
+}
+
+/* Secondary view profile */
+.actionSecondary {
+  background: rgba(10,10,12,0.55);
+}
+
+/* Mobile: make actions full width for easy tapping */
+@media (max-width: 520px) {
+  .connectionActions {
+    flex-direction: column;
+  }
+
+  .actionBtn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* =========================
