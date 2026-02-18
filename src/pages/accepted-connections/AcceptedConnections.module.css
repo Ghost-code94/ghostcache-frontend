@@ -1,409 +1,435 @@
 /* =========================
-   1. Reset and Basic Styles
+   GhostCache Premium Theme
 ========================= */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body,
-html,
 .acceptedConnectionsPage {
-  height: 100%;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: var(--color-background);
-  color: var(--color-text);
-  scroll-behavior: smooth;
-}
+  --gc-bg: rgba(10, 10, 12, 0.92);
+  --gc-surface: rgba(16, 16, 20, 0.62);
+  --gc-surface-2: rgba(18, 18, 22, 0.72);
+  --gc-border: rgba(255, 255, 255, 0.10);
+  --gc-border-soft: rgba(255, 255, 255, 0.08);
 
-/* =========================
-   3. Accepted Connections Page Styles
-========================= */
+  --gc-text: rgba(255, 255, 255, 0.90);
+  --gc-text-muted: rgba(255, 255, 255, 0.62);
 
-/* The page container */
-.acceptedConnectionsPage {
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: var(--spacing-lg);
-  padding-top: calc(var(--top-bar-height) + var(--spacing-lg));
+  --gc-primary: rgba(138, 107, 255, 0.95);
+  --gc-primary-2: rgba(113, 83, 255, 0.95);
+  --gc-danger: rgba(255, 90, 90, 0.92);
+  --gc-warn: rgba(245, 158, 11, 0.95);
+  --gc-ok: rgba(34, 197, 94, 0.95);
+
+  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-sm: 12px;
+
+  --shadow-1: 0 10px 35px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 14px 45px rgba(0, 0, 0, 0.28);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   min-height: 100vh;
+  padding: 18px;
+  padding-top: calc(var(--top-bar-height, 0px) + 18px);
+
+  color: var(--gc-text);
+  font-family: var(--font-family, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif);
+
+  background:
+    radial-gradient(1200px 500px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
+    radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
+    radial-gradient(700px 400px at 55% 120%, rgba(138, 107, 255, 0.10), transparent 55%),
+    var(--gc-bg);
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: fadeIn var(--transition-duration) var(--transition-ease);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-elevation-2);
-  transition: background var(--transition-duration), box-shadow var(--transition-duration);
+  animation: fadeIn 220ms var(--ease);
 }
 
-.acceptedConnectionsPage:hover {
-  background: #4A4A4A; /* Darker grey on hover */
-  box-shadow: var(--shadow-elevation-3);
-}
-
-/* Header */
-.acceptedConnectionsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.shell {
   width: 100%;
-  margin-bottom: var(--spacing-xl);
+  max-width: 960px;
 }
 
-.acceptedConnectionsHeader h2 {
-  color: var(--color-secondary);
-  font-size: var(--font-size-xxl);
-  position: relative;
-  padding-top: var(--spacing-sm);
-  padding-bottom: var(--spacing-md);
+/* =========================
+   Hero
+========================= */
+.hero {
+  width: 100%;
+  margin-bottom: 14px;
+
+  padding: 16px 16px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background:
+    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+    rgba(18, 18, 22, 0.65);
+
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
 }
 
-.acceptedConnectionsHeader h2::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -var(--spacing-xs);
-  transform: translateX(-50%);
-  width: 60px;
-  height: 3px;
-  background: var(--color-primary);
-  border-radius: var(--border-radius-sm);
+.heroTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* Loading State */
-.loading {
+.kicker {
+  color: rgba(255,255,255,0.65);
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  font-size: 0.82rem;
+}
+
+.heroRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* E2EE dot */
+.statusDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+}
+
+.statusDotOn { background: var(--gc-ok); }
+.statusDotWarn { background: var(--gc-warn); }
+
+.title {
+  margin: 8px 0 6px;
+  font-size: 2rem;
+  color: rgba(193, 169, 255, 0.95);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+}
+
+.heroMetaRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.subtitle {
+  margin: 0;
+  color: rgba(255,255,255,0.70);
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.usernameMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
+}
+
+.usernameLabel {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: rgba(255,255,255,0.62);
+  letter-spacing: 0.15px;
+}
+
+.usernameValue {
+  font-size: 0.9rem;
+  font-weight: 950;
+  color: rgba(255,255,255,0.88);
+  letter-spacing: 0.15px;
+}
+
+/* =========================
+   Content shell card
+========================= */
+.contentCard {
+  width: 100%;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+  background: var(--gc-surface);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  padding: 14px;
+}
+
+/* =========================
+   Buttons (shared)
+========================= */
+.btn {
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  transition: transform 160ms var(--ease),
+              filter 160ms var(--ease),
+              background 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease);
+
+  font-weight: 950;
+  letter-spacing: 0.2px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btnPrimary {
+  background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
+  color: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.btnSecondary {
+  background: rgba(18, 18, 22, 0.95);
+  color: rgba(255,255,255,0.86);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+}
+
+.btnSecondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(24, 24, 30, 0.95);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+}
+
+/* Small spinner inside a button */
+.btnSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 3px solid rgba(255,255,255,0.18);
+  border-top-color: rgba(138,107,255,0.95);
+  animation: spin 0.8s linear infinite;
+}
+
+/* =========================
+   Loading / Error / Empty wrappers
+========================= */
+.loadingCard {
+  width: 100%;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(10, 10, 12, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.loadingCard p {
+  margin: 0;
+  color: var(--gc-text-muted);
+  font-weight: 900;
+  letter-spacing: 0.15px;
+}
+
+.errorCard {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 90, 90, 0.22);
+  background: rgba(255, 90, 90, 0.08);
+}
+
+.errorTitle {
+  margin: 0 0 6px;
+  font-weight: 950;
+  color: rgba(255, 190, 190, 0.95);
+  letter-spacing: 0.15px;
+}
+
+.errorText {
+  margin: 0;
+  color: rgba(255, 230, 230, 0.85);
+}
+
+.emptyWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* =========================
+   Inline loader + hint row
+========================= */
+.inlineLoader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: rgba(255,255,255,0.70);
+  font-weight: 900;
+}
+
+.hintRow {
   display: flex;
   justify-content: center;
-  align-items: center;
-  height: 50vh;
-  font-size: var(--font-size-lg);
-  color: var(--color-text-secondary);
+  margin-top: 14px;
 }
 
-/* Spinner */
+.hintText {
+  color: rgba(255,255,255,0.62);
+  font-weight: 900;
+  letter-spacing: 0.15px;
+}
+
+.sentinel {
+  height: 1px;
+  width: 100%;
+  margin-top: 1px;
+}
+
+/* Spinners */
 .spinner {
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border-left-color: #09f;
-  animation: spin 1s ease infinite;
-  margin-right: 10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 4px solid rgba(255,255,255,0.12);
+  border-top-color: rgba(138,107,255,0.95);
+  animation: spin 0.8s linear infinite;
+}
+
+.spinnerSm {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 3px solid rgba(255,255,255,0.14);
+  border-top-color: rgba(138,107,255,0.95);
+  animation: spin 0.8s linear infinite;
+}
+
+/* Footer row for actions */
+.footerRow {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+/* =========================
+   Toastify Skin
+========================= */
+.gcToast {
+  background: rgba(16, 16, 20, 0.85) !important;
+  border: 1px solid rgba(255,255,255,0.10) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.35);
+  color: rgba(255,255,255,0.92) !important;
+}
+
+.gcToastBody {
+  font-weight: 850;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92) !important;
+}
+
+/* =========================
+   Modal helpers (MessageModal can reuse)
+   (Safe even if MessageModal ignores them)
+========================= */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 9999;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(16, 16, 20, 0.88);
+  box-shadow: 0 18px 60px rgba(0,0,0,0.45);
+  backdrop-filter: blur(10px);
+  padding: 14px;
+}
+
+.modalTitle {
+  margin: 0 0 10px;
+  color: rgba(193, 169, 255, 0.95);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+}
+
+.modalTextarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(10, 10, 12, 0.80);
+
+  color: rgba(255,255,255,0.92);
+  padding: 12px;
+
+  outline: none;
+}
+
+.modalTextarea:focus {
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+/* =========================
+   Responsive
+========================= */
+@media (max-width: 768px) {
+  .title { font-size: 1.55rem; }
+  .heroMetaRow { align-items: flex-start; }
+}
+
+@media (max-width: 520px) {
+  .heroTopRow { align-items: flex-start; }
+  .heroRight { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { width: 100%; }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Connections List */
-.connectionsList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  width: 100%;
-  max-width: 800px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-md);
-}
-
-.connectionItem {
-  background: var(--color-surface);
-  padding: var(--spacing-md);
-  border-radius: var(--border-radius-md);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transition:
-    background var(--transition-duration),
-    transform var(--transition-duration),
-    box-shadow var(--transition-duration);
-  cursor: pointer;
-  box-shadow: var(--shadow-elevation-1);
-}
-
-.connectionItem:hover {
-  background: rgba(192, 192, 192, 0.1);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
-}
-
-/* User Info */
-.userInfo {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-/* Connection Avatar */
-.connectionAvatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--color-border);
-  transition:
-    border-color var(--transition-duration),
-    transform var(--transition-duration);
-}
-
-.connectionAvatar:hover {
-  border-color: var(--color-primary);
-  transform: scale(1.05);
-}
-
-.connectionDetails h3 {
-  font-size: var(--font-size-lg);
-  color: var(--color-text);
-  margin-bottom: 4px;
-}
-
-.connectionDetails p {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-/* Send Message Button */
-.sendMessageButton {
-  padding: var(--spacing-xxs) var(--spacing-sm);
-  background-color: #09f;
-  color: #fff;
-  border: none;
-  border-radius: var(--border-radius-sm);
-  cursor: pointer;
-  transition: background var(--transition-duration), transform var(--transition-duration);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xxs);
-}
-
-.sendMessageButton:hover {
-  background-color: #007acc;
-  transform: scale(1.05);
-}
-
-/* More Options (Three-Dot) Button */
-.moreOptionsWrapper {
-  position: relative;
-  margin-left: var(--spacing-sm);
-}
-
-.moreOptionsButton {
-  background: transparent;
-  border: none;
-  color: var(--color-text);
-  font-size: var(--font-size-xl);
-  padding: var(--spacing-xxs) var(--spacing-xs);
-  cursor: pointer;
-  line-height: 1;
-}
-
-.moreOptionsButton:hover {
-  color: var(--color-primary);
-}
-
-/* Dropdown Menu for Options */
-.optionsMenu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-sm);
-  box-shadow: var(--shadow-elevation-2);
-  padding: var(--spacing-xxs) 0;
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--spacing-xxs);
-  z-index: var(--z-index-modal);
-  animation: slideDown 0.2s ease;
-}
-
-.optionItem {
-  background: transparent;
-  border: none;
-  color: var(--color-text);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  text-align: left;
-  width: 100%;
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-}
-
-.optionItem:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-/* Error Message */
-.errorMessage {
-  color: var(--color-error);
-  font-weight: bold;
-  font-size: var(--font-size-md);
-  text-align: center;
-  margin-top: var(--spacing-lg);
-}
-
-/* =========================
-   4. Animations
-========================= */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(192, 192, 192, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(192, 192, 192, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(192, 192, 192, 0);
-  }
-}
-
-/* =========================
-   5. Responsive Styles
-========================= */
-@media (max-width: 768px) {
-  .acceptedConnectionsPage {
-    padding: var(--spacing-md);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-md));
-  }
-
-  .acceptedConnectionsHeader h2 {
-    font-size: var(--font-size-xl);
-    padding-top: var(--spacing-xs);
-    padding-bottom: var(--spacing-md);
-  }
-
-  .connectionItem {
-    padding: var(--spacing-sm);
-  }
-
-  .connectionAvatar {
-    width: 50px;
-    height: 50px;
-  }
-
-  .connectionDetails h3 {
-    font-size: var(--font-size-md);
-  }
-
-  .connectionDetails p {
-    font-size: var(--font-size-xs);
-  }
-
-  .sendMessageButton {
-    font-size: var(--font-size-xs);
-    padding: var(--spacing-xxs) var(--spacing-xs);
-  }
-}
-
-@media (max-width: 600px) {
-  .acceptedConnectionsPage {
-    padding: var(--spacing-sm);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-sm));
-  }
-
-  .acceptedConnectionsHeader h2 {
-    font-size: var(--font-size-lg);
-    padding-top: var(--spacing-xxs);
-    padding-bottom: var(--spacing-md);
-  }
-
-  .connectionAvatar {
-    width: 40px;
-    height: 40px;
-  }
-
-  .userInfo {
-    gap: var(--spacing-xs);
-  }
-
-  .connectionDetails h3 {
-    font-size: var(--font-size-md);
-  }
-
-  .connectionDetails p {
-    font-size: var(--font-size-xs);
-  }
-
-  .sendMessageButton {
-    font-size: var(--font-size-xs);
-    padding: var(--spacing-xxs) var(--spacing-xs);
-  }
-}
-
-@media (max-width: 400px) {
-  .acceptedConnectionsPage {
-    padding: var(--spacing-xs);
-    padding-top: calc(var(--top-bar-height) + var(--spacing-xs));
-  }
-
-  .acceptedConnectionsHeader h2 {
-    font-size: var(--font-size-md);
-    padding-top: var(--spacing-xxs);
-    padding-bottom: var(--spacing-md);
-  }
-
-  .connectionItem {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--spacing-sm);
-  }
-
-  .userInfo {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-xs);
-  }
-
-  .connectionsList {
-    margin-top: var(--spacing-md);
-  }
-
-  .sendMessageButton {
-    width: 100%;
-    justify-content: center;
-    margin-top: var(--spacing-sm);
-  }
-
-  .connectionAvatar {
-    width: 35px;
-    height: 35px;
-  }
+  to { transform: rotate(360deg); }
 }
