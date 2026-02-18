@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import styles from './AcceptedConnections.module.css';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -12,98 +12,153 @@ import MessageModal from './components/MessageModal';
 export default function AcceptedConnectionsPage() {
   const state = useAcceptedConnections();
 
-  const showInitialLoader = state.isLoading && !state.initialLoaded; // if you expose it
-  const showInlineLoader = state.isLoading && state.initialLoaded;   // if you expose it
+  // Keep your intent, even if you don’t use both yet
+  const showInitialLoader = state.isLoading && !state.initialLoaded;
+  const showInlineLoader = state.isLoading && state.initialLoaded;
+
+  const toastConfig = useMemo(
+    () => ({
+      containerId: 'root-toaster',
+      position: 'top-center',
+      newestOnTop: true,
+      autoClose: 4500,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      theme: 'dark',
+      toastClassName: styles.gcToast,
+      bodyClassName: styles.gcToastBody,
+    }),
+    [styles]
+  );
 
   return (
     <div className={styles.acceptedConnectionsPage}>
-      {/* unify toasts with Inbox */}
-      <ToastContainer containerId="root-toaster" position="top-center" newestOnTop />
+      <ToastContainer {...toastConfig} />
 
-      <div className={styles.acceptedConnectionsContainer}>
-        <div className={styles.headerRow}>
-          <h2 className={styles.acceptedConnectionsHeader}>My Accepted Connections</h2>
+      <div className={styles.shell}>
+        {/* HERO */}
+        <header className={styles.hero}>
+          <div className={styles.heroTopRow}>
+            <div className={styles.kicker}>SOCIAL</div>
 
-          {/* E2EE status + generator + searchable username */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className={styles.heroRight}>
               <span
+                className={`${styles.statusDot} ${
+                  state.selfE2EEReady ? styles.statusDotOn : styles.statusDotWarn
+                }`}
                 title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
-                }}
+                aria-label={state.selfE2EEReady ? 'E2EE enabled' : 'E2EE not enabled'}
               />
+
               <button
                 onClick={state.handleGenerateKey}
                 disabled={state.isKeyBusy}
-                className={styles.generateBtn}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  border: '1px solid #e5e7eb',
-                  background: state.isKeyBusy ? '#f3f4f6' : '#111827',
-                  color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-                  fontWeight: 600,
-                  cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
-                }}
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                type="button"
               >
-                {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+                {state.isKeyBusy ? (
+                  <>
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                    Generating…
+                  </>
+                ) : (
+                  'Generate E2EE Key'
+                )}
               </button>
             </div>
+          </div>
 
-            {/* ✅ searchable username */}
-            <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 600 }}>
-              Searchable username:{' '}
-              <span style={{ color: '#111827' }}>
-                {state.selfUsername ? state.selfUsername : '…'}
-              </span>
+          <h1 className={styles.title}>My Accepted Connections</h1>
+
+          <div className={styles.heroMetaRow}>
+            <p className={styles.subtitle}>
+              Your network, ready to chat. Messages can be end-to-end encrypted.
+            </p>
+
+            <div className={styles.usernameMeta}>
+              <span className={styles.usernameLabel}>Searchable username:</span>
+              <span className={styles.usernameValue}>{state.selfUsername ? state.selfUsername : '…'}</span>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* INITIAL LOADER (only when first page is loading) */}
-        {state.isLoading && state.connections.length === 0 ? (
-          <Loading />
-        ) : state.error ? (
-          <p className={styles.errorMessage}>{state.error}</p>
-        ) : state.connections.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <>
-            <ConnectionsList
-              connections={state.connections}
-              cacheBustValues={state.cacheBustValues}
-              menuOpenFor={state.menuOpenFor}
-              onViewProfile={state.handleViewProfile}
-              onOpenSendMessage={state.handleOpenSendMessageModal}
-              onToggleMenu={state.handleToggleMenu}
-              onRemoveConnection={state.handleRemoveConnection}
-            />
-
-            {/* Footer text (optional but nice) */}
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
-              {state.hasMore ? (
-                <span style={{ color: '#6b7280', fontWeight: 600 }}>
-                  {state.isLoading ? 'Loading…' : 'Scroll for more'}
-                </span>
-              ) : (
-                <span style={{ color: '#6b7280', fontWeight: 600 }}>
-                  You’re all caught up.
-                </span>
-              )}
+        {/* CONTENT */}
+        <div className={styles.contentCard}>
+          {showInitialLoader && state.connections.length === 0 ? (
+            <div className={styles.loadingCard}>
+              <div className={styles.spinner} aria-hidden="true" />
+              <p>Loading your accepted connections…</p>
             </div>
+          ) : state.error ? (
+            <div className={styles.errorCard} role="alert">
+              <h2 className={styles.errorTitle}>Something went sideways</h2>
+              <p className={styles.errorText}>{state.error}</p>
+              <div className={styles.footerRow}>
+                <button
+                  className={`${styles.btn} ${styles.btnSecondary}`}
+                  type="button"
+                  onClick={() => window.location.reload()}
+                >
+                  Refresh page
+                </button>
+              </div>
+            </div>
+          ) : state.connections.length === 0 ? (
+            <div className={styles.emptyWrap}>
+              <EmptyState />
+              <div className={styles.footerRow}>
+                <button
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  type="button"
+                  onClick={state.handleGenerateKey}
+                  disabled={state.isKeyBusy}
+                >
+                  Enable E2EE
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ConnectionsList
+                connections={state.connections}
+                cacheBustValues={state.cacheBustValues}
+                menuOpenFor={state.menuOpenFor}
+                onViewProfile={state.handleViewProfile}
+                onOpenSendMessage={state.handleOpenSendMessageModal}
+                onToggleMenu={state.handleToggleMenu}
+                onRemoveConnection={state.handleRemoveConnection}
+              />
 
-            {/* Sentinel (THIS is what triggers pagination) */}
-            <div
-              ref={state.sentinelRef}
-              aria-hidden="true"
-              style={{ height: 1, width: '100%', marginTop: 1 }}
-            />
-          </>
-        )}
+              {/* Inline loader row for pagination */}
+              {showInlineLoader && (
+                <div className={styles.inlineLoader}>
+                  <div className={styles.spinnerSm} aria-hidden="true" />
+                  <span>Loading more…</span>
+                </div>
+              )}
+
+              {/* Footer hint */}
+              <div className={styles.hintRow}>
+                {state.hasMore ? (
+                  <span className={styles.hintText}>
+                    {state.isLoading ? 'Loading…' : 'Scroll for more'}
+                  </span>
+                ) : (
+                  <span className={styles.hintText}>You’re all caught up.</span>
+                )}
+              </div>
+
+              {/* Sentinel */}
+              <div
+                ref={state.sentinelRef}
+                aria-hidden="true"
+                className={styles.sentinel}
+              />
+            </>
+          )}
+        </div>
       </div>
 
       {state.showModal && state.selectedUser && (
