@@ -438,6 +438,21 @@
   
     font-weight: 800;
   }
+
+  /* Desktop: show hamburger so users can reach nav items */
+  .gc-topbar__hamburger {
+    display: inline-flex;
+  }
+  
+  /* Desktop: dropdown works too (already supported by .is-open) */
+  .gc-topbar__mobileMenu {
+    display: none;
+  }
+  .gc-topbar__mobileMenu.is-open {
+    display: flex;
+    flex-direction: column;
+  }
+  
   
   /* =========================
      Mobile rules

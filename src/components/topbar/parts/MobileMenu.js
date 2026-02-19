@@ -12,6 +12,7 @@ export default function MobileMenu({
   onRequests,
   onPayments,
   onLogout,
+  showSearch = true, // ✅ NEW
 }) {
   return (
     <nav
@@ -19,21 +20,23 @@ export default function MobileMenu({
       className={`gc-topbar__mobileMenu ${active ? 'is-open' : ''}`}
       aria-label="Primary Navigation"
     >
-      <div className="gc-topbar__mobileSearch">
-        <form className="gc-topbar__searchForm is-mobile" onSubmit={onSearchSubmit}>
-          <input
-            type="text"
-            className="gc-topbar__searchInput"
-            placeholder="Search users..."
-            value={searchValue}
-            onChange={onSearchChange}
-            aria-label="Search users"
-          />
-          <button type="submit" className="gc-topbar__searchBtn" aria-label="Search">
-            🔍
-          </button>
-        </form>
-      </div>
+      {showSearch && (
+        <div className="gc-topbar__mobileSearch">
+          <form className="gc-topbar__searchForm is-mobile" onSubmit={onSearchSubmit}>
+            <input
+              type="text"
+              className="gc-topbar__searchInput"
+              placeholder="Search users..."
+              value={searchValue}
+              onChange={onSearchChange}
+              aria-label="Search users"
+            />
+            <button type="submit" className="gc-topbar__searchBtn" aria-label="Search">
+              🔍
+            </button>
+          </form>
+        </div>
+      )}
 
       <button className="gc-topbar__menuBtn" onClick={onInbox} type="button">Inbox</button>
       <button className="gc-topbar__menuBtn" onClick={onConnections} type="button">Connections</button>
