@@ -1,3 +1,4 @@
+// LiveFeedSection.js
 import React, { useCallback, useEffect, useMemo, useState, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
@@ -43,11 +44,7 @@ function LiveFeedSection({
 
     const seen = new Set(prev.map((x) => x.id));
     const merged = [...prev];
-
-    for (const item of next) {
-      if (!seen.has(item.id)) merged.push(item);
-    }
-
+    for (const item of next) if (!seen.has(item.id)) merged.push(item);
     return merged;
   }, []);
 
@@ -62,7 +59,6 @@ function LiveFeedSection({
         });
 
         const items = Array.isArray(data) ? data : [];
-
         setHasMore(items.length === limit);
 
         setLiveFeedItems((prev) => {
@@ -82,7 +78,6 @@ function LiveFeedSection({
     [user, limit, setLiveFeedItems, mergeDedupeById]
   );
 
-  // initial load / user change
   useEffect(() => {
     if (!user) return;
 
@@ -98,7 +93,6 @@ function LiveFeedSection({
     fetchLiveFeedItems({ nextPage: page + 1, append: true });
   }, [isLiveFeedLoading, hasMore, fetchLiveFeedItems, page]);
 
-  // Hook handles the observer; you just render the sentinel div.
   const { sentinelRef } = useInfiniteScroll({
     onLoadMore: loadNextPage,
     enabled: initialLoaded && hasMore && !isLiveFeedLoading,
@@ -115,12 +109,17 @@ function LiveFeedSection({
   }, [liveFeedItems, buildAvatarUrl]);
 
   return (
-    <div className="live-feed-section" id="live-feed" role="tabpanel" aria-labelledby="tab-live-feed">
+    <section
+      className="live-feed-section"
+      id="shared-feed"
+      role="tabpanel"
+      aria-labelledby="tab-shared-feed"
+    >
       <h2>Live Feed</h2>
 
       <StoriesStrip />
 
-      <div className="live-feed-items">
+      <div className="feed-items feed-items--live">
         {isLiveFeedLoading && !initialLoaded ? (
           <p>Loading live feed...</p>
         ) : renderedItems.length === 0 ? (
@@ -133,6 +132,7 @@ function LiveFeedSection({
               toggleLike={toggleLike}
               handleToggleComments={handleToggleComments}
               visibleComments={visibleComments}
+              currentUserId={currentUserId}
               onDelete={onDelete}
               showLikeButton={true}
             />
@@ -155,7 +155,7 @@ function LiveFeedSection({
 
       {/* Sentinel */}
       <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, width: '100%', marginTop: 1 }} />
-    </div>
+    </section>
   );
 }
 

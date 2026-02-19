@@ -1,3 +1,4 @@
+// FeedSection.js
 import React, { useEffect, useCallback, useContext, useMemo, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
@@ -26,13 +27,13 @@ function FeedSection({
   cacheBustValues
 }) {
   const { user } = useContext(AuthContext);
-  const { /* other context values if needed */ } = useContext(WebSocketContext);
+  useContext(WebSocketContext); // keep if you expect future context usage
 
   const [isFeedLoading, setIsFeedLoading] = useState(false);
 
-  // pagination (match live-feed pattern)
+  // pagination
   const [page, setPage] = useState(1);
-  const limit = 5; // personal feed can be a bit bigger than live feed; tweak as you like
+  const limit = 5;
   const [hasMore, setHasMore] = useState(true);
   const [initialLoaded, setInitialLoaded] = useState(false);
 
@@ -40,10 +41,7 @@ function FeedSection({
     (item) => {
       const userIdStr = String(item.authorId);
       const cacheBustValue = cacheBustValues?.[userIdStr] || '';
-
-      // your backend uses authorAvatarUrl in the live feed route; keep consistent
       const baseUrl = item.authorAvatarUrl || item.avatarUrl || '/default-avatar.jpg';
-
       const separator = baseUrl.includes('?') ? '&' : '?';
       return cacheBustValue ? `${baseUrl}${separator}cacheBust=${cacheBustValue}` : baseUrl;
     },
@@ -56,11 +54,7 @@ function FeedSection({
 
     const seen = new Set(prev.map((x) => x.id));
     const merged = [...prev];
-
-    for (const item of next) {
-      if (!seen.has(item.id)) merged.push(item);
-    }
-
+    for (const item of next) if (!seen.has(item.id)) merged.push(item);
     return merged;
   }, []);
 
@@ -75,8 +69,6 @@ function FeedSection({
         });
 
         const items = Array.isArray(data) ? data : [];
-
-        // if server returns exactly limit, assume more pages exist
         setHasMore(items.length === limit);
 
         setFeedItems((prev) => {
@@ -96,7 +88,6 @@ function FeedSection({
     [user, limit, setFeedItems, mergeDedupeById]
   );
 
-  // initial load / user change
   useEffect(() => {
     if (!user) return;
 
@@ -123,22 +114,22 @@ function FeedSection({
     if (!Array.isArray(feedItems)) return [];
     return feedItems.map((item) => ({
       ...item,
-      authorAvatarUrl: buildAvatarUrl(item) // normalize for FeedItem
+      authorAvatarUrl: buildAvatarUrl(item)
     }));
   }, [feedItems, buildAvatarUrl]);
 
   return (
-    <div className="feed-section" id="feed" role="tabpanel" aria-labelledby="tab-feed">
+    <section className="feed-section" id="feed" role="tabpanel" aria-labelledby="tab-feed">
       <h2>Feed</h2>
 
-      {/* New Post Form */}
-      <div className="new-post">
+      {/* Composer */}
+      <div className="feed-composer">
         <textarea
           id="new-post-content"
           value={newPostContent}
           onChange={(e) => setNewPostContent(e.target.value)}
           placeholder="What's on your mind?"
-          className="new-post-textarea"
+          className="feed-composer__textarea"
           aria-label="New post content"
           disabled={isPosting}
           required
@@ -149,17 +140,18 @@ function FeedSection({
           id="new-post-file"
           accept="image/*, video/*"
           onChange={handleFileChange}
-          className="new-post-file-input"
+          className="feed-composer__file"
           aria-label="Upload image or video"
           disabled={isPosting}
         />
 
         {newPostImagePreview && (
-          <div className="image-preview">
+          <div className="feed-composer__preview">
             <img src={newPostImagePreview} alt="Preview" />
             <button
+              type="button"
               onClick={() => handleRemoveFile('image')}
-              className="remove-image-button"
+              className="feed-composer__remove"
               aria-label="Remove image"
             >
               &times;
@@ -168,11 +160,12 @@ function FeedSection({
         )}
 
         {newPostVideoPreview && (
-          <div className="video-preview">
+          <div className="feed-composer__preview">
             <video src={newPostVideoPreview} controls />
             <button
+              type="button"
               onClick={() => handleRemoveFile('video')}
-              className="remove-video-button"
+              className="feed-composer__remove"
               aria-label="Remove video"
             >
               &times;
@@ -188,9 +181,10 @@ function FeedSection({
         {successMessage && <p className="success-message">{successMessage}</p>}
 
         <button
+          type="button"
           onClick={handlePostFeedItem}
           disabled={!newPostContent.trim() || isPosting}
-          className="post-button tooltip"
+          className="btn btn-primary feed-composer__post tooltip"
           aria-label="Create a new post"
           data-tooltip="Create a new post"
         >
@@ -235,7 +229,7 @@ function FeedSection({
 
       {/* Sentinel */}
       <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, width: '100%', marginTop: 1 }} />
-    </div>
+    </section>
   );
 }
 

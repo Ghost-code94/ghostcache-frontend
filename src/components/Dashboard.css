@@ -1,1101 +1,339 @@
-/* =========================
-    1. Reset and Basic Styles
-========================= */
+/* src/pages/Dashboard.css */
+/* Dashboard page-only styling (relies on index.css globals) */
 
-*, *::before, *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  
-  html, body, .dashboard-page {
-    height: 100%;
-    font-family: 'Inter', 'Roboto', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: var(--color-background);
-    color: var(--color-text);
-    scroll-behavior: smooth;
-    transition: background-color var(--transition-duration) var(--transition-ease),
-                color var(--transition-duration) var(--transition-ease);
-  }
-  
-  /* Prevent horizontal scroll everywhere */
-  html, body {
-    overflow-x: hidden;
-  }
-  
-  /* Safer text wrapping everywhere */
-  body, input, textarea, button {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-  
-  /* =========================
-      3. Typography Enhancements
-  ========================= */
-  
-  body {
-    font-family: 'Inter', sans-serif;
-    line-height: 1.6;
-  }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', sans-serif;
-    font-weight: 600;
-    margin-bottom: var(--spacing-sm);
-  }
-  
-  p {
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
-    margin-bottom: var(--spacing-md);
-  }
-  
-  /* =========================
-      4. Search Form Styles
-  ========================= */
-  
-  .search-form {
-    display: flex;
-    align-items: center;
+.dashboard-page {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  transition: background-color var(--transition-duration) var(--transition-ease),
+              color var(--transition-duration) var(--transition-ease);
+}
+
+/* Container accounts for fixed top bar */
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--top-bar-height));
+  padding-top: var(--top-bar-height);
+  background-color: var(--color-background);
+}
+
+/* Main content: centered with max width */
+.main-content {
+  flex-grow: 1;
+  padding: clamp(var(--spacing-md), 2vw, var(--spacing-lg));
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+
+  width: 100%;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* Tabs wrapper */
+.top-tabs-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.feeds-tabs {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.tab-button {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  transition: background-color var(--transition-duration),
+              color var(--transition-duration),
+              transform var(--transition-duration);
+  flex: 1 1 140px;
+  text-align: center;
+  min-width: 0;
+}
+
+.tab-button:hover {
+  background-color: var(--color-hover);
+  transform: translateY(-1px);
+}
+
+.tab-button.active {
+  background-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+/* Feeds container: responsive grid */
+.feeds-container {
+  display: grid;
+  gap: var(--spacing-lg);
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  min-width: 0;
+}
+
+/* Sections inside grid become cards via global .card class in markup if desired.
+   If your panels already render their own cards, you can delete these. */
+.feed-section,
+.live-feed-section {
+  background-color: var(--color-surface);
+  padding: var(--spacing-md);
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-elevation-1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Notification icon position for dashboard specifically */
+.dashboard-page .notification-icon {
+  position: fixed;
+  top: var(--spacing-md);
+  right: max(var(--spacing-md), env(safe-area-inset-right));
+  z-index: var(--z-index-top-bar);
+  cursor: pointer;
+  color: var(--color-text);
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  width: 42px;
+  border-radius: 50%;
+  background-color: var(--color-hover);
+  transition: transform var(--transition-duration),
+              background-color var(--transition-duration),
+              color var(--transition-duration);
+}
+
+.dashboard-page .notification-icon:hover {
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+  transform: scale(1.05);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background-color: var(--color-error);
+  color: var(--color-text);
+  border-radius: 999px;
+  padding: 0 var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+}
+
+/* Ask AI premium shell (dashboard-only aesthetic) */
+.askai-premium-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.askai-premium-hero {
+  padding: 16px 16px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background:
+    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+    rgba(18, 18, 22, 0.65);
+  backdrop-filter: blur(10px);
+}
+
+.askai-premium-kicker {
+  color: rgba(255,255,255,0.65);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  font-size: 0.85rem;
+}
+
+.askai-premium-title {
+  margin: 6px 0 4px;
+  font-size: 2rem;
+  color: rgba(193, 169, 255, 0.95);
+}
+
+.askai-premium-hint {
+  color: rgba(255,255,255,0.70);
+  font-size: 0.95rem;
+}
+
+/* Collapsible shell styles (dashboard-only) */
+.gc-collapsible {
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(16, 16, 20, 0.62);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.22);
+}
+
+.gc-collapsible__header {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,0.92);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  text-align: left;
+}
+
+.gc-collapsible__header:hover { background: rgba(255,255,255,0.03); }
+
+.gc-collapsible__body {
+  padding: 14px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.gc-pill {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.72);
+  background: rgba(255,255,255,0.06);
+}
+
+.gc-pill.on {
+  color: rgba(193, 169, 255, 0.95);
+  background: rgba(138,107,255,0.14);
+  border-color: rgba(138,107,255,0.22);
+}
+
+/* Ask AI toolbar row (dashboard-only structure) */
+.askai-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.askai-toolbar--inside {
+  margin: 0;
+  background: rgba(10,10,12,0.55);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+}
+
+/* Map picker */
+.map-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.map-picker__label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.92);
+  white-space: nowrap;
+}
+
+.map-picker__select {
+  min-width: 200px;
+  max-width: 100%;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(10,10,12,0.9);
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.92);
+}
+
+.map-picker__select:focus { outline: none; border-color: rgba(138,107,255,0.6); }
+
+/* Drawing toggle */
+.drawing-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.drawing-toggle__label { font-weight: 700; color: rgba(255,255,255,0.9); }
+.drawing-toggle__switch { position: relative; width: 52px; height: 28px; display: inline-block; }
+.drawing-toggle__checkbox { opacity: 0; width: 0; height: 0; }
+.drawing-toggle__thumb {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: rgba(255,255,255,0.18);
+  border-radius: 999px;
+  transition: background var(--transition-duration);
+}
+.drawing-toggle__thumb::after {
+  content: '';
+  position: absolute;
+  height: 22px; width: 22px; left: 3px; top: 3px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.92);
+  transition: transform var(--transition-duration);
+}
+.drawing-toggle__checkbox:checked + .drawing-toggle__thumb { background: rgba(138,107,255,0.75); }
+.drawing-toggle__checkbox:checked + .drawing-toggle__thumb::after { transform: translateX(24px); }
+
+/* Desktop: mind map full bleed */
+@media (min-width: 1200px) {
+  .dashboard-page .mm-canvas {
     position: relative;
-    margin-left: var(--spacing-md);
-    min-width: 0; /* prevent flex overflow */
+    z-index: 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
   }
-  
-  .search-input {
-    padding: var(--spacing-xs) var(--spacing-lg) var(--spacing-xs) var(--spacing-md);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    font-size: var(--font-size-sm);
-    outline: none;
-    transition: border-color var(--transition-duration), box-shadow var(--transition-duration);
-    width: min(100%, 300px);
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    height: 40px;
-    box-shadow: var(--shadow-elevation-1);
+
+  .dashboard-page .feeds-container:has(.mm-canvas) {
+    grid-template-columns: 1fr;
   }
-  
-  .search-input::placeholder { color: var(--color-text-secondary); }
-  
-  .search-input:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 5px var(--color-primary);
-  }
-  
-  .search-button {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 1.2rem;
-    color: var(--color-text);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    width: 32px;
-    border-radius: 50%;
-    transition: background-color var(--transition-duration), transform var(--transition-duration), color var(--transition-duration);
-  }
-  
-  .search-button:hover {
-    color: var(--color-primary);
-    background-color: var(--color-hover);
-    transform: scale(1.05);
-  }
-  
-  .search-form.mobile-search {
-    display: none;
-    flex-direction: column;
-    width: 100%;
-    padding: var(--spacing-xs);
-  }
-  
-  /* =========================
-      5. Dashboard Container Adjustments
-  ========================= */
-  
-  .dashboard-container {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100vh - var(--top-bar-height));
-    padding-top: var(--top-bar-height);
-    background-color: var(--color-background);
-  }
-  
-  /* =========================
-      6. Main Content Area Styles
-  ========================= */
-  
-  .main-content {
-    flex-grow: 1;
-    padding: clamp(var(--spacing-md), 2vw, var(--spacing-lg));
-    background-color: var(--color-background);
-    overflow-y: auto;
-    overflow-x: hidden; /* stop horizontal scroll from inner elements */
-    transition: margin-left var(--transition-duration);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-lg);
-  
-    /* Center the content and limit line-length on desktop */
-    width: 100%;
-    max-inline-size: 1200px;
-    margin-inline: auto;
-    min-width: 0; /* critical to avoid flex overflow */
-  }
-  
-  .main-content h2 {
-    color: var(--color-primary);
-    margin-bottom: var(--spacing-md);
-    font-size: var(--font-size-xl);
-    position: relative;
-  }
-  
-  .main-content h2::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -var(--spacing-xxs);
-    width: 60px;
-    height: 4px;
-    background-color: var(--color-primary);
-    border-radius: var(--border-radius-sm);
-  }
-  
-  .main-content p {
-    font-size: var(--font-size-md);
-    color: var(--color-text-secondary);
-    line-height: 1.8;
-  }
-  
-  /* =========================
-      7. Feeds Container Styles
-  ========================= */
-  
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
   .feeds-container {
-    display: grid;
-    gap: var(--spacing-lg);
-    align-items: start;
-    /* Responsive columns that never exceed viewport width */
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-    min-width: 0; /* allow grid to shrink */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   }
-  
-  /* Feed Sections */
-  .feed-section,
-  .live-feed-section {
-    background-color: var(--color-surface);
-    padding: var(--spacing-md);
-    border-radius: var(--border-radius-md);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-elevation-1);
-    transition: box-shadow var(--transition-duration), transform var(--transition-duration);
-    margin-top: var(--spacing-lg);
-    display: flex;
-    flex-direction: column;
-    min-width: 0; /* no overflow in grid cell */
-  }
-  
-  .feed-section:hover,
-  .live-feed-section:hover {
-    box-shadow: var(--shadow-elevation-2);
-    transform: translateY(-4px);
-  }
-  
-  .feed-section h2,
-  .live-feed-section h2 {
-    color: var(--color-primary);
-    margin-bottom: var(--spacing-md);
-    font-size: var(--font-size-lg);
-    position: relative;
-  }
-  
-  .feed-section h2::after,
-  .live-feed-section h2::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -var(--spacing-xxs);
-    width: 60px;
-    height: 4px;
-    background-color: var(--color-primary);
-    border-radius: var(--border-radius-sm);
-  }
-  
-  /* =========================
-      8. Feeds Items and Actions
-  ========================= */
-  
-  .feed-items {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-lg);
-  }
-  
-  .feed-item,
-  .live-feed-item {
-    background-color: var(--color-surface);
-    padding: var(--spacing-md);
-    border-radius: var(--border-radius-md);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-elevation-1);
-    transition: box-shadow var(--transition-duration), transform var(--transition-duration);
-    display: flex;
-    flex-direction: column;
-    min-width: 0; /* critical in flex containers */
-  }
-  
-  .feed-item:hover,
-  .live-feed-item:hover {
-    box-shadow: var(--shadow-elevation-2);
-    transform: translateY(-4px);
-  }
-  
-  .feed-item-header,
-  .live-feed-item-header {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
-    min-width: 0;
-  }
-  
-  .feed-item-avatar,
-  .live-feed-item-avatar {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--color-primary);
-    transition: transform var(--transition-duration), box-shadow var(--transition-duration);
-    box-shadow: var(--shadow-elevation-1);
-    flex: 0 0 auto;
-  }
-  
-  .feed-item-author-info,
-  .live-feed-item-author-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0; /* allow text to truncate/wrap */
-  }
-  
-  .feed-item-author-info h3,
-  .live-feed-item-author-info h3 {
-    margin: 0;
-    font-size: var(--font-size-md);
-    color: var(--color-text);
-  }
-  
-  .feed-item-author-info p,
-  .live-feed-item-author-info p {
-    margin: 2px 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-  }
-  
-  /* Content & media are fully responsive */
-  .feed-item-content,
-  .live-feed-item-content {
-    margin-bottom: var(--spacing-md);
-  }
-  
-  .feed-item-content p,
-  .live-feed-item-content p {
-    font-size: var(--font-size-md);
-    color: var(--color-text);
-    line-height: 1.8;
-  }
-  
-  .feed-item-content img,
-  .live-feed-item-content img,
-  .feed-item-image,
-  .live-feed-item-image,
-  .feed-item-content video,
-  .live-feed-item-content video,
-  .feed-item-content iframe,
-  .live-feed-item-content iframe {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    border-radius: var(--border-radius-sm);
-    box-shadow: var(--shadow-elevation-1);
-    object-fit: cover;
-    margin-top: var(--spacing-sm);
-    transition: transform var(--transition-duration), box-shadow var(--transition-duration);
-  }
-  
-  .feed-item-content pre,
-  .feed-item-content code,
-  .live-feed-item-content pre,
-  .live-feed-item-content code {
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  
-  .feed-item-content img:hover,
-  .live-feed-item-content img:hover,
-  .feed-item-image:hover,
-  .live-feed-item-image:hover {
-    transform: scale(1.02);
-    box-shadow: var(--shadow-elevation-2);
-  }
-  
-  /* Actions */
-  .feed-item-actions,
-  .live-feed-item-actions {
-    display: flex;
-    gap: var(--spacing-sm);
-    margin-top: auto;
-    flex-wrap: wrap;     /* allow wrapping on small widths */
-  }
-  
-  .action-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    white-space: nowrap;
-    padding: var(--spacing-xxs) var(--spacing-xs);
-    border-radius: var(--border-radius-sm);
-    transition: background-color var(--transition-duration), color var(--transition-duration), transform var(--transition-duration);
-  }
-  
-  .action-button:hover {
-    color: var(--color-primary);
-    background-color: var(--color-hover);
-    transform: scale(1.05);
-  }
-  
-  .action-button:focus {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-  
-  /* Like Button */
-  .like-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: var(--font-size-sm);
-    color: gray;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    white-space: nowrap;
-    padding: var(--spacing-xxs) var(--spacing-xs);
-    border-radius: var(--border-radius-sm);
-    transition: background-color var(--transition-duration), color var(--transition-duration), transform var(--transition-duration);
-  }
-  .like-button.liked { color: red; }
-  .like-button:hover { opacity: 0.8; transform: scale(1.05); }
-  .like-button:focus { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-  
-  /* =========================
-      9. Notification System Styles
-  ========================= */
+}
+
+@media (max-width: 768px) {
+  .main-content { padding: var(--spacing-md); }
+  .feeds-container { grid-template-columns: 1fr; }
 
   .dashboard-page .notification-icon {
-    position: static;
-    top: auto;
-    right: auto;
-  }
-  
-  .notification-icon {
-    position: fixed;
-    top: var(--spacing-md);
-    right: max(var(--spacing-md), env(safe-area-inset-right));
-    z-index: var(--z-index-top-bar);
-    cursor: pointer;
-    color: var(--color-text);
-    font-size: 1.6rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 42px;
-    width: 42px;
-    border-radius: 50%;
-    background-color: var(--color-hover);
-  }
-  
-  .notification-icon:hover {
-    color: var(--color-primary);
-    background-color: var(--color-surface);
-    transform: scale(1.05);
-  }
-  
-  .notification-icon .icon {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .notification-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    background-color: var(--color-error);
-    color: var(--color-text);
-    border-radius: 50%;
-    padding: 0 var(--spacing-xxs);
-    font-size: var(--font-size-xs);
-    min-width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  /* Notifications Popup */
-  .notifications-popup,
-  .activities-popup {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-index-modal);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    animation: fadeIn var(--transition-duration) forwards;
-    padding: var(--spacing-md); /* prevent edges touching on mobile */
-  }
-  
-  .notifications-popup .popup-overlay,
-  .activities-popup .popup-overlay {
-    position: absolute;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-  
-  .notifications-popup .popup-content,
-  .activities-popup .popup-content {
-    position: relative;
-    background-color: var(--color-surface);
-    padding: var(--spacing-lg);
-    border-radius: var(--border-radius-md);
-    width: min(500px, 100%);
-    max-height: 80dvh;           /* respect mobile dynamic viewport */
-    overflow-y: auto;
-    animation: slideDown var(--transition-duration) forwards;
-    color: var(--color-text);
-    box-shadow: var(--shadow-elevation-3);
-  }
-  
-  .notifications-popup .close-popup,
-  .activities-popup .close-popup {
-    position: absolute;
     top: var(--spacing-sm);
-    right: var(--spacing-sm);
-    background: transparent;
-    border: none;
-    font-size: var(--font-size-lg);
-    color: var(--color-error);
-    cursor: pointer;
-    transition: color var(--transition-duration), transform var(--transition-duration);
+    right: max(var(--spacing-md), env(safe-area-inset-right));
+    font-size: 1.2rem;
+    height: 36px;
+    width: 36px;
   }
-  .notifications-popup .close-popup:hover,
-  .activities-popup .close-popup:hover {
-    color: #B00020;
-    transform: rotate(90deg);
-  }
-  
-  /* Lists inside popups */
-  .notifications-list,
-  .activities-list {
-    list-style: none;
-    padding: 0;
-    margin: var(--spacing-md) 0;
-  }
-  
-  .notifications-list li {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-sm) 0;
-    border-bottom: 1px solid var(--color-border);
-    transition: background-color var(--transition-duration);
-  }
-  .notifications-list li:last-child { border-bottom: none; }
-  .notifications-list li.unread { background-color: var(--color-hover); }
-  
-  .notification-timestamp {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
-  
-  .notifications-list li button {
-    align-self: flex-end;
-    padding: var(--spacing-xxs) var(--spacing-xs);
-    background-color: var(--color-primary);
-    border: none;
-    border-radius: var(--border-radius-sm);
-    cursor: pointer;
-    color: var(--color-text);
-    font-size: var(--font-size-xs);
-    transition: background-color var(--transition-duration), transform var(--transition-duration);
-  }
-  .notifications-list li button:hover {
-    background-color: var(--color-primary-variant);
-    transform: scale(1.05);
-  }
-  
-  /* Mark All as Read Button */
-  .notifications-popup .popup-content > button.mark-all-read-button {
-    margin-top: var(--spacing-md);
-    padding: var(--spacing-xs) var(--spacing-md);
-    background-color: var(--color-secondary);
-    border: none;
-    border-radius: var(--border-radius-sm);
-    cursor: pointer;
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
-    transition: background-color var(--transition-duration), transform var(--transition-duration);
-  }
-  .notifications-popup .popup-content > button.mark-all-read-button:hover {
-    background-color: var(--color-secondary-variant);
-    transform: scale(1.05);
-  }
-  
-  /* =========================
-      11. Comment Section Styles
-  ========================= */
-  
-  .comment-section { margin-top: var(--spacing-sm); }
-  .comment {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-xs) 0;
-  }
-  .comment p {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: 1.6;
-  }
-  .comment .comment-timestamp {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
-  
-  /* =========================
-      12. Tooltip Styles
-  ========================= */
-  
-  .tooltip { position: relative; display: inline-block; }
-  .tooltip::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    bottom: 125%;
-    left: 50%;
-    transform: translateX(-50%) translateY(-4px);
-    background-color: var(--color-text);
-    color: var(--color-background);
-    padding: var(--spacing-xxs) var(--spacing-xs);
-    border-radius: var(--border-radius-sm);
-    white-space: nowrap;
-    font-size: var(--font-size-xs);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity var(--transition-duration), transform var(--transition-duration);
-    pointer-events: none;
-    z-index: 1001;
-  }
-  .tooltip:hover::after,
-  .tooltip:focus::after { opacity: 1; visibility: visible; }
-  
-  /* =========================
-      13. Animations
-  ========================= */
-  
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-  
-  /* =========================
-      14. Responsive Design Adjustments
-  ========================= */
-  
-  /* Medium screens */
-  @media (max-width: 1024px) {
-    .feeds-container {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    }
-  }
-  
-  /* Small screens */
-  @media (max-width: 768px) {
-    .main-content { padding: var(--spacing-md); }
-  
-    .feeds-container { grid-template-columns: 1fr; }
-  
-    .feed-section, .live-feed-section { min-width: 0; }
-  
-    .feed-item-header, .live-feed-item-header {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  
-    .feed-item-avatar, .live-feed-item-avatar {
-      margin-right: 0;
-      margin-bottom: var(--spacing-sm);
-    }
-  
-    .modal-content, .popup-content {
-      width: 95%;
-      padding: var(--spacing-md);
-    }
-  
-    .top-tabs-container {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: var(--spacing-md);
-      margin-bottom: var(--spacing-lg);
-    }
-  
-    /* Tabs that wrap nicely */
-    .feeds-tabs {
-      display: flex;
-      gap: var(--spacing-sm);
-      flex-wrap: wrap;
-      width: 100%;
-      min-width: 0;
-    }
-  
-    .tab-button {
-      background-color: var(--color-surface);
-      border: 1px solid var(--color-border);
-      padding: var(--spacing-xs) var(--spacing-md);
-      border-radius: var(--border-radius-sm);
-      cursor: pointer;
-      font-size: var(--font-size-md);
-      color: var(--color-text);
-      transition: background-color var(--transition-duration);
-      flex: 1 1 140px;   /* can shrink and wrap */
-      text-align: center;
-      min-width: 0;      /* allow shrinking below content width */
-    }
-  
-    .tab-button.active {
-      background-color: var(--color-primary);
-      color: var(--color-text);
-    }
-  
-    /* Ask Ai panel card */
-    .ask-ai-section {
-      background-color: var(--color-surface);
-      padding: var(--spacing-md);
-      border-radius: var(--border-radius-md);
-      border: 1px solid var(--color-border);
-      box-shadow: var(--shadow-elevation-1);
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-md);
-    }
-  
-    .ask-ai-section .query-textarea {
-      width: 100%;
-      padding: var(--spacing-xs);
-      font-size: var(--font-size-md);
-      border: 1px solid var(--color-border);
-      border-radius: var(--border-radius-sm);
-      background-color: var(--color-background);
-      color: var(--color-text);
-      resize: vertical;
-    }
-  
-    .ask-ai-section .btn {
-      padding: var(--spacing-xs) var(--spacing-md);
-      font-size: var(--font-size-md);
-      border-radius: var(--border-radius-sm);
-    }
-  
-    .search-form.mobile-hidden,
-    .theme-toggle.mobile-hidden { display: none; }
-  
-    .notification-icon {
-      top: var(--spacing-sm);
-      right: max(var(--spacing-md), env(safe-area-inset-right));
-      font-size: 1.2rem;
-      height: 36px;
-      width: 36px;
-    }
-  
-    .search-input { width: 100%; }
-  
-    .theme-toggle, .hamburger-menu {
-      height: 35px;
-      width: 35px;
-      font-size: 1.2rem;
-    }
-  }
-  
-  /* Very small screens */
-  @media (max-width: 420px) {
-    .feeds-container { gap: var(--spacing-md); }
-    .search-form { margin-left: 0; width: 100%; }
-    .search-input { width: 100%; }
-  }
-  
-  /* =========================
-      15. Accessibility Enhancements
-  ========================= */
-  
-  @media (prefers-contrast: high) {
-    :root {
-      --color-background: #000000;
-      --color-surface: #1E1E1E;
-      --color-text: #FFFFFF;
-      --color-text-secondary: #CCCCCC;
-      --color-border: #FFFFFF;
-      --color-hover: rgba(255, 255, 255, 0.2);
-    }
-    a, button { outline: 2px solid var(--color-primary); }
-  }
-  
-  a:focus, button:focus, input:focus, textarea:focus {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-  
-  /* Skip to Content Link */
-  .skip-link {
-    position: absolute;
-    top: -40px;
-    left: 0;
-    background: var(--color-primary);
-    color: var(--color-text);
-    padding: var(--spacing-xxs) var(--spacing-sm);
-    z-index: 1000;
-    transition: top var(--transition-duration) var(--transition-ease);
-  }
-  .skip-link:focus { top: var(--spacing-md); }
-  
-  /* =========================
-      16. Additional Enhancements
-  ========================= */
-  
-  .card {
-    background-color: var(--color-surface);
-    padding: var(--spacing-md);
-    border-radius: var(--border-radius-md);
-    box-shadow: var(--shadow-elevation-1);
-    transition: box-shadow var(--transition-duration), transform var(--transition-duration);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    min-width: 0; /* no overflow inside grids */
-  }
-  .card:hover {
-    box-shadow: var(--shadow-elevation-2);
-    transform: translateY(-4px);
-  }
-  
-  /* .avatar {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--color-primary);
-    transition: transform var(--transition-duration), box-shadow var(--transition-duration);
-  }
-  .avatar:hover { transform: scale(1.05); box-shadow: var(--shadow-elevation-2); } */
-  
-  /* Close button */
-  .close-btn {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    border: none;
-    background: #e63946;
-    color: #ffffff;
-    font-size: 1.5rem;
-    line-height: 1;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.15s ease, transform 0.1s ease;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  }
-  .close-btn:hover { background: #f25c5c; }
-  .close-btn:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
-  .close-btn:active { background: #c92d39; transform: scale(0.95); }
-  
-  /* Ask AI toolbar row */
-  .askai-toolbar {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    padding: 10px 12px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    flex-wrap: wrap;    /* allow wrap on small screens */
-  }
-  
-  /* Map picker */
-  .map-picker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-  .map-picker__label {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--color-text);
-    white-space: nowrap;
-  }
-  .map-picker__select {
-    min-width: 200px;
-    max-width: 100%;
-    width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-background);
-    color: var(--color-text);
-    transition: border-color var(--transition-duration);
-  }
-  .map-picker__select:focus { outline: none; border-color: var(--color-primary); }
-  
-  /* Drawing toggle */
-  .drawing-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .drawing-toggle__label { font-weight: 600; }
-  .drawing-toggle__switch { position: relative; width: 52px; height: 28px; display: inline-block; }
-  .drawing-toggle__checkbox { opacity: 0; width: 0; height: 0; }
-  .drawing-toggle__thumb {
-    position: absolute;
-    cursor: pointer;
-    inset: 0;
-    background: var(--color-grey);
-    border-radius: 999px;
-    transition: transform var(--transition-duration), background var(--transition-duration);
-  }
-  .drawing-toggle__thumb::after {
-    content: '';
-    position: absolute;
-    height: 22px; width: 22px; left: 3px; top: 3px;
-    border-radius: 50%;
-    background: var(--color-surface);
-    transition: transform var(--transition-duration);
-  }
-  .drawing-toggle__checkbox:checked + .drawing-toggle__thumb { background: var(--color-primary); }
-  .drawing-toggle__checkbox:checked + .drawing-toggle__thumb::after { transform: translateX(24px); }
-  
-  /* =========================================
-    Ask AI Premium Shell (Dashboard)
-  ========================================= */
-  .askai-premium-shell {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+}
 
-  .askai-premium-hero {
-    padding: 16px 16px 10px;
-    border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.08);
-    background:
-      radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
-      radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
-      rgba(18, 18, 22, 0.65);
-    backdrop-filter: blur(10px);
-  }
-
-  .askai-premium-kicker {
-    color: rgba(255,255,255,0.65);
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    font-size: 0.85rem;
-  }
-
-  .askai-premium-title {
-    margin: 6px 0 4px;
-    font-size: 2rem;
-    color: rgba(193, 169, 255, 0.95);
-  }
-
-  .askai-premium-hint {
-    color: rgba(255,255,255,0.70);
-    font-size: 0.95rem;
-  }
-
-  /* =========================================
-    Collapsible (Dashboard)
-  ========================================= */
-  .gc-collapsible {
-    border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.08);
-    background: rgba(16, 16, 20, 0.62);
-    backdrop-filter: blur(10px);
-    overflow: hidden;
-    box-shadow: 0 10px 35px rgba(0,0,0,0.22);
-  }
-
-  .gc-collapsible__header {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    color: rgba(255,255,255,0.92);
-    cursor: pointer;
-
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    padding: 14px 14px;
-    text-align: left;
-  }
-
-  .gc-collapsible__header:hover {
-    background: rgba(255,255,255,0.03);
-  }
-
-  .gc-collapsible__titleRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: baseline;
-  }
-
-  .gc-collapsible__title {
-    font-weight: 900;
-    font-size: 1.05rem;
-    letter-spacing: 0.2px;
-  }
-
-  .gc-collapsible__subtitle {
-    color: rgba(255,255,255,0.55);
-    font-size: 0.9rem;
-  }
-
-  .gc-collapsible__right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .gc-collapsible__chev {
-    display: inline-flex;
-    width: 26px;
-    height: 26px;
-    border-radius: 999px;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255,255,255,0.06);
-    transform: rotate(0deg);
-    transition: transform 180ms ease, background 180ms ease;
-  }
-
-  .gc-collapsible__chev.open {
-    transform: rotate(180deg);
-    background: rgba(255,255,255,0.10);
-  }
-
-  .gc-collapsible__body {
-    padding: 14px;
-    border-top: 1px solid rgba(255,255,255,0.06);
-  }
-
-  /* Status pill */
-  .gc-pill {
-    font-size: 0.8rem;
-    font-weight: 800;
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.10);
-    color: rgba(255,255,255,0.72);
-    background: rgba(255,255,255,0.06);
-  }
-
-  .gc-pill.on {
-    color: rgba(193, 169, 255, 0.95);
-    background: rgba(138,107,255,0.14);
-    border-color: rgba(138,107,255,0.22);
-  }
-
-  /* Put toolbar inside collapsible nicely */
-  .askai-toolbar--inside {
-    margin: 0;
-    background: rgba(10,10,12,0.55);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 14px;
-  }
-
-  /* Darker buttons inside Ask AI */
-  .dashboard-page .btn.btn-secondary,
-  .dashboard-page .btn.btn-primary {
-    border-radius: 12px;
-    font-weight: 900;
-  }
-
-  .dashboard-page .btn.btn-secondary {
-    background: rgba(18, 18, 22, 0.95) !important;
-    color: rgba(255,255,255,0.86) !important;
-    border: 1px solid rgba(255,255,255,0.10) !important;
-    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
-  }
-
-  .dashboard-page .btn.btn-secondary:hover:not(:disabled) {
-    background: rgba(24, 24, 30, 0.95) !important;
-    transform: translateY(-1px);
-  }
-
-  /* Make the map select look premium too */
-  .dashboard-page .map-picker__select {
-    background: rgba(10,10,12,0.9) !important;
-    border: 1px solid rgba(255,255,255,0.10) !important;
-    color: rgba(255,255,255,0.92) !important;
-    border-radius: 12px !important;
-  }
-
-  /* Ensure AskAiPanel cards don’t look like “default bootstrap” */
-  .dashboard-page .ask-ai-section,
-  .dashboard-page .openai-query-container,
-  .dashboard-page .card {
-    background: rgba(16, 16, 20, 0.62);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 14px;
-  }
-
-
-  
-  /* Desktop: make ONLY the mind map span the full viewport width */
-@media (min-width: 1200px) {
-    /* If mm-canvas lives inside the centered .main-content,
-       break it out to full width (classic full-bleed trick) */
-    .dashboard-page .mm-canvas {
-      position: relative;
-      z-index: 0;
-      width: 100vw !important;         /* or 100dvw */
-      max-width: 100vw !important;
-      margin-left: calc(50% - 50vw) !important;
-      margin-right: calc(50% - 50vw) !important;
-    }
-  
-    /* If the grid was giving the map only one narrow track,
-       force a single track when the map is present */
-    .dashboard-page .feeds-container:has(.mm-canvas) {
-      grid-template-columns: 1fr;
-    }
-  }
-  
+@media (max-width: 420px) {
+  .feeds-container { gap: var(--spacing-md); }
+}
