@@ -1,10 +1,5 @@
 /* src/components/topbar/TopBar.css */
 
-/* =========================
-   GhostCache TopBar (BEM)
-   Fully integrated (no legacy selectors)
-========================= */
-
 /* Topbar shell */
 .gc-topbar {
     position: fixed;
@@ -29,7 +24,6 @@
     overflow: visible;
   }
   
-  /* Left / Right groups */
   .gc-topbar__left,
   .gc-topbar__right {
     display: flex;
@@ -38,36 +32,13 @@
     min-width: 0;
   }
   
-  .gc-topbar__left {
-    flex: 0 0 auto;
-  }
+  .gc-topbar__left { flex: 0 0 auto; }
+  .gc-topbar__right { flex: 1 1 auto; justify-content: flex-end; }
   
-  .gc-topbar__right {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-  }
-  
-  /* Prevent flex children from stretching */
-  .gc-topbar__right > * {
-    flex: 0 0 auto;
-  }
-  
-  /* =========================
-     Logo integration
-     (Your Logo.jsx currently outputs: <div className="logo"><img .../></div>)
-     This keeps it looking right without changing Logo.jsx.
-  ========================= */
-  .gc-topbar .logo {
-    display: inline-flex;
-    align-items: center;
-  }
-  
-  .gc-topbar .logo a {
-    display: inline-flex;
-    align-items: center;
-  }
-  
-  .gc-topbar .logo img {
+  /* Logo */
+  .gc-topbar__logo { display: flex; align-items: center; }
+  .gc-topbar__logoLink { display: inline-flex; align-items: center; }
+  .gc-topbar__logoImg {
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -75,59 +46,31 @@
     display: block;
     transition: transform var(--transition-duration);
   }
+  .gc-topbar__logoImg:hover { transform: scale(1.06); }
   
-  .gc-topbar .logo img:hover {
-    transform: scale(1.06);
-  }
+  /* Connection badge wrapper (keeps it from stretching) */
+  .gc-topbar__conn { flex: 0 0 auto; }
   
-  /* Connection badge wrapper */
-  .gc-topbar__conn {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-  }
-  
-  /* Optional: tighten connection badge inside topbar */
-  .gc-topbar__connBadge {
-    margin-left: 0; /* your ConnectionStatus.css adds margin-left */
-  }
-  
-  /* =========================
-     Theme toggle
-  ========================= */
+  /* Theme toggle */
   .gc-topbar__themeToggle {
     height: 40px;
     width: 40px;
-  
     border-radius: 12px;
     border: 0;
     background: transparent;
-  
     color: var(--color-text);
-    cursor: pointer;
-  
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  
-    transition: background-color var(--transition-duration), color var(--transition-duration),
-      transform var(--transition-duration);
+    cursor: pointer;
   }
+  .gc-topbar__themeToggle:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  .gc-topbar__themeToggle:hover {
-    color: var(--color-primary);
-    background: var(--color-hover);
-    transform: translateY(-1px);
-  }
-  
-  /* =========================
-     Search (desktop + mobile share same base)
-  ========================= */
+  /* Search */
   .gc-topbar__searchForm {
     position: relative;
     display: flex;
     align-items: center;
-  
     width: clamp(200px, 26vw, 360px);
     min-width: 0;
   }
@@ -137,7 +80,6 @@
     height: 40px;
   
     padding: 0 42px 0 12px;
-  
     border-radius: 12px;
     border: 1px solid var(--color-border);
   
@@ -146,13 +88,6 @@
   
     outline: none;
     box-shadow: var(--shadow-elevation-1);
-  
-    transition: border-color var(--transition-duration), box-shadow var(--transition-duration),
-      background-color var(--transition-duration);
-  }
-  
-  .gc-topbar__searchInput::placeholder {
-    color: var(--color-text-secondary);
   }
   
   .gc-topbar__searchInput:focus {
@@ -174,7 +109,6 @@
     border-radius: 999px;
     border: 0;
     background: transparent;
-  
     cursor: pointer;
   
     display: inline-flex;
@@ -182,27 +116,15 @@
     justify-content: center;
   
     color: var(--color-text);
-  
-    transition: background-color var(--transition-duration), color var(--transition-duration),
-      transform var(--transition-duration);
   }
+  .gc-topbar__searchBtn:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  .gc-topbar__searchBtn:hover {
-    color: var(--color-primary);
-    background: var(--color-hover);
-    transform: translateY(-50%) scale(1.04);
-  }
-  
-  /* =========================
-     Notification bell
-  ========================= */
+  /* Notification */
   .gc-topbar__notifBtn {
     height: 40px;
     width: 40px;
-  
     border-radius: 999px;
     border: 0;
-  
     cursor: pointer;
   
     display: inline-flex;
@@ -210,19 +132,10 @@
     justify-content: center;
   
     position: relative;
-  
     background: var(--color-hover);
     color: var(--color-text);
-  
-    transition: background-color var(--transition-duration), color var(--transition-duration),
-      transform var(--transition-duration);
   }
-  
-  .gc-topbar__notifBtn:hover {
-    color: var(--color-primary);
-    background: var(--color-surface);
-    transform: translateY(-1px);
-  }
+  .gc-topbar__notifBtn:hover { color: var(--color-primary); background: var(--color-surface); }
   
   .gc-topbar__badge {
     position: absolute;
@@ -234,104 +147,66 @@
     padding: 0 6px;
   
     border-radius: 999px;
-  
     background: var(--color-error);
     color: var(--color-text);
   
     font-size: var(--font-size-xs);
-  
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
   
-  /* =========================
-     Avatar + menu
-  ========================= */
-  .gc-topbar__avatar {
-    position: relative;
-    flex: 0 0 auto;
-    line-height: 0;
-  
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
+  /* Avatar */
+  .gc-topbar__avatar { position: relative; flex: 0 0 auto; }
   .gc-topbar__avatarBtn {
     border: 0;
     background: transparent;
     padding: 0;
     cursor: pointer;
-  
     border-radius: 999px;
     line-height: 0;
-  
-    transition: transform var(--transition-duration);
   }
-  
-  .gc-topbar__avatarBtn:hover {
-    transform: translateY(-1px);
-  }
-  
   .gc-topbar__avatarImg {
     width: 40px !important;
     height: 40px !important;
     max-width: 40px !important;
     max-height: 40px !important;
-  
     border-radius: 50%;
     object-fit: cover;
     display: block;
   }
-  
   .gc-topbar__avatarMenu {
     position: absolute;
     right: 0;
     top: calc(100% + 10px);
-  
     min-width: 210px;
   
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 12px;
-  
     box-shadow: var(--shadow-elevation-2);
     overflow: hidden;
-  
     z-index: 3100;
   }
   
   .gc-topbar__avatarMenu button {
     width: 100%;
     padding: 10px 12px;
-  
     text-align: left;
-  
     border: 0;
     background: transparent;
-  
     cursor: pointer;
     color: var(--color-text);
-  
-    white-space: nowrap;
   }
+  .gc-topbar__avatarMenu button:hover { background: var(--color-hover); }
   
-  .gc-topbar__avatarMenu button:hover {
-    background: var(--color-hover);
-  }
-  
-  /* =========================
-     Hamburger
-  ========================= */
+  /* Hamburger */
   .gc-topbar__hamburger {
     height: 40px;
     width: 40px;
-  
     border-radius: 12px;
     border: 0;
     background: transparent;
-  
     color: var(--color-text);
     cursor: pointer;
     font-size: 1.5rem;
@@ -339,26 +214,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  
-    transition: background-color var(--transition-duration), color var(--transition-duration),
-      transform var(--transition-duration);
   }
+  .gc-topbar__hamburger:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  .gc-topbar__hamburger:hover {
-    color: var(--color-primary);
-    background: var(--color-hover);
-    transform: translateY(-1px);
-  }
+  /* Hide-on-menu helper */
+  .gc-topbar__hideOnMenu {}
   
-  /* =========================
-     Mobile menu dropdown
-  ========================= */
+  /* Mobile menu dropdown */
   .gc-topbar__mobileMenu {
-    /* baseline: hidden */
     display: none;
   
     position: absolute;
-    top: var(--top-bar-height);
+    top: calc(var(--top-bar-height));
     right: var(--spacing-md);
   
     width: min(320px, calc(100vw - 24px));
@@ -373,55 +240,40 @@
     z-index: 3050;
   }
   
-  .gc-topbar__mobileSearch {
-    width: 100%;
-  }
+  .gc-topbar__mobileMenu.is-open { display: flex; flex-direction: column; }
   
-  /* Mobile menu button styling */
+  .gc-topbar__mobileSearch { width: 100%; }
+  
   .gc-topbar__menuBtn {
     width: 100%;
     height: 40px;
-  
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
     background: color-mix(in srgb, var(--color-background) 86%, transparent);
-  
     color: var(--color-text);
     cursor: pointer;
     font-weight: 800;
-  
-    transition: background-color var(--transition-duration), transform var(--transition-duration);
   }
-  
-  .gc-topbar__menuBtn:hover {
-    background: var(--color-hover);
-    transform: translateY(-1px);
-  }
-  
+  .gc-topbar__menuBtn:hover { background: var(--color-hover); }
   .gc-topbar__menuBtn.is-danger {
     border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
   }
   
-  /* =========================
-     Notifications popup (new markup)
-  ========================= */
+  /* Notifications popup */
   .gc-topbar__popup {
     position: fixed;
     inset: 0;
-  
     z-index: var(--z-index-modal);
-  
     display: flex;
-    align-items: center;
     justify-content: center;
-  
+    align-items: center;
     padding: var(--spacing-md);
   }
   
   .gc-topbar__overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0,0,0,0.5);
   }
   
   .gc-topbar__popupCard {
@@ -433,11 +285,8 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 14px;
-  
     box-shadow: var(--shadow-elevation-3);
     padding: var(--spacing-lg);
-  
-    z-index: 1;
   }
   
   .gc-topbar__close {
@@ -447,113 +296,51 @@
   
     height: 36px;
     width: 36px;
-  
     border-radius: 999px;
-    border: 0;
   
+    border: 0;
     background: transparent;
     color: var(--color-error);
-  
     cursor: pointer;
     font-size: 1.6rem;
   }
   
-  .gc-topbar__popupTitle {
-    margin: 0 0 12px;
-  }
+  .gc-topbar__popupTitle { margin: 0 0 12px; }
   
-  .gc-topbar__notifList {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  
-  .gc-topbar__notifEmpty {
-    color: var(--color-text-secondary);
-  }
+  .gc-topbar__notifList { list-style: none; padding: 0; margin: 0; }
+  .gc-topbar__notifEmpty { color: var(--color-text-secondary); }
   
   .gc-topbar__notifItem {
     padding: 10px 0;
     border-bottom: 1px solid var(--color-border);
   }
-  
-  .gc-topbar__notifItem.is-unread {
-    background: color-mix(in srgb, var(--color-hover) 70%, transparent);
-  }
-  
-  .gc-topbar__notifMsg {
-    margin: 0 0 6px;
-  }
-  
-  .gc-topbar__timestamp {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
+  .gc-topbar__notifItem.is-unread { background: color-mix(in srgb, var(--color-hover) 70%, transparent); }
+  .gc-topbar__notifMsg { margin: 0 0 6px; }
+  .gc-topbar__timestamp { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
   
   .gc-topbar__markRead,
   .gc-topbar__markAll {
     margin-top: 10px;
     padding: 10px 12px;
-  
     border-radius: 12px;
     border: 0;
-  
     cursor: pointer;
-  
     background: var(--color-primary);
     color: var(--color-text);
-  
     font-weight: 800;
   }
   
-  /* =========================
-     Responsive rules (single source of truth)
-  ========================= */
-  
-  /* Desktop: hard-disable hamburger + mobile menu even if "is-open" is present */
-  @media (min-width: 769px) {
-    .gc-topbar__hamburger {
-      display: none !important;
-    }
-  
-    .gc-topbar__mobileMenu,
-    .gc-topbar__mobileMenu.is-open {
-      display: none !important;
-    }
-  }
-  
-  /* Mobile */
+  /* Responsive rules */
   @media (max-width: 768px) {
-    .gc-topbar {
-      padding: 0 var(--spacing-md);
-    }
+    .gc-topbar { padding: 0 var(--spacing-md); }
   
-    /* Compact logo */
-    .gc-topbar .logo img {
-      width: 36px;
-      height: 36px;
-    }
-  
-    /* Show hamburger on mobile */
-    .gc-topbar__hamburger {
-      display: inline-flex;
-    }
-  
-    /* Show dropdown only when open */
-    .gc-topbar__mobileMenu.is-open {
-      display: flex;
-      flex-direction: column;
-    }
-  
-    /* When menu is open, hide desktop duplicates */
+    /* When menu is open, hide desktop controls that duplicate mobile ones */
     .gc-topbar--menuActive .gc-topbar__searchForm,
     .gc-topbar--menuActive .gc-topbar__themeToggle {
       display: none;
     }
   
-    /* Slightly narrower search when visible on mobile */
-    .gc-topbar__searchForm {
-      width: min(260px, 55vw);
-    }
+    /* Compact logo */
+    .gc-topbar__logoImg { width: 36px; height: 36px; }
   }
   
