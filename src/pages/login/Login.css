@@ -1,90 +1,332 @@
+/* =========================
+   Login (GhostCache Theme)
+========================= */
+
 .login-page {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    background-color: #000000; /* Black background */
+  --gc-bg: rgba(10, 10, 12, 0.92);
+  --gc-surface: rgba(16, 16, 20, 0.62);
+  --gc-surface-2: rgba(18, 18, 22, 0.72);
+  --gc-border: rgba(255, 255, 255, 0.10);
+  --gc-border-soft: rgba(255, 255, 255, 0.08);
+
+  --gc-text: rgba(255, 255, 255, 0.90);
+  --gc-text-muted: rgba(255, 255, 255, 0.62);
+
+  --gc-primary: rgba(138, 107, 255, 0.95);
+  --gc-primary-2: rgba(113, 83, 255, 0.95);
+  --gc-danger: rgba(255, 90, 90, 0.92);
+
+  --radius-lg: 16px;
+  --radius-md: 14px;
+
+  --shadow-1: 0 10px 35px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 14px 45px rgba(0, 0, 0, 0.28);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  padding-top: calc(var(--top-bar-height, 0px) + 22px);
+
+  color: var(--gc-text);
+  font-family: var(--font-family, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif);
+
+  background:
+    radial-gradient(1100px 520px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
+    radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
+    radial-gradient(700px 420px at 50% 120%, rgba(138, 107, 255, 0.10), transparent 55%),
+    var(--gc-bg);
+}
+
+/* Card */
+.login-form {
+  width: 100%;
+  max-width: 460px;
+
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gc-border-soft);
+
+  background:
+    radial-gradient(900px 340px at 20% -10%, rgba(138,107,255,0.18), transparent 60%),
+    rgba(18, 18, 22, 0.66);
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  box-shadow: var(--shadow-1);
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  position: relative;
+
+  animation: fadeIn 220ms var(--ease);
+}
+
+/* Top sheen */
+.login-form::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), transparent 22%);
+  opacity: 0.55;
+}
+
+/* Heading */
+.login-form h2 {
+  position: relative;
+  z-index: 1;
+  text-align: left;
+  margin: 4px 0 14px;
+
+  font-size: 1.6rem;
+  line-height: 1.15;
+  font-weight: 950;
+  letter-spacing: 0.2px;
+
+  color: rgba(193, 169, 255, 0.95);
+}
+
+/* If your LoginForm renders labels/inputs, these will style them */
+.login-form label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.72);
+  margin: 12px 0 8px;
+}
+
+.login-form input {
+  position: relative;
+  z-index: 1;
+
+  width: 100%;
+  display: block;
+  padding: 12px 12px;
+
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(10, 10, 12, 0.65);
+
+  color: rgba(255,255,255,0.92);
+  font-size: 0.95rem;
+  line-height: 1.2;
+
+  transition: border-color 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              background 160ms var(--ease),
+              transform 160ms var(--ease);
+}
+
+.login-form input::placeholder {
+  color: rgba(255,255,255,0.42);
+}
+
+.login-form input:hover {
+  border-color: rgba(255,255,255,0.14);
+  background: rgba(10, 10, 12, 0.72);
+}
+
+.login-form input:focus {
+  outline: none;
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+  transform: translateY(-1px);
+}
+
+/* Buttons (assumes you already have .btn, .btn-primary somewhere; these make it consistent even if you don’t) */
+.login-form .btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: 14px;
+
+  padding: 12px 14px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  font-size: 0.95rem;
+
+  transition: transform 160ms var(--ease),
+              filter 160ms var(--ease),
+              background 160ms var(--ease),
+              box-shadow 160ms var(--ease),
+              border-color 160ms var(--ease);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.login-form .btn:disabled,
+.login-form .btn[aria-disabled="true"] {
+  opacity: 0.72;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Primary (Login) */
+.login-form .btn.btn-primary {
+  background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
+  color: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+}
+
+.login-form .btn.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+/* Secondary (Reset Password button if it uses btn-secondary) */
+.login-form .btn.btn-secondary {
+  background: rgba(18, 18, 22, 0.95);
+  color: rgba(255,255,255,0.86);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+}
+
+.login-form .btn.btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(24, 24, 30, 0.95);
+}
+
+/* Focus ring */
+.login-form .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+}
+
+/* Response messages */
+.response {
+  position: relative;
+  z-index: 1;
+
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-weight: 900;
+  letter-spacing: 0.15px;
+
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(10, 10, 12, 0.55);
+  color: rgba(255,255,255,0.80);
+  text-align: center;
+}
+
+.response.success {
+  border-color: rgba(34,197,94,0.22);
+  background: rgba(34,197,94,0.10);
+  color: rgba(167, 243, 208, 0.95);
+}
+
+.response.error {
+  border-color: rgba(255,90,90,0.22);
+  background: rgba(255,90,90,0.10);
+  color: rgba(255, 190, 190, 0.95);
+}
+
+/* Toastify skin */
+.gcToast {
+  background: rgba(16, 16, 20, 0.85) !important;
+  border: 1px solid rgba(255,255,255,0.10) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.35);
+  color: rgba(255,255,255,0.92) !important;
+}
+
+.gcToastBody {
+  font-weight: 850;
+  letter-spacing: 0.15px;
+  color: rgba(255,255,255,0.92) !important;
+}
+
+/* Form grouping */
+.form-group {
+  margin-top: 12px;
+}
+
+/* Password toggle */
+.passwordFieldRow {
+  display: flex;
+  gap: 10px;
+}
+
+.passwordToggle {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.86);
+  font-weight: 950;
+  cursor: pointer;
+  transition: transform 160ms var(--ease), background 160ms var(--ease);
+}
+
+.passwordToggle:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.10);
+}
+
+/* Reset section */
+.resetWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Hint text */
+.resetHint {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 850;
+  letter-spacing: 0.12px;
+  color: rgba(255,255,255,0.58);
+  text-align: center;
+}
+
+/* Spinner */
+.btnSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 3px solid rgba(255,255,255,0.18);
+  border-top-color: rgba(138,107,255,0.95);
+  animation: spin 0.8s linear infinite;
+}
+
+
+/* Responsive */
+@media (max-width: 480px) {
+  .login-page {
+    padding: 16px;
+    padding-top: calc(var(--top-bar-height, 0px) + 16px);
   }
-  
+
   .login-form {
-    background-color: #1a1a1a; /* Dark gray background */
-    padding: 40px;
-    border-radius: 8px;
-    width: 90%;
-    max-width: 400px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-    color: #ffffff; /* White text */
+    padding: 16px;
   }
-  
+
   .login-form h2 {
-    text-align: center;
-    color: #00ff00; /* Green heading */
-    margin-bottom: 20px;
+    font-size: 1.35rem;
   }
-  
-  .login-form label {
-    display: block;
-    margin-bottom: 5px;
-    color: #00ff00; /* Green labels */
-  }
-  
-  .login-form input {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 15px;
-    border: 2px solid #00ff00; /* Green borders */
-    border-radius: 4px;
-    background-color: #333333; /* Dark background for inputs */
-    color: #ffffff; /* White text */
-    transition: border-color 0.3s;
-  }
-  
-  .login-form input:focus {
-    border-color: #00e600; /* Darker green on focus */
-    outline: none;
-  }
-  
-  /* Base button styling */
-  .login-form .btn {
-    width: 100%;
-    padding: 10px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s, transform 0.2s;
-    margin-bottom: 10px; /* Space between buttons */
-    font-size: 16px;
-  }
-  
-  /* Primary button (Login) */
-  .login-form .btn.btn-primary {
-    background-color: #00ff00; /* Green button */
-    color: #000000; /* Black text */
-  }
-  
-  .login-form .btn.btn-primary:hover {
-    background-color: #00e600; /* Darker green on hover */
-    transform: scale(1.05);
-  }
-  
-  /* Secondary button (Reset Password) */
-  .login-form .btn.btn-secondary {
-    background-color: #008000; /* A slightly darker green */
-    color: #ffffff; /* White text */
-  }
-  
-  .login-form .btn.btn-secondary:hover {
-    background-color: #006400; /* Even darker green on hover */
-    transform: scale(1.05);
-  }
-  
-  .response {
-    margin-top: 10px;
-    text-align: center;
-    color: #00ff00; /* Green color for success messages */
-  }
-  
-  .response.error {
-    color: #ff0000; /* Red color for error messages */
-  }
-  
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
