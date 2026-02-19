@@ -5,9 +5,9 @@ import logo from '../../../assets/ghostcachelogo_new.png';
 
 export default function Logo() {
   return (
-    <div className="logo">
-      <Link to="/dashboard">
-        <img src={logo} alt="MyApp Logo" />
+    <div className="gc-topbar__logo">
+      <Link to="/dashboard" className="gc-topbar__logoLink" aria-label="Go to dashboard">
+        <img className="gc-topbar__logoImg" src={logo} alt="GhostCache" />
       </Link>
     </div>
   );

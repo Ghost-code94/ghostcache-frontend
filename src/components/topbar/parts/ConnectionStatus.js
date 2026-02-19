@@ -1,9 +1,8 @@
 // src/components/ConnectionStatus.js
-
 import React from 'react';
-import './ConnectionStatus.css'; // Import the corresponding CSS
-import PropTypes from 'prop-types'; // For prop type checking
-import { FaCheckCircle, FaTimesCircle, FaSyncAlt } from 'react-icons/fa'; // Importing icons from react-icons
+import './ConnectionStatus.css';
+import PropTypes from 'prop-types';
+import { FaCheckCircle, FaTimesCircle, FaSyncAlt } from 'react-icons/fa';
 
 function ConnectionStatus({ status }) {
   let statusClass = '';
@@ -22,7 +21,6 @@ function ConnectionStatus({ status }) {
       statusClass = 'disconnected';
   }
 
-  // Choose the appropriate icon based on status
   const renderIcon = () => {
     switch (status) {
       case 'connected':
@@ -30,7 +28,7 @@ function ConnectionStatus({ status }) {
       case 'disconnected':
         return <FaTimesCircle />;
       case 'pending':
-        return <FaSyncAlt className="spin" />; // Adding a spin class for animation
+        return <FaSyncAlt className="spin" />;
       default:
         return <FaTimesCircle />;
     }
@@ -38,7 +36,7 @@ function ConnectionStatus({ status }) {
 
   return (
     <div
-      className={`connection-status ${statusClass}`}
+      className={`connection-status gc-topbar__connBadge ${statusClass}`}
       role="status"
       aria-live="polite"
       aria-label={`Connection status: ${status}`}

@@ -4,9 +4,10 @@ import React from 'react';
 export default function ThemeToggle({ icon, onToggle, hiddenOnMobile }) {
   return (
     <button
-      className={`theme-toggle ${hiddenOnMobile ? 'mobile-hidden' : ''}`}
+      className={`gc-topbar__iconBtn gc-topbar__themeBtn ${hiddenOnMobile ? 'is-hidden-mobile' : ''}`}
       onClick={onToggle}
       aria-label="Toggle theme"
+      type="button"
     >
       {icon}
     </button>
