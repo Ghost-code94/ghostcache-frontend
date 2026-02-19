@@ -10,11 +10,11 @@ export default function FeedItems({
   onDelete,
   buildImageUrl,
 }) {
-  if (!feedItems?.length) return <p>No feed items to display.</p>;
+  if (!feedItems?.length) return <p className="empty-state">No feed items to display.</p>;
 
   return (
-    <div className="feed-items">
-      {feedItems.map(item => (
+    <div className="feed-items shared-feed-items">
+      {feedItems.map((item) => (
         <FeedItem
           key={item.id}
           item={{
