@@ -282,14 +282,6 @@
 @media (max-width: 768px) {
   .main-content { padding: var(--spacing-md); }
   .feeds-container { grid-template-columns: 1fr; }
-
-  .dashboard-page .notification-icon {
-    top: var(--spacing-sm);
-    right: max(var(--spacing-md), env(safe-area-inset-right));
-    font-size: 1.2rem;
-    height: 36px;
-    width: 36px;
-  }
 }
 
 @media (max-width: 420px) {
