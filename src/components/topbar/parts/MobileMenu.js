@@ -17,39 +17,38 @@ export default function MobileMenu({
   return (
     <nav
       ref={innerRef}
-      className={`top-buttons ${active ? 'active' : ''}`}
+      className={`gc-topbar__mobileMenu ${active ? 'is-open' : ''}`}
       aria-label="Primary Navigation"
     >
-      <form className="search-form mobile-search" onSubmit={onSearchSubmit}>
+      <form className="gc-topbar__search is-mobile" onSubmit={onSearchSubmit} role="search">
         <input
           type="text"
-          className="search-input"
+          className="gc-topbar__searchInput"
           placeholder="Search users..."
           value={searchValue}
           onChange={onSearchChange}
           aria-label="Search users"
         />
-        <button type="submit" className="search-button" aria-label="Search">
+        <button type="submit" className="gc-topbar__searchBtn" aria-label="Search">
           🔍
         </button>
       </form>
 
-      <button className="button gray-button inbox-button" onClick={onInbox} aria-label="Inbox">
+      <button className="gc-topbar__menuBtn" onClick={onInbox} type="button">
         Inbox
       </button>
-      <button className="button gray-button connections-button" onClick={onConnections} aria-label="Connections">
+      <button className="gc-topbar__menuBtn" onClick={onConnections} type="button">
         Connections
       </button>
-      <button className="button gray-button connection-request-button" onClick={onRequests} aria-label="Connection Requests">
+      <button className="gc-topbar__menuBtn" onClick={onRequests} type="button">
         Connection Requests
       </button>
-      {/* <button className="button gray-button ai-center-button" onClick={onAi} aria-label="Ai Center">
-        Ai Center
-      </button> */}
-      <button className="button gray-button payments-button" onClick={onPayments} aria-label="Payments">
+
+      <button className="gc-topbar__menuBtn" onClick={onPayments} type="button">
         Subscriptions
       </button>
-      <button className="button logout-button" onClick={onLogout} aria-label="Logout">
+
+      <button className="gc-topbar__menuBtn gc-topbar__menuBtn--danger" onClick={onLogout} type="button">
         Logout
       </button>
     </nav>

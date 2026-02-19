@@ -10,16 +10,20 @@ export default function SearchForm({
   isMobile = false,
 }) {
   return (
-    <form className={`search-form ${isMobile ? 'mobile-search' : ''} ${className}`} onSubmit={onSubmit}>
+    <form
+      className={`gc-topbar__search ${isMobile ? 'is-mobile' : ''} ${className}`}
+      onSubmit={onSubmit}
+      role="search"
+    >
       <input
         type="text"
-        className="search-input"
+        className="gc-topbar__searchInput"
         placeholder={placeholder}
         value={value}
         onChange={onChange}
         aria-label="Search users"
       />
-      <button type="submit" className="search-button" aria-label="Search">
+      <button type="submit" className="gc-topbar__searchBtn" aria-label="Search">
         🔍
       </button>
     </form>
