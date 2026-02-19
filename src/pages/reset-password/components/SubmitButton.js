@@ -8,7 +8,14 @@ export default function SubmitButton({ disabled, isSubmitting }) {
       disabled={disabled}
       aria-disabled={disabled}
     >
-      {isSubmitting ? 'Resetting...' : 'Reset Password'}
+      {isSubmitting ? (
+        <>
+          <span className="btnSpinner" aria-hidden="true" />
+          Resetting…
+        </>
+      ) : (
+        'Reset Password'
+      )}
     </button>
   );
 }

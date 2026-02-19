@@ -2,8 +2,9 @@ import React from 'react';
 
 export default function PasswordField({ value, onChange }) {
   return (
-    <>
-      <label htmlFor="newPassword">New Password:</label>
+    <div className="form-group">
+      <label htmlFor="newPassword">New Password</label>
+
       <input
         type="password"
         id="newPassword"
@@ -15,6 +16,6 @@ export default function PasswordField({ value, onChange }) {
         aria-required="true"
         autoComplete="new-password"
       />
-    </>
+    </div>
   );
 }
