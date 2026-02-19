@@ -33,6 +33,149 @@ code {
 }
 
 /* =========================
+   Global safety + typography
+========================= */
+html, body {
+  overflow-x: hidden;
+}
+
+body, input, textarea, button {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.6;
+}
+
+/* Optional global heading feel (keep light, let pages override) */
+h1, h2, h3, h4, h5, h6 {
+  margin: 0 0 var(--spacing-sm);
+  font-weight: 600;
+}
+p { margin: 0 0 var(--spacing-md); }
+
+/* =========================
+   Global focus + skip link
+========================= */
+
+a:focus, button:focus, input:focus, textarea:focus {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--color-primary);
+  color: var(--color-text);
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  z-index: var(--z-index-top-bar);
+  transition: top var(--transition-duration) var(--transition-ease);
+}
+.skip-link:focus { top: var(--spacing-md); }
+
+/* =========================
+   Global tooltip (simple)
+========================= */
+
+.tooltip { position: relative; display: inline-block; }
+.tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  background-color: var(--color-text);
+  color: var(--color-background);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-duration), transform var(--transition-duration);
+  pointer-events: none;
+  z-index: calc(var(--z-index-modal) + 1);
+}
+.tooltip:hover::after,
+.tooltip:focus::after { opacity: 1; visibility: visible; }
+
+/* =========================
+   Global popup shell (overlay + content)
+   Used by notifications/activities popups
+========================= */
+
+.popup-shell {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-modal);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--spacing-md);
+  animation: fadeIn var(--transition-duration) forwards;
+}
+.popup-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0,0,0,0.5);
+}
+.popup-content {
+  position: relative;
+  width: min(500px, 100%);
+  max-height: 80dvh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-elevation-3);
+  animation: slideDown var(--transition-duration) forwards;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* =========================
+   Global icon-action buttons (for feed actions, etc.)
+========================= */
+
+.icon-action {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  white-space: nowrap;
+
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
+
+  transition: background-color var(--transition-duration),
+              color var(--transition-duration),
+              transform var(--transition-duration);
+}
+
+.icon-action:hover {
+  color: var(--color-primary);
+  background-color: var(--color-hover);
+  transform: scale(1.05);
+}
+
+.icon-action:focus {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Optional modifier for liked */
+.icon-action--liked { color: #e0245e; }
+
+
+/* =========================
    3) Basic layout helpers
 ========================= */
 .container {
@@ -286,6 +429,15 @@ code {
   text-align: center;
   padding: var(--spacing-lg);
 }
+
+/* ---------- Reusable list stack ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+}
+
 
 .avatar--lg { width: 60px; height: 60px; border-width: 3px; }
 .avatar--md { width: 50px; height: 50px; }

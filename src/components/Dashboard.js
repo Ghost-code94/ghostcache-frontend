@@ -288,7 +288,7 @@ function Dashboard() {
                 onClick={() => setActiveTab('shared-feed')}
                 aria-selected={activeTab === 'shared-feed'}
                 role="tab"
-                id="tab-shared-feed"
+                id="shared-feed"
                 aria-controls="shared-feed"
               >
                 Shared Feed
