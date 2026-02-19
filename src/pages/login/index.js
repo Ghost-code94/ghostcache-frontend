@@ -12,7 +12,16 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <ToastContainer />
+      <ToastContainer
+        position="top-center"
+        newestOnTop
+        autoClose={4500}
+        hideProgressBar
+        theme="dark"
+        toastClassName="gcToast"
+        bodyClassName="gcToastBody"
+      />
+
 
       <form
         onSubmit={state.handleSubmit}
