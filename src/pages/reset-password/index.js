@@ -36,7 +36,16 @@ export default function ResetPasswordPage() {
         <ResponseMessage message={s.responseMessage} />
 
       </form>
-      <ToastContainer />
+      <ToastContainer
+        position="top-center"
+        newestOnTop
+        autoClose={4500}
+        hideProgressBar
+        theme="dark"
+        toastClassName="gcToast"
+        bodyClassName="gcToastBody"
+      />
+
     </div>
   );
 }
