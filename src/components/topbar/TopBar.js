@@ -16,6 +16,8 @@ import MobileMenu from './parts/MobileMenu';
 function TopBar({ onSearchUsers, connectionStatus }) {
   const s = useTopBar(onSearchUsers);
 
+  const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
+
   return (
     <header className={`gc-topbar ${s.menuActive ? 'gc-topbar--menuActive' : ''}`}>
       {/* Left */}
@@ -78,6 +80,7 @@ function TopBar({ onSearchUsers, connectionStatus }) {
           onRequests={() => s.handleButtonClick(s.handleConnectionRequests)}
           onPayments={() => s.handleButtonClick(s.handlePayments)}
           onLogout={() => s.handleButtonClick(s.handleLogout)}
+          showSearch={isMobile}
         />
 
         {s.notificationsActive && (
