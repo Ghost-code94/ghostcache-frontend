@@ -13,7 +13,7 @@
   gap: var(--spacing-lg);
 }
 
-/* Header spacing + title styling */
+/* Header */
 .shared-feed-header {
   width: 100%;
   max-width: 600px;
@@ -21,12 +21,12 @@
 }
 
 .shared-feed-title {
-  margin: 0 0 var(--spacing-sm);
+  margin: 0;
   font-size: var(--font-size-xxl);
   color: var(--color-primary);
 }
 
-/* Shared user profile layout: keep this page-specific */
+/* Profile block */
 .shared-user-profile {
   width: 100%;
   max-width: 600px;
@@ -35,7 +35,7 @@
   gap: var(--spacing-md);
 }
 
-/* Text tweaks inside profile */
+/* Text tweaks */
 .shared-user-name {
   margin: 0;
   font-size: var(--font-size-xl);
@@ -51,6 +51,20 @@
   margin: var(--spacing-xs) 0 0;
   font-size: var(--font-size-md);
   color: color-mix(in srgb, var(--color-text) 85%, transparent);
+}
+
+/* Feed list sizing */
+.shared-feed-items {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+  margin-top: var(--spacing-md);
 }
 
 /* Responsive */
