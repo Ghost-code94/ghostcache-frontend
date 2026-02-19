@@ -1,27 +1,8 @@
 /* =========================
    UserProfile.css (GhostCache Theme)
-   Polished glass-card + soft glow aesthetic
+   Page-specific styles ONLY
 ========================= */
 
-/* Reset */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html, body {
-  height: 100%;
-}
-
-/* Optional: if your app already sets these globally, this won't fight it */
-body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: var(--color-background);
-  color: var(--color-text);
-}
-
-/* Page wrapper */
 .user-profile {
   max-width: 760px;
   margin: clamp(24px, 5vw, var(--spacing-xxl)) auto;
@@ -30,28 +11,26 @@ body {
   position: relative;
   overflow: hidden;
 
-  /* Glass card feel */
   background: color-mix(in srgb, var(--color-surface) 78%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 
   border: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
   box-shadow: var(--shadow-elevation-2);
-  transition: transform var(--transition-duration), box-shadow var(--transition-duration), border-color var(--transition-duration);
+  transition: transform var(--transition-duration),
+              box-shadow var(--transition-duration),
+              border-color var(--transition-duration);
 }
 
-/* Subtle “GhostCache glow” accents */
 .user-profile::before,
 .user-profile::after {
   content: "";
   position: absolute;
   inset: -2px;
   pointer-events: none;
-  opacity: 0.9;
 }
 
 .user-profile::before {
-  /* soft gradient sheen */
   background:
     radial-gradient(800px 420px at 10% 10%, color-mix(in srgb, var(--color-primary) 28%, transparent), transparent 60%),
     radial-gradient(700px 380px at 90% 20%, color-mix(in srgb, var(--color-primary-variant) 22%, transparent), transparent 62%),
@@ -61,7 +40,6 @@ body {
 }
 
 .user-profile::after {
-  /* faint top highlight line */
   background: linear-gradient(
     180deg,
     color-mix(in srgb, #ffffff 10%, transparent),
@@ -76,9 +54,7 @@ body {
   border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
 }
 
-/* =========================
-   Header
-========================= */
+/* Header */
 .profile-header {
   text-align: center;
   margin-bottom: clamp(16px, 2.5vw, var(--spacing-lg));
@@ -86,7 +62,6 @@ body {
   padding-top: 4px;
 }
 
-.profile-header h1,
 .profile-header h2 {
   font-size: clamp(22px, 3.2vw, var(--font-size-xxl));
   letter-spacing: 0.2px;
@@ -94,14 +69,6 @@ body {
   line-height: 1.15;
 }
 
-.profile-header p {
-  margin-top: 8px;
-  font-size: var(--font-size-md);
-  color: color-mix(in srgb, var(--color-text) 75%, transparent);
-}
-
-/* Decorative underline */
-.profile-header h1::after,
 .profile-header h2::after {
   content: "";
   display: block;
@@ -117,21 +84,17 @@ body {
   box-shadow: 0 0 18px color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-/* =========================
-   Form layout
-========================= */
+/* Form layout */
 .profile-form {
   display: flex;
   flex-direction: column;
   gap: clamp(14px, 2.2vw, var(--spacing-lg));
   animation: fadeInUp var(--transition-duration) var(--transition-ease);
   position: relative;
-  z-index: 1; /* above the pseudo elements */
+  z-index: 1;
 }
 
-/* =========================
-   Avatar section
-========================= */
+/* Avatar (AvatarSection component uses these) */
 .avatar-section {
   display: grid;
   place-items: center;
@@ -149,7 +112,9 @@ body {
   box-shadow:
     0 10px 30px rgba(0, 0, 0, 0.25),
     0 0 0 6px color-mix(in srgb, var(--color-primary) 10%, transparent);
-  transition: transform var(--transition-duration), border-color var(--transition-duration), box-shadow var(--transition-duration);
+  transition: transform var(--transition-duration),
+              border-color var(--transition-duration),
+              box-shadow var(--transition-duration);
 }
 
 .avatar-preview:hover {
@@ -160,213 +125,18 @@ body {
     0 0 22px color-mix(in srgb, var(--color-primary) 45%, transparent);
 }
 
+/* Extra flair for the avatar button (still uses global .btn styles too) */
 .upload-avatar-button {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-primary) 95%, white),
-    color-mix(in srgb, var(--color-primary-variant) 85%, white)
-  );
-  color: var(--color-text);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
-
-  padding: 10px 14px;
   border-radius: 999px;
-  cursor: pointer;
-
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  letter-spacing: 0.2px;
-
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xxs);
-
-  box-shadow: var(--shadow-elevation-1);
-  transition: transform var(--transition-duration), box-shadow var(--transition-duration), filter var(--transition-duration);
 }
 
-.upload-avatar-button:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
-  filter: brightness(1.05);
-}
-
-.upload-avatar-button:active {
-  transform: translateY(0px);
-  filter: brightness(0.98);
-}
-
-/* =========================
-   Fields
-========================= */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-group label {
-  font-size: var(--font-size-md);
-  color: color-mix(in srgb, var(--color-text) 78%, transparent);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.form-group .required {
-  color: var(--color-error);
-}
-
-/* Inputs */
-.form-group input[type="text"],
-.form-group input[type="date"],
-.form-group textarea {
-  padding: 12px 12px;
-  border-radius: 12px;
-
-  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  background: color-mix(in srgb, var(--color-background) 82%, transparent);
-  color: var(--color-text);
-
-  font-size: var(--font-size-md);
-  outline: none;
-
-  transition: border-color var(--transition-duration), box-shadow var(--transition-duration), background var(--transition-duration), transform var(--transition-duration);
-}
-
-.form-group textarea {
-  resize: vertical;
-  min-height: 110px;
-}
-
-/* Focus state: soft neon ring */
-.form-group input[type="text"]:focus,
-.form-group input[type="date"]:focus,
-.form-group textarea:focus {
-  border-color: color-mix(in srgb, var(--color-primary) 75%, var(--color-border));
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent),
-    0 0 18px color-mix(in srgb, var(--color-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--color-background) 92%, transparent);
-  transform: translateY(-1px);
-}
-
-/* Helpful: subtle placeholder */
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: color-mix(in srgb, var(--color-text) 45%, transparent);
-}
-
-/* Errors */
-.error {
-  color: var(--color-error);
-  font-size: var(--font-size-sm);
-  margin-top: 2px;
-}
-
-/* Optional: add a red-ish focus ring if field is invalid */
-.form-group input[aria-invalid="true"],
-.form-group textarea[aria-invalid="true"] {
-  border-color: color-mix(in srgb, var(--color-error) 70%, var(--color-border));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-error) 14%, transparent);
-}
-
-/* =========================
-   Buttons
-========================= */
-.btn {
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 14px;
-  cursor: pointer;
-
-  font-size: var(--font-size-md);
-  font-weight: 800;
-  letter-spacing: 0.2px;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-xxs);
-
-  box-shadow: var(--shadow-elevation-1);
-  transition: transform var(--transition-duration), box-shadow var(--transition-duration), filter var(--transition-duration);
-}
-
-.btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-.btn-primary {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-primary) 95%, white),
-    color-mix(in srgb, var(--color-primary-variant) 88%, white)
-  );
-  color: var(--color-text);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
-  filter: brightness(1.04);
-}
-
-.btn-secondary {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-error) 85%, #ffffff),
-    color-mix(in srgb, var(--color-error) 70%, #000000)
-  );
-  color: var(--color-text);
-  border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
-}
-
-.btn-secondary:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
-  filter: brightness(1.03);
-}
-
-/* If you have a "save" class already */
+/* FormActions uses this helper */
 .save-button {
   align-self: center;
   width: min(220px, 100%);
 }
 
-/* Optional: button row if your FormActions uses one */
-.form-actions,
-.actions-row {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-/* =========================
-   Loading
-========================= */
-.loading {
-  display: grid;
-  place-items: center;
-  min-height: 280px;
-  color: var(--color-text);
-  font-size: var(--font-size-xl);
-}
-
-/* Layout */
-.form-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  margin-top: 10px;
-}
-
-/* Danger container */
+/* Danger zone (FormActions) */
 .danger-zone {
   width: 100%;
   max-width: 520px;
@@ -377,7 +147,6 @@ body {
   box-shadow: var(--shadow-elevation-1);
 }
 
-/* Toggle */
 .danger-toggle {
   list-style: none;
   cursor: pointer;
@@ -402,7 +171,6 @@ body {
   transform: rotate(-180deg);
 }
 
-/* Panel */
 .danger-panel {
   padding: 14px;
   border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
@@ -411,7 +179,6 @@ body {
   gap: 10px;
 }
 
-/* Text */
 .danger-text {
   font-size: var(--font-size-sm);
   color: color-mix(in srgb, var(--color-text) 75%, transparent);
@@ -422,7 +189,6 @@ body {
   color: color-mix(in srgb, var(--color-error) 80%, var(--color-text));
 }
 
-/* Confirmation input */
 .danger-input {
   padding: 10px 12px;
   border-radius: 10px;
@@ -430,22 +196,13 @@ body {
   background: color-mix(in srgb, var(--color-background) 85%, transparent);
   color: var(--color-text);
   outline: none;
-  transition: box-shadow var(--transition-duration), border-color var(--transition-duration);
 }
 
-.danger-input:focus {
-  border-color: var(--color-error);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 20%, transparent);
-}
-
-/* Delete button */
 .danger-delete {
   width: 100%;
 }
 
-/* =========================
-   Responsive
-========================= */
+/* Responsive */
 @media (max-width: 768px) {
   .user-profile {
     margin: 18px 12px;
@@ -457,25 +214,13 @@ body {
     height: 108px;
   }
 
-  .btn {
-    width: 100%;
-  }
-
   .save-button {
     width: 100%;
   }
 }
 
-/* =========================
-   Animations
-========================= */
+/* Animation */
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
 }

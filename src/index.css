@@ -1,22 +1,237 @@
 /* src/index.css */
 
-/* Global Styles */
-
-@import './pages/user-profile/UserProfile.css';
+/* 1) Tokens first */
 @import './variables.css';
 
+/* =========================
+   2) Global base styles
+========================= */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
 body {
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-      sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  
-  code {
-    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-      monospace;
-  }
-  
+  margin: 0;
+  padding: 0;
+  padding-top: var(--top-bar-height);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  background: var(--color-background);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-duration) var(--transition-ease),
+              color var(--transition-duration) var(--transition-ease);
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+/* =========================
+   3) Basic layout helpers
+========================= */
+.container {
+  padding: var(--spacing-md);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.card {
+  background: var(--color-surface);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-elevation-1);
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-md);
+}
+
+/* Optional simple button (keep if you still use .button anywhere) */
+.button {
+  background: var(--color-primary);
+  border: 0;
+  color: var(--color-text);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+.button:hover { background: var(--color-primary-variant); }
+
+/* =========================
+   4) Global UI Primitives (Reusable)
+========================= */
+
+/* Form groups + fields */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: var(--font-size-md);
+  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.required {
+  color: var(--color-error);
+}
+
+.form-group input[type="text"],
+.form-group input[type="date"],
+.form-group textarea,
+.danger-input {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-background) 82%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  outline: none;
+  transition: border-color var(--transition-duration),
+              box-shadow var(--transition-duration),
+              background var(--transition-duration),
+              transform var(--transition-duration);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.form-group input[type="text"]:focus,
+.form-group input[type="date"]:focus,
+.form-group textarea:focus,
+.danger-input:focus {
+  border-color: color-mix(in srgb, var(--color-primary) 75%, var(--color-border));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  transform: translateY(-1px);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder,
+.danger-input::placeholder {
+  color: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
+/* Error text */
+.error {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+  margin-top: 2px;
+}
+
+/* Invalid field style */
+.form-group input[aria-invalid="true"],
+.form-group textarea[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--color-error) 70%, var(--color-border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-error) 14%, transparent);
+}
+
+/* Buttons */
+.btn {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+
+  font-size: var(--font-size-md);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xxs);
+
+  box-shadow: var(--shadow-elevation-1);
+  transition: transform var(--transition-duration),
+              box-shadow var(--transition-duration),
+              filter var(--transition-duration);
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn-primary {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-primary) 95%, white),
+    color-mix(in srgb, var(--color-primary-variant) 88%, white)
+  );
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elevation-2);
+  filter: brightness(1.04);
+}
+
+.btn-secondary {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-error) 85%, #ffffff),
+    color-mix(in srgb, var(--color-error) 70%, #000000)
+  );
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elevation-2);
+  filter: brightness(1.03);
+}
+
+/* Form actions layout (FormActions component uses this) */
+.form-actions,
+.actions-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.form-actions {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+/* Loading + spinner (Loading component uses these) */
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  gap: 12px;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 3px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  border-top-color: color-mix(in srgb, var(--color-primary) 85%, transparent);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
