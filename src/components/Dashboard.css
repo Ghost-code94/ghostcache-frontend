@@ -100,48 +100,6 @@
   min-width: 0;
 }
 
-/* Notification icon position for dashboard specifically */
-.dashboard-page .notification-icon {
-  position: fixed;
-  top: var(--spacing-md);
-  right: max(var(--spacing-md), env(safe-area-inset-right));
-  z-index: var(--z-index-top-bar);
-  cursor: pointer;
-  color: var(--color-text);
-  font-size: 1.6rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 42px;
-  width: 42px;
-  border-radius: 50%;
-  background-color: var(--color-hover);
-  transition: transform var(--transition-duration),
-              background-color var(--transition-duration),
-              color var(--transition-duration);
-}
-
-.dashboard-page .notification-icon:hover {
-  color: var(--color-primary);
-  background-color: var(--color-surface);
-  transform: scale(1.05);
-}
-
-.notification-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  background-color: var(--color-error);
-  color: var(--color-text);
-  border-radius: 999px;
-  padding: 0 var(--spacing-xxs);
-  font-size: var(--font-size-xs);
-  min-width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-}
-
 /* Ask AI premium shell (dashboard-only aesthetic) */
 .askai-premium-shell {
   display: flex;
