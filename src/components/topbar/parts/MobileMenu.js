@@ -12,7 +12,7 @@ export default function MobileMenu({
   onRequests,
   onPayments,
   onLogout,
-  showSearch = true, // ✅ NEW
+  showSearch = true, // ✅ NEW/
 }) {
   return (
     <nav
