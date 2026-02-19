@@ -2,8 +2,8 @@ import React from 'react';
 
 export default function Loading() {
   return (
-    <div className="loading-container">
-      <div className="spinner"></div>
+    <div className="loading">
+      <div className="spinner" />
       <p>Loading feed...</p>
     </div>
   );

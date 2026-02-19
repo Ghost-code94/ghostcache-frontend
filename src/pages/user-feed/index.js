@@ -13,30 +13,37 @@ export default function UserFeedPage() {
 
   if (s.loading) {
     return (
-      <div className="user-feed-page">
-        <Loading />
-        <ToastContainer />
+      <div className="user-feed-page page">
+        <div className="container">
+          <Loading />
+          <ToastContainer />
+        </div>
       </div>
     );
   }
 
   if (s.error) {
     return (
-      <div className="user-feed-page">
-        <ErrorState
-          message={s.error}
-          onBack={() => (window.location.href = '/inbox')}
-        />
-        <ToastContainer />
+      <div className="user-feed-page page">
+        <div className="container">
+          <ErrorState
+            message={s.error}
+            onBack={() => (window.location.href = '/inbox')}
+          />
+          <ToastContainer />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="user-feed-page">
-      <h2>User Feed</h2>
-      <FeedItems items={s.feedItems} />
-      <ToastContainer />
+    <div className="user-feed-page page">
+      <div className="container">
+        <h2 className="feed-title">User Feed</h2>
+        <FeedItems items={s.feedItems} />
+        <ToastContainer />
+      </div>
     </div>
   );
 }
+
