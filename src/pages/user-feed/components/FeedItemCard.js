@@ -2,18 +2,18 @@ import React from 'react';
 
 export default function FeedItemCard({ item }) {
   return (
-    <div className="feed-item">
-      <div className="feed-header">
+    <div className="feed-item card card--lift">
+      <div className="feed-header row">
         {item.authorAvatarUrl && (
           <img
             src={item.authorAvatarUrl}
             alt={`${item.authorName}'s avatar`}
-            className="feed-avatar"
+            className="feed-avatar avatar"
           />
         )}
-        <div>
-          <h3>{item.authorName}</h3>
-          <p>{new Date(item.timestamp).toLocaleString()}</p>
+        <div className="feed-meta">
+          <h3 className="feed-author">{item.authorName}</h3>
+          <p className="feed-timestamp">{new Date(item.timestamp).toLocaleString()}</p>
         </div>
       </div>
 
@@ -27,7 +27,7 @@ export default function FeedItemCard({ item }) {
         />
       )}
 
-      <div className="feed-actions">
+      <div className="feed-actions actions">
         <span>👍 {item.likesCount}</span>
         <span>💬 {item.commentsCount}</span>
         <span>🔄 {item.sharesCount}</span>
