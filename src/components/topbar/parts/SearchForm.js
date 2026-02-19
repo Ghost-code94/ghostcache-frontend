@@ -11,9 +11,8 @@ export default function SearchForm({
 }) {
   return (
     <form
-      className={`gc-topbar__search ${isMobile ? 'is-mobile' : ''} ${className}`}
+      className={`gc-topbar__searchForm ${isMobile ? 'is-mobile' : ''} ${className}`}
       onSubmit={onSubmit}
-      role="search"
     >
       <input
         type="text"

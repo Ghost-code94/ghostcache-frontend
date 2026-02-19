@@ -17,64 +17,56 @@ function TopBar({ onSearchUsers, connectionStatus }) {
   const s = useTopBar(onSearchUsers);
 
   return (
-    <header className={`gc-topbar ${s.menuActive ? 'is-menu-active' : ''}`}>
+    <header className={`gc-topbar ${s.menuActive ? 'gc-topbar--menuActive' : ''}`}>
       {/* Left */}
       <div className="gc-topbar__left">
-        <div className="gc-topbar__logo">
-          <Logo />
-        </div>
-        <div className="gc-topbar__status">
+        <Logo />
+        <div className="gc-topbar__conn">
           <ConnectionStatusBadge status={connectionStatus} />
         </div>
       </div>
 
       {/* Right */}
       <div className="gc-topbar__right">
-        <div className={`gc-topbar__item ${s.menuActive ? 'is-hidden-mobile' : ''}`}>
-          <ThemeToggle
-            icon={s.themeToggleIcon}
-            onToggle={s.toggleTheme}
-            hiddenOnMobile={s.menuActive}
-          />
-        </div>
+        <ThemeToggle
+          icon={s.themeToggleIcon}
+          onToggle={s.toggleTheme}
+          hiddenOnMobile={s.menuActive}
+        />
 
-        <div className={`gc-topbar__item ${s.menuActive ? 'is-hidden-mobile' : ''}`}>
-          <SearchForm
-            value={s.searchQuery}
-            onChange={s.handleSearchChange}
-            onSubmit={s.handleSearchSubmit}
-            className={s.menuActive ? 'is-hidden-mobile' : ''}
-          />
-        </div>
+        <SearchForm
+          value={s.searchQuery}
+          onChange={s.handleSearchChange}
+          onSubmit={s.handleSearchSubmit}
+          className={s.menuActive ? 'gc-topbar__hideOnMenu' : ''}
+        />
 
-        <div className="gc-topbar__item">
-          <NotificationBell unreadCount={s.unreadCount} onClick={s.toggleNotifications} />
-        </div>
+        <NotificationBell
+          unreadCount={s.unreadCount}
+          onClick={s.toggleNotifications}
+        />
 
-        <div className="gc-topbar__item">
-          <AvatarMenu
-            user={s.user}
-            open={s.avatarMenuOpen}
-            setOpen={s.setAvatarMenuOpen}
-            onUploadStory={() => s.handleButtonClick(s.handleUploadStory)}
-            onEditProfile={() => s.handleButtonClick(s.handleEditProfile)}
-            avatarRef={s.avatarRef}
-          />
-        </div>
+        <AvatarMenu
+          user={s.user}
+          open={s.avatarMenuOpen}
+          setOpen={s.setAvatarMenuOpen}
+          onUploadStory={() => s.handleButtonClick(s.handleUploadStory)}
+          onEditProfile={() => s.handleButtonClick(s.handleEditProfile)}
+          avatarRef={s.avatarRef}
+        />
 
-        {/* Hamburger */}
         <button
           className="gc-topbar__hamburger"
           onClick={s.toggleMenu}
           aria-label="Toggle navigation menu"
           aria-expanded={s.menuActive}
-          type="button"
+          tabIndex={0}
           onKeyDown={(e) => e.key === 'Enter' && s.toggleMenu()}
+          type="button"
         >
           ☰
         </button>
 
-        {/* Mobile menu */}
         <MobileMenu
           innerRef={s.topButtonsRef}
           active={s.menuActive}
@@ -84,7 +76,6 @@ function TopBar({ onSearchUsers, connectionStatus }) {
           onInbox={() => s.handleButtonClick(s.handleInbox)}
           onConnections={() => s.handleButtonClick(s.handleConnections)}
           onRequests={() => s.handleButtonClick(s.handleConnectionRequests)}
-          onAi={() => s.handleButtonClick(s.handleAiCenter)}
           onPayments={() => s.handleButtonClick(s.handlePayments)}
           onLogout={() => s.handleButtonClick(s.handleLogout)}
         />
