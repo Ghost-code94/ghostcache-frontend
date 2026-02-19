@@ -1,7 +1,7 @@
 import React from 'react';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import './ResetPassword.css'; // or keep your existing Profile.css
+import './ResetPassword.css';
 
 import { useResetPassword } from './useResetPassword';
 import TokenGuard from './components/TokenGuard';
@@ -24,18 +24,19 @@ export default function ResetPasswordPage() {
             <PasswordField
               value={s.newPassword}
               onChange={s.handlePasswordChange}
+              strength={s.strength}
             />
 
             <SubmitButton
-              disabled={s.isSubmitting || !s.newPassword}
+              disabled={s.isSubmitting || !s.newPassword || !s.isPasswordAcceptable}
               isSubmitting={s.isSubmitting}
             />
           </>
         )}
 
         <ResponseMessage message={s.responseMessage} />
-
       </form>
+
       <ToastContainer
         position="top-center"
         newestOnTop
@@ -45,7 +46,6 @@ export default function ResetPasswordPage() {
         toastClassName="gcToast"
         bodyClassName="gcToastBody"
       />
-
     </div>
   );
 }
