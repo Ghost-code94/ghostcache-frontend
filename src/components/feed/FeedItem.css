@@ -1,62 +1,39 @@
 /* src/components/FeedItem.css */
+/* FeedItem component-specific styles ONLY (global card/avatar/actions handle the rest) */
 
 .feed-item {
-  background-color: var(--color-surface);
-  padding: var(--spacing-md);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-elevation-1);
+  position: relative; /* for burst positioning */
   margin-bottom: var(--spacing-xl);
-  transition: box-shadow var(--transition-duration), transform var(--transition-duration);
-  display: flex;
-  flex-direction: column;
-  position: relative; /* For burst effect positioning */
 }
 
-.feed-item:hover {
-  box-shadow: var(--shadow-elevation-3);
-  transform: translateY(-4px);
-}
-
+/* Header spacing */
 .feed-item-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
   margin-bottom: var(--spacing-md);
 }
 
-.avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--color-primary);
-  transition: transform var(--transition-duration), border-color var(--transition-duration);
-}
 
-.avatar:hover {
-  transform: scale(1.05);
-  border-color: var(--color-secondary);
-}
-
-.author-info h4 {
+/* Author text */
+.feed-author {
   margin: 0;
   font-size: var(--font-size-lg);
   color: var(--color-text);
 }
 
-.author-info p {
-  margin: 4px 0 0 0;
+.feed-timestamp {
+  margin: 4px 0 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
+/* Content */
 .feed-item-content p {
   font-size: var(--font-size-md);
   color: var(--color-text);
-  margin-bottom: var(--spacing-md);
+  margin: 0 0 var(--spacing-md);
   line-height: 1.6;
 }
 
+/* Media */
 .post-image {
   max-width: 100%;
   height: auto;
@@ -72,13 +49,6 @@
   box-shadow: var(--shadow-elevation-2);
 }
 
-.feed-item-actions {
-  display: flex;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-md);
-  align-items: center;
-}
-
 .post-video {
   max-width: 100%;
   height: auto;
@@ -87,16 +57,20 @@
   box-shadow: var(--shadow-elevation-1);
 }
 
+/* Action buttons (icon buttons) */
 .action-button {
   background: none;
   border: none;
   cursor: pointer;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  display: flex;
+
+  display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  transition: color var(--transition-duration), transform var(--transition-duration);
+
+  transition: color var(--transition-duration),
+              transform var(--transition-duration);
   position: relative;
 }
 
@@ -111,76 +85,65 @@
 }
 
 .like-button.liked {
-  color: #e0245e; /* Pinkish color for liked state */
+  color: #e0245e;
 }
 
+/* Counts: show on hover (desktop), keep hidden on mobile */
 .action-button span {
-  display: none; /* Hide count on small screens */
+  display: none;
 }
-
 .action-button:hover span {
   display: inline;
 }
 
-/* Tooltip Styles */
-.action-button[data-tooltip]:hover::after {
+/* Tooltip (uses your tokens, no missing vars) */
+.action-button[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
   bottom: 120%;
   left: 50%;
   transform: translateX(-50%);
-  background-color: var(--color-tooltip);
-  color: var(--color-tooltip-text);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--border-radius-sm);
-  white-space: nowrap;
-  font-size: var(--font-size-xs);
-  box-shadow: var(--shadow-elevation-1);
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--transition-duration), visibility var(--transition-duration);
-}
-
-.action-button::after {
-  content: '';
-  position: absolute;
-  bottom: 120%;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: var(--color-tooltip);
-  color: var(--color-tooltip-text);
-  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-surface) 92%, black);
+  color: var(--color-text);
+  padding: var(--spacing-xxs) var(--spacing-xs);
   border-radius: var(--border-radius-sm);
   white-space: nowrap;
   font-size: var(--font-size-xs);
   box-shadow: var(--shadow-elevation-1);
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--transition-duration), visibility var(--transition-duration);
+  transition: opacity var(--transition-duration),
+              visibility var(--transition-duration);
 }
 
 .action-button[data-tooltip]::before {
-  content: '';
+  content: "";
   position: absolute;
-  bottom: 110%;
+  bottom: 112%;
   left: 50%;
   transform: translateX(-50%);
   border-width: 5px;
   border-style: solid;
-  border-color: var(--color-tooltip) transparent transparent transparent;
+  border-color: color-mix(in srgb, var(--color-surface) 92%, black) transparent transparent transparent;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-duration),
+              visibility var(--transition-duration);
 }
 
+.action-button[data-tooltip]:hover::after,
 .action-button[data-tooltip]:hover::before {
-  display: block;
+  opacity: 1;
+  visibility: visible;
 }
 
-/* Burst Effect Styles */
+/* Burst Effect */
 .burst-container {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  pointer-events: none; /* Allows clicks to pass through */
+  pointer-events: none;
   display: flex;
   gap: 8px;
 }
@@ -193,97 +156,26 @@
 }
 
 @keyframes burst {
-  0% {
-      transform: scale(0.5);
-      opacity: 1;
-  }
-  100% {
-      transform: scale(2);
-      opacity: 0;
-  }
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
 }
 
-/* Load More Comments Button */
-.load-more-comments {
-  background-color: var(--color-button);
-  color: white;
-  border: none;
-  border-radius: var(--border-radius-sm);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  margin-top: var(--spacing-sm);
-  transition: background-color var(--transition-duration), transform var(--transition-duration);
-}
-
-.load-more-comments:hover {
-  background-color: var(--color-button-hover);
-  transform: scale(1.02);
-}
-
-.load-more-comments:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* Delete Button Styles */
+/* Delete button tweaks */
 .delete-button {
   color: var(--color-error);
   font-size: var(--font-size-md);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  transition: color var(--transition-duration), transform var(--transition-duration);
 }
 
 .delete-button:hover {
-  color: var(--color-error-text);
-  transform: scale(1.1);
+  color: var(--color-error);
 }
 
-.delete-button:disabled {
-  color: var(--color-text-secondary);
-  cursor: not-allowed;
-}
-
-/* Responsive Design */
+/* Responsive */
 @media (max-width: 768px) {
-  .feed-item {
-      padding: var(--spacing-sm);
-  }
+  .feed-item { margin-bottom: var(--spacing-lg); }
+  .feed-author { font-size: var(--font-size-md); }
+  .feed-item-content p { font-size: var(--font-size-sm); }
 
-  .avatar {
-      width: 50px;
-      height: 50px;
-  }
-
-  .author-info h4 {
-      font-size: var(--font-size-md);
-  }
-
-  .feed-item-content p {
-      font-size: var(--font-size-sm);
-  }
-
-  .action-button span {
-      display: none;
-  }
-
-  .action-button:hover span {
-      display: none;
-  }
-
-  /* Adjust tooltips for mobile */
-  .action-button[data-tooltip]:hover::after {
-      bottom: 130%;
-  }
-
-  .burst-heart {
-      font-size: 20px;
-  }
-
-  .load-more-comments {
-      font-size: var(--font-size-xs);
-      padding: var(--spacing-xs) var(--spacing-xs);
-  }
+  .action-button span { display: none; }
+  .action-button:hover span { display: none; }
 }
