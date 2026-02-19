@@ -16,7 +16,6 @@ import { useFeedActions } from '../hooks/useFeedActions';
 
 // Features / panels
 import AskAiPanel from '../features/askAi/components/AskAiPanel';
-import NotificationsPopup from '../pages/notifications/NotificationsPopup';
 import StoryModal from '../pages/stories/StoryModal';
 import FeedTabPanel from '../pages/feed/FeedTabPanel';
 import LiveFeedTabPanel from '../pages/feed/LiveFeedTabPanel'; // used as "Shared Feed"
@@ -401,15 +400,6 @@ function Dashboard() {
 
         {/* Story modal */}
         {showStoryModal && <StoryModal storyUserId={storyUserId} onClose={() => setShowStoryModal(false)} />}
-
-        {/* Notifications Popup */}
-        {showNotificationsPopup && (
-          <NotificationsPopup
-            notifications={notifications}
-            setNotifications={setNotifications}
-            onClose={() => setShowNotificationsPopup(false)}
-          />
-        )}
       </div>
     </div>
   );
