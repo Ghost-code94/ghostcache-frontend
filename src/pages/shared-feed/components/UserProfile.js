@@ -3,17 +3,17 @@ import ImageWithFallback from '../../../utils/ImageWithFallback';
 
 export default function UserProfile({ userInfo, displayName, cacheBustValues, buildImageUrl }) {
   return (
-    <div className="user-profile">
+    <div className="user-profile shared-user-profile card">
       <ImageWithFallback
         src={buildImageUrl(userInfo.avatarUrl, userInfo.id, cacheBustValues, '/default-avatar.jpg')}
         fallbackSrc="/default-avatar.jpg"
         alt={`${displayName}'s avatar`}
-        className="feed-avatar"
+        className="feed-avatar avatar"
       />
       <div className="user-details">
-        <h2>{displayName}</h2>
-        <p>{userInfo.email}</p>
-        <p>{userInfo.bio}</p>
+        <h2 className="shared-user-name">{displayName}</h2>
+        <p className="shared-user-meta">{userInfo.email}</p>
+        <p className="shared-user-bio">{userInfo.bio}</p>
       </div>
     </div>
   );
