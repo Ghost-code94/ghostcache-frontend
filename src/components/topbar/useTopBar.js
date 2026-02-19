@@ -41,6 +41,15 @@ export default function useTopBar(onSearchUsers) {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, [avatarMenuOpen]);
 
+  useEffect(() => {
+    function onResize() {
+      if (window.innerWidth > 768) setMenuActive(false);
+    }
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  
+
   // Outside-click (notifications)
   useEffect(() => {
     function onClickOutside(e) {

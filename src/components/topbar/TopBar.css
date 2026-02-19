@@ -1,11 +1,11 @@
 /* src/components/topbar/TopBar.css */
 
-/* Topbar shell */
+/* =========================
+   Topbar shell
+========================= */
 .gc-topbar {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    inset: 0 0 auto 0;
   
     height: var(--top-bar-height);
     z-index: 3000;
@@ -32,12 +32,28 @@
     min-width: 0;
   }
   
-  .gc-topbar__left { flex: 0 0 auto; }
-  .gc-topbar__right { flex: 1 1 auto; justify-content: flex-end; }
+  .gc-topbar__left {
+    flex: 0 0 auto;
+  }
   
-  /* Logo */
-  .gc-topbar__logo { display: flex; align-items: center; }
-  .gc-topbar__logoLink { display: inline-flex; align-items: center; }
+  .gc-topbar__right {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  
+  /* =========================
+     Logo (optional hooks if you wire them later)
+  ========================= */
+  .gc-topbar__logo {
+    display: flex;
+    align-items: center;
+  }
+  
+  .gc-topbar__logoLink {
+    display: inline-flex;
+    align-items: center;
+  }
+  
   .gc-topbar__logoImg {
     width: 44px;
     height: 44px;
@@ -46,31 +62,48 @@
     display: block;
     transition: transform var(--transition-duration);
   }
-  .gc-topbar__logoImg:hover { transform: scale(1.06); }
+  
+  .gc-topbar__logoImg:hover {
+    transform: scale(1.06);
+  }
   
   /* Connection badge wrapper (keeps it from stretching) */
-  .gc-topbar__conn { flex: 0 0 auto; }
+  .gc-topbar__conn {
+    flex: 0 0 auto;
+  }
   
-  /* Theme toggle */
+  /* =========================
+     Theme toggle
+  ========================= */
   .gc-topbar__themeToggle {
     height: 40px;
     width: 40px;
+  
     border-radius: 12px;
     border: 0;
     background: transparent;
+  
     color: var(--color-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  
     cursor: pointer;
   }
-  .gc-topbar__themeToggle:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  /* Search */
+  .gc-topbar__themeToggle:hover {
+    color: var(--color-primary);
+    background: var(--color-hover);
+  }
+  
+  /* =========================
+     Search (desktop + mobile share same classes)
+  ========================= */
   .gc-topbar__searchForm {
     position: relative;
     display: flex;
     align-items: center;
+  
     width: clamp(200px, 26vw, 360px);
     min-width: 0;
   }
@@ -109,24 +142,31 @@
     border-radius: 999px;
     border: 0;
     background: transparent;
-    cursor: pointer;
   
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   
     color: var(--color-text);
   }
-  .gc-topbar__searchBtn:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  /* Notification */
+  .gc-topbar__searchBtn:hover {
+    color: var(--color-primary);
+    background: var(--color-hover);
+  }
+  
+  /* =========================
+     Notification bell
+  ========================= */
   .gc-topbar__notifBtn {
     height: 40px;
     width: 40px;
+  
     border-radius: 999px;
     border: 0;
-    cursor: pointer;
   
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -135,7 +175,11 @@
     background: var(--color-hover);
     color: var(--color-text);
   }
-  .gc-topbar__notifBtn:hover { color: var(--color-primary); background: var(--color-surface); }
+  
+  .gc-topbar__notifBtn:hover {
+    color: var(--color-primary);
+    background: var(--color-surface);
+  }
   
   .gc-topbar__badge {
     position: absolute;
@@ -156,29 +200,40 @@
     justify-content: center;
   }
   
-  /* Avatar */
-  .gc-topbar__avatar { position: relative; flex: 0 0 auto; }
+  /* =========================
+     Avatar menu
+  ========================= */
+  .gc-topbar__avatar {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  
   .gc-topbar__avatarBtn {
     border: 0;
     background: transparent;
     padding: 0;
+  
     cursor: pointer;
     border-radius: 999px;
     line-height: 0;
   }
+  
   .gc-topbar__avatarImg {
     width: 40px !important;
     height: 40px !important;
     max-width: 40px !important;
     max-height: 40px !important;
+  
     border-radius: 50%;
     object-fit: cover;
     display: block;
   }
+  
   .gc-topbar__avatarMenu {
     position: absolute;
     right: 0;
     top: calc(100% + 10px);
+  
     min-width: 210px;
   
     background: var(--color-surface);
@@ -186,46 +241,57 @@
     border-radius: 12px;
     box-shadow: var(--shadow-elevation-2);
     overflow: hidden;
+  
     z-index: 3100;
   }
   
   .gc-topbar__avatarMenu button {
     width: 100%;
     padding: 10px 12px;
+  
     text-align: left;
     border: 0;
     background: transparent;
+  
     cursor: pointer;
     color: var(--color-text);
   }
-  .gc-topbar__avatarMenu button:hover { background: var(--color-hover); }
   
-  /* Hamburger */
+  .gc-topbar__avatarMenu button:hover {
+    background: var(--color-hover);
+  }
+  
+  /* =========================
+     Hamburger + Mobile menu
+     IMPORTANT: desktop default is hidden
+  ========================= */
   .gc-topbar__hamburger {
     height: 40px;
     width: 40px;
+  
     border-radius: 12px;
     border: 0;
     background: transparent;
+  
     color: var(--color-text);
     cursor: pointer;
     font-size: 1.5rem;
   
-    display: inline-flex;
+    display: none; /* desktop default */
     align-items: center;
     justify-content: center;
   }
-  .gc-topbar__hamburger:hover { color: var(--color-primary); background: var(--color-hover); }
   
-  /* Hide-on-menu helper */
-  .gc-topbar__hideOnMenu {}
+  .gc-topbar__hamburger:hover {
+    color: var(--color-primary);
+    background: var(--color-hover);
+  }
   
-  /* Mobile menu dropdown */
   .gc-topbar__mobileMenu {
-    display: none;
+    display: none; /* desktop default */
   
     position: absolute;
-    top: calc(var(--top-bar-height));
+    top: var(--top-bar-height);
     right: var(--spacing-md);
   
     width: min(320px, calc(100vw - 24px));
@@ -240,30 +306,47 @@
     z-index: 3050;
   }
   
-  .gc-topbar__mobileMenu.is-open { display: flex; flex-direction: column; }
+  /* Desktop safety: even if class is-open is present, keep it hidden */
+  @media (min-width: 769px) {
+    .gc-topbar__mobileMenu.is-open {
+      display: none;
+    }
+  }
   
-  .gc-topbar__mobileSearch { width: 100%; }
+  .gc-topbar__mobileSearch {
+    width: 100%;
+  }
   
   .gc-topbar__menuBtn {
     width: 100%;
     height: 40px;
+  
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  
     background: color-mix(in srgb, var(--color-background) 86%, transparent);
     color: var(--color-text);
+  
     cursor: pointer;
     font-weight: 800;
   }
-  .gc-topbar__menuBtn:hover { background: var(--color-hover); }
+  
+  .gc-topbar__menuBtn:hover {
+    background: var(--color-hover);
+  }
+  
   .gc-topbar__menuBtn.is-danger {
     border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
   }
   
-  /* Notifications popup */
+  /* =========================
+     Notifications popup
+  ========================= */
   .gc-topbar__popup {
     position: fixed;
     inset: 0;
     z-index: var(--z-index-modal);
+  
     display: flex;
     justify-content: center;
     align-items: center;
@@ -273,11 +356,12 @@
   .gc-topbar__overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0, 0, 0, 0.5);
   }
   
   .gc-topbar__popupCard {
     position: relative;
+  
     width: min(520px, 100%);
     max-height: 80dvh;
     overflow: auto;
@@ -285,6 +369,7 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 14px;
+  
     box-shadow: var(--shadow-elevation-3);
     padding: var(--spacing-lg);
   }
@@ -296,43 +381,82 @@
   
     height: 36px;
     width: 36px;
-    border-radius: 999px;
   
+    border-radius: 999px;
     border: 0;
+  
     background: transparent;
     color: var(--color-error);
     cursor: pointer;
+  
     font-size: 1.6rem;
   }
   
-  .gc-topbar__popupTitle { margin: 0 0 12px; }
+  .gc-topbar__popupTitle {
+    margin: 0 0 12px;
+  }
   
-  .gc-topbar__notifList { list-style: none; padding: 0; margin: 0; }
-  .gc-topbar__notifEmpty { color: var(--color-text-secondary); }
+  .gc-topbar__notifList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  
+  .gc-topbar__notifEmpty {
+    color: var(--color-text-secondary);
+  }
   
   .gc-topbar__notifItem {
     padding: 10px 0;
     border-bottom: 1px solid var(--color-border);
   }
-  .gc-topbar__notifItem.is-unread { background: color-mix(in srgb, var(--color-hover) 70%, transparent); }
-  .gc-topbar__notifMsg { margin: 0 0 6px; }
-  .gc-topbar__timestamp { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  
+  .gc-topbar__notifItem.is-unread {
+    background: color-mix(in srgb, var(--color-hover) 70%, transparent);
+  }
+  
+  .gc-topbar__notifMsg {
+    margin: 0 0 6px;
+  }
+  
+  .gc-topbar__timestamp {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
   
   .gc-topbar__markRead,
   .gc-topbar__markAll {
     margin-top: 10px;
     padding: 10px 12px;
+  
     border-radius: 12px;
     border: 0;
+  
     cursor: pointer;
     background: var(--color-primary);
     color: var(--color-text);
+  
     font-weight: 800;
   }
   
-  /* Responsive rules */
+  /* =========================
+     Mobile rules
+  ========================= */
   @media (max-width: 768px) {
-    .gc-topbar { padding: 0 var(--spacing-md); }
+    .gc-topbar {
+      padding: 0 var(--spacing-md);
+    }
+  
+    /* Show hamburger only on mobile */
+    .gc-topbar__hamburger {
+      display: inline-flex;
+    }
+  
+    /* Show mobile menu only on mobile when open */
+    .gc-topbar__mobileMenu.is-open {
+      display: flex;
+      flex-direction: column;
+    }
   
     /* When menu is open, hide desktop controls that duplicate mobile ones */
     .gc-topbar--menuActive .gc-topbar__searchForm,
@@ -341,6 +465,9 @@
     }
   
     /* Compact logo */
-    .gc-topbar__logoImg { width: 36px; height: 36px; }
+    .gc-topbar__logoImg {
+      width: 36px;
+      height: 36px;
+    }
   }
   
