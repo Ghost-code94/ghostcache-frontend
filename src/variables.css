@@ -54,6 +54,30 @@
     --shadow-elevation-2: 0px 4px 6px rgba(0,0,0,0.3);
     --shadow-elevation-3: 0px 10px 20px rgba(0,0,0,0.4);
 
+      /* Radii */
+    --radius-pill: 999px;
+
+    /* Controls */
+    --control-h: 40px;
+    --control-h-sm: 36px;
+
+    /* Page gutters */
+    --page-pad: clamp(var(--spacing-md), 2vw, var(--spacing-lg));
+    --page-pad-top: calc(var(--top-bar-height) + clamp(var(--spacing-sm), 1.5vw, var(--spacing-md)));
+
+    /* “Glassy card” / panel */
+    --panel-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    --panel-border: color-mix(in srgb, var(--color-border) 70%, transparent);
+
+    /* Accent aura (used for subtle gradients/glow) */
+    --accent-cyan: rgba(0, 191, 255, 1);
+    --accent-cyan-weak: rgba(0, 191, 255, 0.14);
+    --accent-cyan-mid: rgba(0, 191, 255, 0.18);
+    --accent-cyan-strong: rgba(0, 191, 255, 0.26);
+
+    /* Modal overlay */
+    --overlay-bg: rgba(0, 0, 0, 0.72);
+
     /* Transition */
     --transition-duration: 0.3s;
     --transition-ease: ease-in-out;
@@ -90,6 +114,7 @@
 
     /* Hover & Interaction */
     --color-hover: rgba(255, 255, 255, 0.1);
+    --overlay-bg: rgba(0, 0, 0, 0.78);
 
     /* Grey Palette */
     --color-grey: #9CA3AF;
