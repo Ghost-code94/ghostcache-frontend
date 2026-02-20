@@ -1,285 +1,382 @@
 /* src/components/SearchResults.css */
+/* GhostCache: scoped styling for Search Results page */
 
-.search-results-page {
-  padding: 20px; /* Reduced padding for mobile */
-  background-color: #1a1a1a;
-  color: #ffffff;
+.gc-searchResults {
   min-height: 100vh;
+  padding: clamp(var(--spacing-md), 2vw, var(--spacing-lg));
+  padding-top: calc(var(--top-bar-height) + clamp(var(--spacing-sm), 1.5vw, var(--spacing-md)));
+  background: var(--color-background);
+  color: var(--color-text);
 }
 
-.header {
+/* Generic states */
+.gc-searchResults .loading,
+.gc-searchResults .error-message,
+.gc-searchResults p {
+  margin: 0;
+}
+
+.gc-searchResults .loading {
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  font-weight: 700;
+}
+
+.gc-searchResults .error-message {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-error) 40%, transparent);
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: color-mix(in srgb, var(--color-text) 92%, white);
+}
+
+.gc-searchResults :where(a, button, input, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+/* Header */
+.gc-searchResults .header {
   display: flex;
   align-items: center;
-  margin-bottom: 20px; /* Reduced spacing */
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
 }
 
-.header h1 {
-  color: #00ff00;
-  margin-left: 15px; /* Reduced margin */
-  font-size: 1.8rem; /* Adjust font size */
+.gc-searchResults .header h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.9rem);
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--color-primary) 75%, white);
 }
 
-.user-list {
+/* List container */
+.gc-searchResults .user-list {
   list-style: none;
   padding: 0;
   margin: 0 auto;
-  max-width: 600px;
+  width: 100%;
+  max-inline-size: 760px;
+  display: grid;
+  gap: var(--spacing-sm);
 }
 
-.user-list li {
-  background-color: #333333;
-  padding: 12px 15px; /* Adjusted padding */
-  margin-bottom: 8px; /* Reduced margin */
-  border-radius: 4px;
-  color: #ffffff;
+/* Row card */
+.gc-searchResults .user-list > li,
+.gc-searchResults .user-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: background-color 0.3s, transform 0.2s;
+  gap: var(--spacing-md);
+
+  background:
+    radial-gradient(900px 260px at 18% -10%, rgba(0,191,255,0.14), transparent 55%),
+    color-mix(in srgb, var(--color-surface) 82%, transparent);
+
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-elevation-1);
+
+  padding: 12px 14px;
+  min-width: 0;
+
+  transition:
+    transform var(--transition-duration),
+    background-color var(--transition-duration),
+    border-color var(--transition-duration);
 }
 
-.user-list li:hover {
-  background-color: #444444;
-  transform: scale(1.02);
+.gc-searchResults .user-list > li:hover,
+.gc-searchResults .user-item:hover {
+  transform: translateY(-1px);
+  background:
+    radial-gradient(900px 260px at 18% -10%, rgba(0,191,255,0.18), transparent 55%),
+    color-mix(in srgb, var(--color-hover) 55%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
 }
 
-.user-info {
+/* Clickable left block */
+.gc-searchResults .user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
   cursor: pointer;
-  flex-grow: 1; /* Allows user info to take up available space */
-  margin-right: 10px; /* Added margin to separate from buttons */
-  font-size: 16px;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  padding: 6px;
+  border-radius: 12px;
+}
+
+.gc-searchResults .user-info:hover {
+  background: color-mix(in srgb, var(--color-hover) 55%, transparent);
+}
+
+/* Avatar */
+.gc-searchResults .avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: 0 0 44px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  box-shadow: var(--shadow-elevation-1);
+}
+
+/* Details */
+.gc-searchResults .user-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gc-searchResults .user-details h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--color-text) 92%, white);
+
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.button-group {
-  display: flex;
-  gap: 8px; /* Reduced space between buttons */
+.gc-searchResults .user-details p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.view-button {
-  background-color: #007bff; /* Blue background */
-  color: #ffffff;
-  border: none;
-  padding: 8px 12px; /* Adjusted padding */
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap; /* Prevent button text from wrapping */
-  transition: background-color 0.3s, transform 0.2s;
-}
-
-.view-button:hover {
-  background-color: #0056b3;
-  transform: scale(1.05);
-}
-
-.view-button:disabled {
-  background-color: #555555;
-  cursor: not-allowed;
-}
-
-.connect-button {
-  background-color: #00ff00;
-  color: #1a1a1a;
-  border: none;
-  padding: 8px 12px; /* Adjusted padding */
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap; /* Prevent button text from wrapping */
-  transition: background-color 0.3s, transform 0.2s;
-}
-
-.connect-button:hover {
-  background-color: #00cc00;
-}
-
-.connect-button.connected {
-  background-color: #555555;
-  cursor: not-allowed;
-}
-
-.connect-button.pending {
-  background-color: #ffa500; /* Orange color for pending */
-  cursor: not-allowed;
-}
-
-/* New styles for the Message button */
-.message-button {
-  background-color: #ff69b4; /* Hot pink background */
-  color: #ffffff;
-  border: none;
-  padding: 8px 12px; /* Adjusted padding */
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap; /* Prevent button text from wrapping */
-  transition: background-color 0.3s, transform 0.2s;
-}
-
-.message-button:hover {
-  background-color: #ff1493; /* Deep pink on hover */
-  transform: scale(1.05);
-}
-
-/* Modal Styles */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-}
-
-.modal {
-  background-color: #1a1a1a;
-  padding: 15px; /* Reduced padding */
-  border-radius: 4px;
-  width: 90%; /* Changed from 500px to 90% for better mobile fit */
-  max-width: 500px;
-  box-shadow: 0 4px 20px rgba(0, 255, 0, 0.3);
-}
-
-.modal h2 {
-  color: #00ff00;
-  margin-bottom: 10px; /* Reduced margin */
-  font-size: 1.5rem; /* Adjusted font size */
-}
-
-.modal textarea {
-  width: 100%;
-  height: 80px; /* Reduced height */
-  background-color: #333333;
-  color: #ffffff;
-  border: none;
-  padding: 8px;
-  margin-bottom: 10px; /* Reduced margin */
-  resize: none;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.modal textarea::placeholder {
-  color: #aaaaaa;
-}
-
-.modal-buttons {
-  display: flex;
+/* Buttons */
+.gc-searchResults .button-group {
+  display: inline-flex;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   justify-content: flex-end;
 }
 
-.modal-buttons button {
-  background-color: #00ff00;
-  color: #1a1a1a;
-  border: none;
-  padding: 8px 12px; /* Adjusted padding */
-  border-radius: 4px;
-  font-size: 13px;
+.gc-searchResults .view-button,
+.gc-searchResults .connect-button,
+.gc-searchResults .message-button {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   cursor: pointer;
-  margin-left: 8px; /* Reduced margin */
-  transition: background-color 0.3s, transform 0.2s;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+
+  transition:
+    transform var(--transition-duration),
+    background-color var(--transition-duration),
+    border-color var(--transition-duration),
+    filter var(--transition-duration);
 }
 
-.modal-buttons button:hover {
-  background-color: #00cc00;
-  transform: scale(1.05);
+.gc-searchResults .view-button:hover,
+.gc-searchResults .connect-button:hover,
+.gc-searchResults .message-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
 }
 
-.modal-buttons button:disabled {
-  background-color: #555555;
+.gc-searchResults .view-button {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  color: var(--color-text);
+  border-color: color-mix(in srgb, var(--color-primary) 34%, transparent);
+}
+.gc-searchResults .view-button:hover {
+  background: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.gc-searchResults .view-button:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
 }
 
-.char-count {
-  font-size: 12px;
-  color: #999;
+.gc-searchResults .connect-button {
+  background: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  color: var(--color-text);
+  border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.gc-searchResults .connect-button:hover {
+  background: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+
+.gc-searchResults .connect-button.connected {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.gc-searchResults .connect-button.pending {
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none;
+  border-color: color-mix(in srgb, #ffcc00 45%, var(--color-border));
+  background: color-mix(in srgb, #ffcc00 16%, transparent);
+}
+
+.gc-searchResults .message-button {
+  border-color: color-mix(in srgb, rgba(0, 191, 255, 0.55) 55%, transparent);
+  background: color-mix(in srgb, rgba(0, 191, 255, 0.18) 55%, transparent);
+  color: color-mix(in srgb, var(--color-text) 92%, white);
+}
+.gc-searchResults .message-button:hover {
+  background: color-mix(in srgb, rgba(0, 191, 255, 0.26) 55%, transparent);
+}
+
+/* Modal */
+.gc-searchResults .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  display: grid;
+  place-items: center;
+  z-index: var(--z-index-modal);
+  padding: var(--spacing-md);
+}
+
+.gc-searchResults .modal {
+  width: min(560px, 100%);
+  border-radius: 16px;
+  padding: 14px;
+
+  background:
+    radial-gradient(900px 380px at 18% -8%, rgba(0,191,255,0.18), transparent 60%),
+    rgba(16, 16, 20, 0.72);
+
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 14px 48px rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+}
+
+.gc-searchResults .modal h2 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  color: color-mix(in srgb, rgba(0,191,255,0.85) 60%, white);
+}
+
+/* Your textarea has className="message-textarea" */
+.gc-searchResults .message-textarea {
+  width: 100%;
+  height: 92px;
+
+  background: rgba(0,0,0,0.35);
+  color: rgba(255,255,255,0.92);
+
+  border: 1px solid rgba(0,191,255,0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+
+  resize: none;
+  outline: none;
+}
+
+.gc-searchResults .message-textarea:focus {
+  border-color: rgba(0,191,255,0.6);
+  box-shadow: 0 0 0 4px rgba(0,191,255,0.18);
+}
+
+.gc-searchResults .message-textarea::placeholder {
+  color: rgba(255,255,255,0.55);
+}
+
+.gc-searchResults .char-count {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.62);
   text-align: right;
-  margin-top: -8px; /* Adjusted margin */
-  margin-bottom: 8px; /* Adjusted margin */
+  margin: 8px 2px 0;
 }
 
-.char-count.warning {
-  color: #ff4d4d; /* Red color when 10 or fewer characters remain */
+.gc-searchResults .char-count.warning {
+  color: color-mix(in srgb, var(--color-error) 75%, white);
 }
 
-/* Responsive Design */
+.gc-searchResults .modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
 
+/* Your modal buttons have class send-button/cancel-button */
+.gc-searchResults .send-button,
+.gc-searchResults .cancel-button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0,191,255,0.28);
+  background: rgba(0,191,255,0.10);
+  color: rgba(255,255,255,0.92);
+  cursor: pointer;
+  font-weight: 800;
+
+  transition:
+    transform var(--transition-duration),
+    background-color var(--transition-duration),
+    border-color var(--transition-duration);
+}
+
+.gc-searchResults .send-button:hover,
+.gc-searchResults .cancel-button:hover {
+  transform: translateY(-1px);
+  background: rgba(0,191,255,0.16);
+  border-color: rgba(0,191,255,0.55);
+}
+
+.gc-searchResults .send-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Make cancel slightly more muted */
+.gc-searchResults .cancel-button {
+  border-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-hover) 55%, transparent);
+}
+
+/* Responsive */
 @media (max-width: 768px) {
-  .search-results-page {
-    padding: 15px 10px;
-  }
-
-  .header {
+  .gc-searchResults .user-list > li,
+  .gc-searchResults .user-item {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
-  .header h1 {
-    margin-left: 0;
-    margin-top: 10px;
-    font-size: 1.4rem; /* Further reduced font size */
-  }
-
-  .user-list {
-    max-width: 100%;
-  }
-
-  .user-list li {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .button-group {
-    width: 100%;
+  .gc-searchResults .button-group {
     justify-content: flex-start;
-    margin-top: 10px;
-    gap: 6px; /* Adjust gap if needed */
   }
 
-  .view-button,
-  .connect-button,
-  .message-button {
-    width: 48%; /* Adjust buttons to take up half the width */
+  .gc-searchResults .view-button,
+  .gc-searchResults .connect-button,
+  .gc-searchResults .message-button {
+    width: 48%;
   }
 }
 
 @media (max-width: 480px) {
-  .header h1 {
-    font-size: 1.2rem;
+  .gc-searchResults .view-button,
+  .gc-searchResults .connect-button,
+  .gc-searchResults .message-button {
+    width: 100%;
   }
 
-  .view-button,
-  .connect-button,
-  .message-button {
-    width: 100%; /* Stack buttons vertically on very small screens */
-    margin: 5px 0;
+  .gc-searchResults .modal {
+    padding: 12px;
   }
 
-  .modal {
-    padding: 10px;
-  }
-
-  .modal h2 {
-    font-size: 1.3rem;
-  }
-
-  .modal textarea {
-    height: 60px;
-  }
-
-  .modal-buttons button {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  .char-count {
-    font-size: 10px;
+  .gc-searchResults .message-textarea {
+    height: 72px;
   }
 }

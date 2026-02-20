@@ -1,5 +1,5 @@
 import React from 'react';
 
 export default function Empty() {
-  return <p>No users found.</p>;
+  return <p className="gc-searchResults__empty">No users found.</p>;
 }
