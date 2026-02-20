@@ -1,11 +1,27 @@
 // src/utils/api.js
 import { toast } from 'react-toastify';
+import { UI } from '../ui/constants';
 
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
 
-const TOAST_CONTAINER = 'root-toaster';
-const toastOpts = (id) => ({ containerId: TOAST_CONTAINER, toastId: id });
+const TOAST_CONTAINER = UI.toastContainer.containerId;
+
+const toastOpts = (id) => ({
+  containerId: TOAST_CONTAINER,
+  toastId: id,
+  ...UI.toast,
+});
+
+const shown = new Map(); // key -> timestamp
+
+function toastOnce(key, fn, ttlMs = 3000) {
+  const now = Date.now();
+  const last = shown.get(key) || 0;
+  if (now - last < ttlMs) return;
+  shown.set(key, now);
+  fn();
+}
 
 /**
  * Read a cookie value (last non-empty), safely URL-decodes it.
@@ -162,7 +178,31 @@ export const apiFetch = async (endpoint, options = {}) => {
 
     // ✅ Toast on subscription/tier/quota requirement
     if (response.status === 402) {
-      toast.error(message || 'Subscription required. Please upgrade to continue.', toastOpts('subscription-required'));
+      toastOnce('subscription-required', () => {
+        toast.error(
+          message || 'Subscription required. Please upgrade to continue.',
+          toastOpts('subscription-required')
+        );
+      }, 5000);
+    }
+
+    if (response.status === 401) {
+      // Optional: avoid toast if you auto-redirect to login elsewhere
+      toastOnce('unauthorized', () => {
+        toast.error('Your session expired. Please log in again.', toastOpts('auth-expired'));
+      }, 5000);
+    }
+  
+    if (response.status === 429) {
+      toastOnce('rate-limit', () => {
+        toast.info('Slow down a bit. Too many requests.', toastOpts('rate-limit'));
+      }, 3000);
+    }
+  
+    if (response.status >= 500) {
+      toastOnce('server-error', () => {
+        toast.error('Server error. Please try again soon.', toastOpts('server-error'));
+      }, 4000);
     }
 
     const err = new Error(message);
