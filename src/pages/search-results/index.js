@@ -1,7 +1,5 @@
 import React from 'react';
 import './SearchResults.css';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 
 import { useSearchResults } from './useSearchResults';
 import Header from './components/Header';
@@ -11,12 +9,14 @@ import ErrorState from './components/ErrorState';
 import UserList from './components/UserList';
 import MessageModal from './components/MessageModal';
 
+import { UI } from '../../ui/constants';
+
 export default function SearchResultsPage() {
   const s = useSearchResults();
 
   if (s.loading || s.authLoading) {
     return (
-      <div className="search-results-page">
+      <div className="gc-searchResults">
         <Loading />
       </div>
     );
@@ -24,25 +24,23 @@ export default function SearchResultsPage() {
 
   if (s.error) {
     return (
-      <div className="search-results-page">
+      <div className="gc-searchResults">
         <ErrorState message={s.error} />
-        <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
       </div>
     );
   }
 
   if (s.users.length === 0) {
     return (
-      <div className="search-results-page">
+      <div className="gc-searchResults">
         <Header query={s.query} />
         <Empty />
-        <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
       </div>
     );
   }
 
   return (
-    <div className="search-results-page">
+    <div className="gc-searchResults">
       <Header query={s.query} />
 
       <UserList
@@ -62,11 +60,9 @@ export default function SearchResultsPage() {
           onSend={s.handleSendMessage}
           onClose={() => s.setShowModal(false)}
           textareaRef={s.messageTextareaRef}
-          maxChars={100}
+          maxChars={UI.searchResults.messageMaxChars}
         />
       )}
-
-      <ToastContainer position="top-right" autoClose={5000} hideProgressBar />
     </div>
   );
 }

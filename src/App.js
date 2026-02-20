@@ -1,17 +1,18 @@
 // src/App.js
 import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+
+import { UI } from './ui/constants';
 
 import LandingPage from './pages/landing';
 import Dashboard from './components/Dashboard';
 
-// 🔐 add this:
 import { initKeyStorage } from './crypto/e2eeKeys.js';
 
-import PrivacyPage from "./pages/privacy/privacy";
-import TermsPage from "./pages/terms/terms";
+import PrivacyPage from './pages/privacy/privacy';
+import TermsPage from './pages/terms/terms';
 
 const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
 const MindMapPage         = lazy(() => import('./pages/mindmap'));
@@ -36,22 +37,12 @@ const Login               = lazy(() => import('./pages/login'));
 
 export default function App() {
   useEffect(() => {
-    // Initialize persistent IndexedDB storage + migrate any legacy localStorage blobs.
     initKeyStorage().catch(() => { /* best-effort */ });
   }, []);
 
   return (
     <div>
-      <ToastContainer
-        containerId="root-toaster"
-        position="top-right"
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        style={{ zIndex: 2147483647 }}
-      />
+      <ToastContainer {...UI.toastContainer} />
 
       <Suspense fallback={<div>Loading…</div>}>
         <Routes>
