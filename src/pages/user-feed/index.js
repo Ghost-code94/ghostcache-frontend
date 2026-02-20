@@ -1,6 +1,5 @@
 import React from 'react';
 import './UserFeed.css';
-import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { useUserFeed } from './useUserFeed';
@@ -16,7 +15,6 @@ export default function UserFeedPage() {
       <div className="user-feed-page page">
         <div className="container">
           <Loading />
-          <ToastContainer />
         </div>
       </div>
     );
@@ -30,7 +28,6 @@ export default function UserFeedPage() {
             message={s.error}
             onBack={() => (window.location.href = '/inbox')}
           />
-          <ToastContainer />
         </div>
       </div>
     );
@@ -41,7 +38,6 @@ export default function UserFeedPage() {
       <div className="container">
         <h2 className="feed-title">User Feed</h2>
         <FeedItems items={s.feedItems} />
-        <ToastContainer />
       </div>
     </div>
   );

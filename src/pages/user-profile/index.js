@@ -1,6 +1,5 @@
 import React from 'react';
 import './UserProfile.css';
-import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { useUserProfile } from './useUserProfile';
@@ -16,7 +15,6 @@ export default function UserProfilePage() {
     return (
       <div className="user-profile">
         <Loading />
-        <ToastContainer />
       </div>
     );
   }
@@ -26,9 +24,6 @@ export default function UserProfilePage() {
       <div className="profile-header">
         <h2>Edit Profile</h2>
       </div>
-
-      <ToastContainer />
-
       <form onSubmit={s.handleSubmit} className="profile-form" aria-label="Edit Profile Form">
         <AvatarSection
           avatarPreview={s.avatarPreview}

@@ -1,6 +1,5 @@
 import { useState, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { AuthContext } from '../../context/AuthContext';
 
 export function useLandingAuth() {
@@ -48,16 +47,13 @@ export function useLandingAuth() {
       const result = await signup(formData);
       if (result.success) {
         setShowCreateAccount(false);
-        toast.success(result.message || 'Account created successfully! Check your email to verify.');
       } else {
         const msg = result.error || 'Failed to create account.';
         setCreateResponseMessage(msg);
-        toast.error(msg);
       }
     } catch (err) {
       console.error('Error during account creation:', err);
       setCreateResponseMessage('An error occurred. Please try again.');
-      toast.error('An error occurred. Please try again.');
     } finally {
       setIsSubmittingCreate(false);
     }
@@ -73,12 +69,10 @@ export function useLandingAuth() {
       const result = await login(loginData);
       if (result.success) {
         setShowLogin(false);
-        toast.success('Logged in successfully!');
         navigate('/dashboard');
       } else {
         const msg = result.error || 'Failed to login.';
         setLoginResponseMessage(msg);
-        toast.error(msg);
         if (result.error === 'unverified_email') {
           setShowResendVerification(true);
           setResendEmail(loginData.email);
@@ -87,7 +81,6 @@ export function useLandingAuth() {
     } catch (err) {
       console.error('Error during login:', err);
       setLoginResponseMessage('An error occurred. Please try again.');
-      toast.error('An error occurred. Please try again.');
     } finally {
       setIsSubmittingLogin(false);
     }
@@ -95,24 +88,17 @@ export function useLandingAuth() {
 
   const handleResendVerification = useCallback(async () => {
     if (!resendEmail) {
-      toast.error('No email available to resend verification.');
       return;
     }
     try {
       const result = await resendVerificationEmail(resendEmail);
       if (result.success) {
-        toast.success(result.message || 'Verification email sent.');
         setShowResendVerification(false);
-      } else {
-        toast.error(result.error || 'Failed to resend verification email.');
       }
     } catch (err) {
       console.error('Error resending verification email:', err);
-      toast.error('An error occurred while resending the verification email.');
     }
   }, [resendEmail, resendVerificationEmail]);
-
-  const toastInfo = useCallback((msg) => toast.info(msg), []);
 
   return {
     // state
@@ -135,6 +121,5 @@ export function useLandingAuth() {
     handleLogin,
     handleResendVerification,
     handleGoogle,
-    toastInfo,
   };
 }

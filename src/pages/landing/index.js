@@ -4,7 +4,6 @@ import Modal from 'react-modal';
 import './LandingPage.css';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
-import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { useLandingAuth } from './useLandingAuth';
@@ -33,8 +32,6 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
-      <ToastContainer />
-
       <section id="home" className="home-container" data-aos="fade-in">
         <Hero />
 
