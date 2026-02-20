@@ -10,7 +10,7 @@ import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys
 import { encryptForRecipient, decryptFromSender } from '../../crypto/e2ee';
 // ⬇️ IndexedDB helpers for import/export
 import { idbGet, idbSet } from '../../crypto/persist';
-import { notify } from '../../utils/toast';
+import { notify } from '../../ui/toast';
 
 const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 const PREFER_E2EE = E2EE_MODE !== 'off';
