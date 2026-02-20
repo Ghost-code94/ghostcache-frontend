@@ -86,6 +86,16 @@
     --z-index-top-bar: 1000;
     --z-index-modal: 1000;
     --z-index-floating-button: 2000;
+
+
+    --page-pad: clamp(var(--spacing-md), 2vw, var(--spacing-lg));
+    --page-pad-top: calc(var(--top-bar-height) + clamp(var(--spacing-sm), 1.5vw, var(--spacing-md)));
+
+    --panel-bg: color-mix(in srgb, var(--color-surface) 72%, transparent);
+    --panel-border: color-mix(in srgb, var(--color-border) 70%, transparent);
+
+    --radius-pill: 999px;
+    --control-h: 40px;
 }
 
 /* =========================
