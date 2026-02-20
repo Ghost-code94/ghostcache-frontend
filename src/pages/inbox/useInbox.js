@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
@@ -11,17 +10,12 @@ import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys
 import { encryptForRecipient, decryptFromSender } from '../../crypto/e2ee';
 // ⬇️ IndexedDB helpers for import/export
 import { idbGet, idbSet } from '../../crypto/persist';
+import { notify } from '../../utils/toast';
 
 const E2EE_MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 const PREFER_E2EE = E2EE_MODE !== 'off';
 const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
-
-// ---- toast helpers (single container + toastId everywhere) ----
-const T = (id) => ({ containerId: 'root-toaster', toastId: id });
-const tSuccess = (id, msg) => toast.success(msg, T(id));
-const tError   = (id, msg) => toast.error(msg, T(id));
-const tInfo    = (id, msg) => toast.info(msg, T(id));
 
 export function useInbox() {
   const [inboxMessages, setInboxMessages] = useState([]);
@@ -173,7 +167,7 @@ export function useInbox() {
 
   // --- Generate/publish key on demand (button) ---
   const handleGenerateKey = useCallback(async () => {
-    if (!user?.id) { tError('gen-no-login', 'Please log in first.'); return; }
+    if (!user?.id) { notify.error('gen-no-login', 'Please log in first.'); return; }
     if (isKeyBusy) return;
     setIsKeyBusy(true);
     try {
@@ -187,11 +181,11 @@ export function useInbox() {
         setSelfE2EEReady(true);
       }
 
-      tSuccess('gen-success', 'E2EE enabled on this device.');
+      notify.success('gen-success', 'E2EE enabled on this device.');
       await fetchData();
     } catch (e) {
       console.error('E2EE setup failed:', e);
-      tError('gen-error', e?.message || 'E2EE setup failed.');
+      notify.error('gen-error', e?.message || 'E2EE setup failed.');
     } finally {
       setIsKeyBusy(false);
     }
@@ -232,8 +226,8 @@ export function useInbox() {
   }, [fetchActiveKey, myActiveKeyId, user]);
 
   const handleReplySend = useCallback(async () => {
-    if (!replyText.trim()) { tError('send-empty', 'Please enter a message.'); return; }
-    if (replyText.length > 4000) { tError('send-too-long', 'Message too long (max 4000 characters).'); return; }
+    if (!replyText.trim()) { notify.error('send-empty', 'Please enter a message.'); return; }
+    if (replyText.length > 4000) { notify.error('send-too-long', 'Message too long (max 4000 characters).'); return; }
 
     setIsSending(true);
     try {
@@ -241,7 +235,7 @@ export function useInbox() {
 
       if (!PREFER_E2EE) {
         await sendPlaintext(recipientId, replyText);
-        tSuccess('send-plain-ok', 'Message sent (plaintext).');
+        notify.success('send-plain-ok', 'Message sent (plaintext).');
         setReplyText('');
         await fetchData();
         return;
@@ -249,23 +243,23 @@ export function useInbox() {
 
       try {
         await sendE2EE(recipientId, replyText);
-        tSuccess('send-e2ee-ok', 'Message sent (E2EE).');
+        notify.success('send-e2ee-ok', 'Message sent (E2EE).');
         setReplyText('');
         await fetchData();
       } catch (e) {
         if (!REQUIRE_E2EE) {
           await sendPlaintext(recipientId, replyText);
-          tInfo('send-fallback', 'Message sent without encryption (recipient not E2EE-ready).');
+          notify.info('send-fallback', 'Message sent without encryption (recipient not E2EE-ready).');
           setReplyText('');
           await fetchData();
         } else {
           const who = labelFor(selectedUser);
-          tError('send-e2ee-required', e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`);
+          notify.error('send-e2ee-required', e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`);
         }
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      tError('send-error', error.message || 'Failed to send message.');
+      notify.error('send-error', error.message || 'Failed to send message.');
     } finally {
       setIsSending(false);
     }
@@ -275,11 +269,11 @@ export function useInbox() {
     const messageIds = group.messages.map((m) => m.id);
     try {
       await Promise.all(messageIds.map((id) => apiFetch(`messages/${id}`, { method: 'DELETE' })));
-      tSuccess('conv-deleted', 'Conversation deleted!');
+      notify.success('conv-deleted', 'Conversation deleted!');
       await fetchData();
     } catch (error) {
       console.error('Failed to delete conversation:', error);
-      tError('conv-delete-failed', 'Failed to delete conversation.');
+      notify.error('conv-delete-failed', 'Failed to delete conversation.');
     }
   }, [fetchData]);
 
@@ -316,7 +310,7 @@ export function useInbox() {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      if (!user?.id) { tError('export-no-login', 'Please log in first.'); return; }
+      if (!user?.id) { notify.error('export-no-login', 'Please log in first.'); return; }
 
       const [pub, sBox, sNonce, sSalt, wcBox, wcIv, wcSalt, wcIter] = await Promise.all([
         idbGet('e2ee:pub'),
@@ -329,7 +323,7 @@ export function useInbox() {
         idbGet('e2ee:skpw2:iter'),
       ]);
 
-      if (!pub) { tError('export-no-pub', 'No public key found on this device. Generate keys first.'); return; }
+      if (!pub) { notify.error('export-no-pub', 'No public key found on this device. Generate keys first.'); return; }
 
       const payload = {
         version: 1,
@@ -340,12 +334,12 @@ export function useInbox() {
       if (wcBox && wcIv && wcSalt && wcIter) payload.wc = { box: wcBox, iv: wcIv, salt: wcSalt, iter: Number(wcIter) || 310000 };
 
       if (!payload.sodium && !payload.wc) {
-        tError('export-no-priv', 'No encrypted private key found. Unlock or generate a key first.');
+        notify.error('export-no-priv', 'No encrypted private key found. Unlock or generate a key first.');
         return;
       }
 
       await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
-      tSuccess('export-ok', 'Encrypted key backup uploaded to cloud.');
+      notify.success('export-ok', 'Encrypted key backup uploaded to cloud.');
     } catch (err) {
       console.error('Export backup failed:', err);
     } finally {
@@ -357,12 +351,12 @@ export function useInbox() {
     if (isImporting) return;
     setIsImporting(true);
     try {
-      if (!user?.id) { tError('import-no-login', 'Please log in first.'); return; }
+      if (!user?.id) { notify.error('import-no-login', 'Please log in first.'); return; }
 
       const data = await apiFetch('e2ee/backup', { method: 'GET' }); // server returns the JSON blob
 
       if (!data || typeof data !== 'object' || !data.pub) {
-        tError('import-bad-format', 'Invalid backup format.');
+        notify.error('import-bad-format', 'Invalid backup format.');
         return;
       }
 
@@ -383,7 +377,7 @@ export function useInbox() {
         ]);
       }
 
-      tSuccess('import-ok', 'Encrypted key backup restored on this device.');
+      notify.success('import-ok', 'Encrypted key backup restored on this device.');
 
       // Refresh keyId indicator (best-effort)
       try {
@@ -393,7 +387,7 @@ export function useInbox() {
       } catch { /* ignore */ }
     } catch (err) {
       if (err?.status === 404) {
-        tInfo('import-404', 'No cloud backup found for this account.');
+        notify.info('import-404', 'No cloud backup found for this account.');
       } else {
         console.error('Import backup failed:', err);
       }
