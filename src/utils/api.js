@@ -1,6 +1,6 @@
 // src/utils/api.js
 import { UI } from '../ui/constants';
-import { notify } from '../ui/notify';
+import { notify } from '../ui/toast';
 
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
