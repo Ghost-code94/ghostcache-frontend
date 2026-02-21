@@ -1,6 +1,5 @@
 import { useState, useEffect, useContext, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
@@ -11,18 +10,40 @@ import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import { ensureMessagingKey } from '../../crypto/e2eeKeys';
 import { encryptForRecipient } from '../../crypto/e2ee';
 
+const isUnauthorized = (err) =>
+  err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
+
 export function useAcceptedConnections() {
   const { user, loading: authLoading } = useContext(AuthContext);
   const { cacheBustValues } = useContext(WebSocketContext);
   const navigate = useNavigate();
 
-  // ✅ NEW: self searchable username
+  // ✅ self searchable username
   const [selfUsername, setSelfUsername] = useState('');
 
   // data (paged)
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // This `error` is used by the page’s error card. Keep it for “screen-level” failures.
   const [error, setError] = useState('');
+
+  // Inline banner messages (replaces former success/info toasts)
+  const [uiMessage, setUiMessage] = useState('');
+  const [uiError, setUiError] = useState('');
+
+  // auto-clear banner messages
+  useEffect(() => {
+    if (!uiMessage) return;
+    const t = setTimeout(() => setUiMessage(''), 2500);
+    return () => clearTimeout(t);
+  }, [uiMessage]);
+
+  useEffect(() => {
+    if (!uiError) return;
+    const t = setTimeout(() => setUiError(''), 3500);
+    return () => clearTimeout(t);
+  }, [uiError]);
 
   // pagination
   const [page, setPage] = useState(1);
@@ -44,7 +65,7 @@ export function useAcceptedConnections() {
   const [isKeyBusy, setIsKeyBusy] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
 
-  // ✅ NEW: fetch /api/user-info to learn username
+  // ✅ fetch /api/user-info to learn username
   const fetchSelfUserInfo = useCallback(async () => {
     if (!user?.id) {
       setSelfUsername('');
@@ -53,13 +74,11 @@ export function useAcceptedConnections() {
     try {
       const info = await apiFetch(`user-info?v=${Date.now()}`, { method: 'GET' });
       setSelfUsername(info?.username || '');
-    } catch (e) {
-      // not fatal; page can still work
+    } catch {
       setSelfUsername('');
     }
   }, [user?.id]);
 
-  // call once when user becomes available
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
@@ -136,20 +155,21 @@ export function useAcceptedConnections() {
       if (authLoading) return;
 
       if (!user) {
-        toast.error('You are not logged in. Please log in.', { containerId: 'root-toaster' });
         setLoading(false);
         navigate('/login');
         return;
       }
 
       setLoading(true);
+      setUiError('');
+      setUiMessage('');
+
       try {
         const data = await apiFetch(`connections/accepted?page=${nextPage}&limit=${limit}`, {
-          method: 'GET'
+          method: 'GET',
         });
 
         const items = Array.isArray(data?.acceptedConnections) ? data.acceptedConnections : [];
-
         setHasMore(items.length === limit);
 
         setConnections((prev) => {
@@ -162,15 +182,18 @@ export function useAcceptedConnections() {
         setError('');
       } catch (err) {
         console.error('Error fetching accepted connections:', err?.message);
-        setError(err?.message || 'Failed to fetch connections.');
 
-        if (String(err?.message || '') === 'Unauthorized') {
+        if (isUnauthorized(err)) {
           navigate('/login');
           return;
         }
 
-        toast.error(err?.message || 'Failed to fetch connections.', { containerId: 'root-toaster' });
+        // Keep page-level error for the error card only when it’s the primary load
+        const msg = err?.message || 'Failed to fetch connections.';
+        setError(msg);
+
         if (!append) setConnections([]);
+        // No toast here: apiFetch handles its centralized error toasts
       } finally {
         setLoading(false);
       }
@@ -195,7 +218,7 @@ export function useAcceptedConnections() {
     onLoadMore: loadNextPage,
     enabled: initialLoaded && hasMore && !loading,
     rootMargin: '600px 0px',
-    threshold: 0.01
+    threshold: 0.01,
   });
 
   const renderedConnections = useMemo(() => {
@@ -212,14 +235,19 @@ export function useAcceptedConnections() {
 
   /* ───────────────────────── UI actions ───────────────────────── */
 
-  const handleViewProfile = useCallback((userId) => {
-    navigate(`/profile/${userId}`);
-  }, [navigate]);
+  const handleViewProfile = useCallback(
+    (userId) => {
+      navigate(`/profile/${userId}`);
+    },
+    [navigate]
+  );
 
   const handleOpenSendMessageModal = useCallback(
     async (u) => {
       setSelectedUser(u);
       setShowModal(true);
+      setUiError('');
+      setUiMessage('');
       await probeSelfKey();
     },
     [probeSelfKey]
@@ -229,6 +257,8 @@ export function useAcceptedConnections() {
     setShowModal(false);
     setSelectedUser(null);
     setMessage('');
+    setUiError('');
+    setUiMessage('');
   }, []);
 
   const handleToggleMenu = useCallback((userId, event) => {
@@ -238,44 +268,57 @@ export function useAcceptedConnections() {
 
   const handleRemoveConnection = useCallback(
     async (targetUserId) => {
+      setUiError('');
+      setUiMessage('');
       try {
         await apiFetch('connections/remove', { method: 'DELETE', body: { targetUserId } });
-        toast.success('Connection successfully removed', { containerId: 'root-toaster' });
         setMenuOpenFor(null);
+
+        // Success feedback (replaces toast.success)
+        setUiMessage('Connection successfully removed.');
 
         resetPagination();
         fetchConnectionsPage({ nextPage: 1, append: false });
       } catch (err) {
-        toast.error(`Failed to remove connection: ${err?.message}`, { containerId: 'root-toaster' });
+        if (isUnauthorized(err)) {
+          navigate('/login');
+          return;
+        }
+        setUiError(err?.message ? `Failed to remove connection: ${err.message}` : 'Failed to remove connection.');
         console.error(err);
       }
     },
-    [resetPagination, fetchConnectionsPage]
+    [resetPagination, fetchConnectionsPage, navigate]
   );
 
   const handleGenerateKey = useCallback(async () => {
     if (!user?.id) {
-      toast.error('Please log in first.', { containerId: 'root-toaster' });
+      navigate('/login');
       return;
     }
     if (isKeyBusy) return;
 
     setIsKeyBusy(true);
+    setUiError('');
+    setUiMessage('');
+
     try {
       await ensureMessagingKey(user);
       await probeSelfKey();
-      toast.success('E2EE enabled on this device.', { containerId: 'root-toaster' });
+      setUiMessage('E2EE enabled on this device.');
     } catch (e) {
       console.error('E2EE setup failed:', e);
-      toast.error(e?.message || 'E2EE setup failed.', { containerId: 'root-toaster' });
+      setUiError(e?.message || 'E2EE setup failed.');
     } finally {
       setIsKeyBusy(false);
     }
-  }, [user, isKeyBusy, probeSelfKey]);
+  }, [user, isKeyBusy, probeSelfKey, navigate]);
 
   const sendE2EE = useCallback(
     async (recipientId, content) => {
-      try { await ensureMessagingKey(user); } catch (_) {}
+      try {
+        await ensureMessagingKey(user);
+      } catch (_) {}
       await probeSelfKey();
 
       let rec = await fetchActiveKey(recipientId);
@@ -291,8 +334,8 @@ export function useAcceptedConnections() {
             ciphertext: enc.ciphertext,
             recipientKeyId: target.keyId,
             senderKeyId: myActiveKeyId || null,
-            senderEphemeralPubKey: enc.senderEphemeralPubKey
-          }
+            senderEphemeralPubKey: enc.senderEphemeralPubKey,
+          },
         });
       };
 
@@ -301,9 +344,7 @@ export function useAcceptedConnections() {
       } catch (err) {
         const msg = String(err?.message || '');
         const isStale =
-          err?.status === 409 ||
-          /STALE_RECIPIENT_KEY/i.test(msg) ||
-          err?.data?.error === 'STALE_RECIPIENT_KEY';
+          err?.status === 409 || /STALE_RECIPIENT_KEY/i.test(msg) || err?.data?.error === 'STALE_RECIPIENT_KEY';
 
         if (!isStale) throw err;
 
@@ -316,35 +357,40 @@ export function useAcceptedConnections() {
   );
 
   const handleSendMessage = useCallback(async () => {
+    setUiError('');
+    setUiMessage('');
+
     if (!message.trim()) {
-      toast.warn('Message cannot be empty.', { containerId: 'root-toaster' });
+      setUiError('Message cannot be empty.');
       return;
     }
+
     try {
+      // Ensure sender has key
       if (!selfE2EEReady) {
-        try { await handleGenerateKey(); } catch {}
-        if (!selfE2EEReady) {
-          toast.error('Enable E2EE first: click “Generate E2EE Key”.', { containerId: 'root-toaster' });
-          return;
-        }
+        await handleGenerateKey();
+        // Re-probe in case state update is async
+        await probeSelfKey();
+      }
+
+      if (!selfE2EEReady) {
+        setUiError('Enable E2EE first: click “Generate E2EE Key”.');
+        return;
       }
 
       await sendE2EE(selectedUser.id, message.trim());
-      toast.success('Message sent (E2EE)!', { containerId: 'root-toaster' });
+      setUiMessage('Message sent (E2EE)!');
       handleCloseModal();
     } catch (error) {
-      const notReady =
-        /No active public key/i.test(String(error?.message || '')) || error?.status === 404;
+      const notReady = /No active public key/i.test(String(error?.message || '')) || error?.status === 404;
 
       if (notReady) {
-        toast.error('Recipient has not enabled E2EE yet. Ask them to generate their E2EE key.', {
-          containerId: 'root-toaster'
-        });
+        setUiError('Recipient has not enabled E2EE yet. Ask them to generate their E2EE key.');
       } else {
-        toast.error(`Error: ${error?.message || 'failed to send'}`, { containerId: 'root-toaster' });
+        setUiError(error?.message ? `Error: ${error.message}` : 'Failed to send message.');
       }
 
-      if (String(error?.message || '') === 'Unauthorized') navigate('/login');
+      if (isUnauthorized(error)) navigate('/login');
     }
   }, [
     message,
@@ -353,7 +399,8 @@ export function useAcceptedConnections() {
     handleCloseModal,
     sendE2EE,
     selfE2EEReady,
-    handleGenerateKey
+    handleGenerateKey,
+    probeSelfKey,
   ]);
 
   return {
@@ -361,7 +408,7 @@ export function useAcceptedConnections() {
     connections: renderedConnections,
     cacheBustValues,
 
-    // ✅ expose these (your page references initialLoaded)
+    // pagination
     initialLoaded,
     page,
     limit,
@@ -370,6 +417,11 @@ export function useAcceptedConnections() {
 
     isLoading: loading || authLoading,
     error,
+
+    // inline feedback replacing success/info toasts
+    uiMessage,
+    uiError,
+
     showModal,
     selectedUser,
     message,
@@ -381,7 +433,7 @@ export function useAcceptedConnections() {
     isKeyBusy,
     myActiveKeyId,
 
-    // ✅ NEW: self username for UI
+    // self username
     selfUsername,
 
     setMessage,
@@ -392,6 +444,6 @@ export function useAcceptedConnections() {
     handleSendMessage,
     handleToggleMenu,
     handleRemoveConnection,
-    handleGenerateKey
+    handleGenerateKey,
   };
 }

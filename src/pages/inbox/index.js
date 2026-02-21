@@ -14,9 +14,6 @@ export default function Inbox() {
 
   return (
     <div className="inbox-page">
-      {/* No local ToastContainer here; use the one in App */}
-
-      {/* Top bar with status + actions */}
       <div
         className="inbox-topbar"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}
