@@ -1,22 +1,21 @@
 // src/features/askAi/hooks/useOpenAiQuery.js
 import { useState, useRef, useCallback } from 'react';
-import { toast } from 'react-toastify';
 import { apiFetch } from '../../utils/api';
 
 /**
  * useOpenAiQuery
- * - Accepts { selectedMapName, isDrawingMode } from the parent. (selectedMapId kept only for legacy callers)
- * - The UI's dropdown-provided map **name** is the single source of truth.
- * - The backend is responsible for resolving/creating and using the map **id**.
- * - If isDrawingMode is true, the hook prepends "/draw " to the user question.
+ * - selectedMapName is the single source of truth (map id is legacy-only for cache scoping).
+ * - Backend resolves/creates and uses the map id.
+ * - If isDrawingMode is true, prepends "/draw " to the user question.
  * - Sends { question, mapName } to POST /api/chat. (mapId is NOT sent)
  * - Local cache key is scoped primarily by mapName (with legacy id appended only if provided).
- * - Understands draw_ops_result responses and shows a friendly toast.
+ * - No toast usage here: toasts are centralized in apiFetch.
+ * - Hook exposes `error` for inline UI feedback where appropriate.
  */
 export function useOpenAiQuery(options = {}) {
   const {
-    selectedMapId,                 // legacy/back-compat only (ignored in request body)
-    selectedMapName,               // 👈 single source of truth from dropdown
+    selectedMapId, // legacy/back-compat only (ignored in request body)
+    selectedMapName, // single source of truth from dropdown
     isDrawingMode: externalDrawingMode,
   } = options;
 
@@ -29,7 +28,7 @@ export function useOpenAiQuery(options = {}) {
   const [isApiSettingsOpen, setIsApiSettingsOpen] = useState(false);
 
   // Internal drawing toggle (kept for backward-compat),
-  // but we prefer the external flag if provided.
+  // but prefer the external flag if provided.
   const [internalDrawingMode, setInternalDrawingMode] = useState(false);
   const effectiveDrawingMode =
     typeof externalDrawingMode === 'boolean' ? externalDrawingMode : internalDrawingMode;
@@ -51,29 +50,30 @@ export function useOpenAiQuery(options = {}) {
     setError('');
   }, []);
 
-  const handleCopy = useCallback(() => {
+  // No toast here; let UI show a subtle "Copied" state if desired
+  const handleCopy = useCallback(async () => {
     if (!answer) return;
-    navigator.clipboard
-      .writeText(answer)
-      .then(() => toast.success('Answer copied to clipboard!'))
-      .catch(() => toast.error('Failed to copy answer.'));
+    try {
+      await navigator.clipboard.writeText(answer);
+      // Optional: expose a "copied" state if your UI wants it (not included here)
+    } catch {
+      setError('Failed to copy answer.');
+    }
   }, [answer]);
 
   const handleQuery = useCallback(
     async (event) => {
       event?.preventDefault?.();
 
-      if (!question.trim()) {
-        const msg = 'Please enter a question.';
-        setError(msg);
+      const trimmed = question.trim();
+      if (!trimmed) {
+        setError('Please enter a question.');
         return;
       }
 
-      // In drawing mode, we require a target map **name** (from the UI dropdown).
+      // Drawing mode requires a target map name
       if (effectiveDrawingMode && !selectedMapName) {
-        const msg = 'Please select a target map before using Drawing Mode.';
-        setError(msg);
-        toast.error(msg);
+        setError('Please select a target map before using Drawing Mode.');
         return;
       }
 
@@ -81,31 +81,29 @@ export function useOpenAiQuery(options = {}) {
       setError('');
       setAnswer('');
 
-      // Build the actual prompt (prepend /draw in Drawing Mode)
-      const effectiveQuestion = effectiveDrawingMode ? `/draw ${question}` : question;
+      const effectiveQuestion = effectiveDrawingMode ? `/draw ${trimmed}` : trimmed;
 
-      // Cache key: primarily by mapName; include legacy id only if parent still passes it.
+      // Cache key: primarily by mapName; include legacy id only if provided
       const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}`;
 
       // cache hit
-      if (queryCache.current[cacheKey]) {
-        setAnswer(queryCache.current[cacheKey]);
+      const cached = queryCache.current[cacheKey];
+      if (cached) {
+        setAnswer(cached);
         setIsLoading(false);
         return;
       }
 
       try {
-        // Always send mapName; backend resolves/creates the id and performs ops.
         const body = {
           question: effectiveQuestion,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
-          // ❌ intentionally NOT sending mapId; backend is the authority
+          // intentionally NOT sending mapId; backend is the authority
         };
 
         const response = await apiFetch('chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body, // apiFetch will JSON stringify plain objects + set content-type
         });
 
         // Normal chat
@@ -120,18 +118,16 @@ export function useOpenAiQuery(options = {}) {
           const count = response.results.length;
           const msg = `Applied ${count} canvas ${count === 1 ? 'change' : 'changes'}.`;
           setAnswer(msg);
-          toast.success(msg);
           queryCache.current[cacheKey] = msg;
           return;
         }
 
-        const msg = 'No answer received.';
-        setError(msg);
-        toast.error(msg);
+        // Not an API "error" necessarily; it's an unexpected shape
+        setError('No answer received.');
       } catch (err) {
-        const msg = err?.message || 'Failed to query OpenAI API.';
-        setError(msg);
-        toast.error(msg);
+        // Centralized toasts already handle common statuses (401/402/429/5xx).
+        // Keep inline error lightweight for this screen.
+        setError(err?.message || 'Failed to query AI.');
       } finally {
         setIsLoading(false);
       }
@@ -142,21 +138,29 @@ export function useOpenAiQuery(options = {}) {
   const handleSaveApiKey = useCallback(
     async (event) => {
       event?.preventDefault?.();
+
       if (!apiKey.trim()) {
-        toast.error('Please enter a valid API key.');
+        setError('Please enter a valid API key.');
         return;
       }
+
       setIsSavingApiKey(true);
+      setError('');
+
       try {
+        // If your backend returns a message, your UI can display it inline.
+        // Avoid toast here; apiFetch owns toast UX.
         const response = await apiFetch('user/api-key', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey }),
+          body: { apiKey },
         });
-        if (response.message) toast.success(response.message);
-        else toast.error('Failed to save API key.');
+
+        // Optional: surface success as inline answer text (or add a dedicated state)
+        if (typeof response?.message === 'string' && response.message.trim()) {
+          setAnswer(response.message);
+        }
       } catch (err) {
-        toast.error(err?.message || 'Failed to save API key.');
+        setError(err?.message || 'Failed to save API key.');
       } finally {
         setIsSavingApiKey(false);
       }
@@ -181,7 +185,7 @@ export function useOpenAiQuery(options = {}) {
 
     // handlers
     toggleApiSettings,
-    toggleDrawingMode, // (panel can ignore this if parent drives the toggle)
+    toggleDrawingMode, // panel can ignore this if parent drives the toggle
     handleClear,
     handleCopy,
     handleQuery,
