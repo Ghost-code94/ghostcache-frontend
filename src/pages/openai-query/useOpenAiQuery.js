@@ -3,7 +3,7 @@ import { useState, useRef, useCallback } from 'react';
 import { apiFetch } from '../../utils/api';
 
 // ✅ centralized notifier (swap to '../../ui/toast' if that's your real file)
-import { notify } from '../../ui/notify';
+import { notify } from '../../ui/toast';
 
 /**
  * useOpenAiQuery
