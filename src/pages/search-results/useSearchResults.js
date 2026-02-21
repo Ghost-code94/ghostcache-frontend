@@ -2,7 +2,6 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
-import { toast } from 'react-toastify';
 
 export function useSearchResults() {
   const { user, loading: authLoading } = useContext(AuthContext);
@@ -37,8 +36,9 @@ export function useSearchResults() {
         statusMap[conn.userId] = conn.status;
       });
       setConnections(statusMap);
-    } catch {
-      toast.error('Failed to load connection statuses.');
+    } catch (err) {
+      // no toast: surface error through state if you want to render it
+      setError(err?.message || 'Failed to load connection statuses.');
     }
   }, []);
 
@@ -52,6 +52,7 @@ export function useSearchResults() {
       setUsers([]);
       setConnections({});
       setLoading(false);
+      setError('');
       return;
     }
 
@@ -66,13 +67,11 @@ export function useSearchResults() {
         setUsers(usersWithIntIds);
         await fetchConnectionStatuses(usersWithIntIds);
       } catch (err) {
-        setError(err.message);
+        setError(err?.message || 'Failed to load users.');
         setUsers([]);
         setConnections({});
-        if (err.errorCode === 'UNAUTHORIZED' || err.message === 'Unauthorized') {
+        if (err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized') {
           navigate('/login');
-        } else {
-          toast.error(`Failed to load users. Error: ${err.message}`);
         }
       } finally {
         setLoading(false);
@@ -89,22 +88,26 @@ export function useSearchResults() {
 
   // Handlers
   const handleUserClick = useCallback((u) => navigate(`/profile/${u.id}`), [navigate]);
-  const handleViewClick  = useCallback((u) => navigate(`/profile/${u.id}`), [navigate]);
+  const handleViewClick = useCallback((u) => navigate(`/profile/${u.id}`), [navigate]);
 
-  const handleConnectClick = useCallback(async (u) => {
-    try {
-      await apiFetch('connections/request', {
-        method: 'POST',
-        body: { targetUserId: Number(u.id) },
-      });
-      setConnections((prev) => ({ ...prev, [u.id]: 'pending' }));
-      toast.success('Connection request sent!');
-    } catch (err) {
-      if (err.errorCode === 'UNAUTHORIZED' || err.message === 'Unauthorized') {
-        navigate('/login');
+  const handleConnectClick = useCallback(
+    async (u) => {
+      try {
+        await apiFetch('connections/request', {
+          method: 'POST',
+          body: { targetUserId: Number(u.id) },
+        });
+        setConnections((prev) => ({ ...prev, [u.id]: 'pending' }));
+      } catch (err) {
+        if (err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized') {
+          navigate('/login');
+        } else {
+          setError(err?.message || 'Failed to send connection request.');
+        }
       }
-    }
-  }, [navigate]);
+    },
+    [navigate]
+  );
 
   const handleMessageClick = useCallback((u) => {
     setSelectedUser(u);
@@ -112,10 +115,8 @@ export function useSearchResults() {
   }, []);
 
   const handleSendMessage = useCallback(async () => {
-    if (!message.trim()) {
-      toast.warn('Message cannot be empty.');
-      return;
-    }
+    if (!message.trim()) return;
+
     try {
       await apiFetch('messages/send', {
         method: 'POST',
@@ -126,11 +127,12 @@ export function useSearchResults() {
       });
       setShowModal(false);
       setMessage('');
-      toast.success('Message sent successfully!');
+      setError('');
     } catch (err) {
-      toast.error(`Error: ${err.message}`);
-      if (err.errorCode === 'UNAUTHORIZED' || err.message === 'Unauthorized') {
+      if (err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized') {
         navigate('/login');
+      } else {
+        setError(err?.message || 'Failed to send message.');
       }
     }
   }, [message, selectedUser, navigate]);
