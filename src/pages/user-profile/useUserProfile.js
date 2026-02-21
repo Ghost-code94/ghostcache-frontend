@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../utils/api';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
-import { toast } from 'react-toastify';
+
+const isUnauthorized = (err) =>
+  err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
 
 export function useUserProfile() {
   const navigate = useNavigate();
@@ -26,6 +28,9 @@ export function useUserProfile() {
   const [avatarFile, setAvatarFile] = useState(null);
   const fileInputRef = useRef(null);
 
+  // Keep this ONLY for UI/validation/local messages (not API errors that already toast)
+  const [error, setError] = useState('');
+
   // Fetch profile
   useEffect(() => {
     if (authLoading) return;
@@ -35,10 +40,16 @@ export function useUserProfile() {
       return;
     }
 
+    let alive = true;
+
     (async () => {
       setLoading(true);
+      setError('');
       try {
         const data = await apiFetch('user-profile', { method: 'GET' });
+
+        if (!alive) return;
+
         setProfile({
           firstName: data.firstName || '',
           lastName: data.lastName || '',
@@ -50,11 +61,24 @@ export function useUserProfile() {
         });
         setAvatarPreview(data.avatarUrl || '/default-avatar.jpg');
       } catch (err) {
-        toast.error(err.message || 'Error fetching profile');
+        if (!alive) return;
+
+        if (isUnauthorized(err)) {
+          navigate('/login');
+          return;
+        }
+
+        // Don’t duplicate API toasts here.
+        // If you want an inline banner for this screen specifically, keep a generic message:
+        setError('Unable to load your profile right now.');
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     })();
+
+    return () => {
+      alive = false;
+    };
   }, [user, navigate, authLoading]);
 
   // Handlers
@@ -62,6 +86,7 @@ export function useUserProfile() {
     const { name, value } = e.target;
     setProfile((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: '' }));
+    setError('');
   }, []);
 
   const validate = useCallback(() => {
@@ -78,98 +103,122 @@ export function useUserProfile() {
   const handleAvatarChange = useCallback((e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select a valid image file.');
+      // Local validation message is perfect here
+      setError('Please select a valid image file.');
       return;
     }
+
+    setError('');
     setAvatarFile(file);
+
     const reader = new FileReader();
     reader.onloadend = () => setAvatarPreview(reader.result);
     reader.readAsDataURL(file);
   }, []);
 
-  const handleSubmit = useCallback(async (e) => {
-    e.preventDefault();
+  const handleSubmit = useCallback(
+    async (e) => {
+      e.preventDefault();
 
-    if (!validate()) {
-      toast.error('Please fix the errors in the form.');
-      return;
-    }
+      setError('');
+      if (!validate()) {
+        setError('Please fix the errors in the form.');
+        return;
+      }
 
-    setLoading(true);
+      setLoading(true);
 
-    // Upload avatar first if needed
-    if (avatarFile) {
-      try {
-        const formDataAvatar = new FormData();
-        formDataAvatar.append('avatar', avatarFile);
+      // Upload avatar first if needed
+      if (avatarFile) {
+        try {
+          const formDataAvatar = new FormData();
+          formDataAvatar.append('avatar', avatarFile);
 
-        const uploadResponse = await apiFetch('upload/avatar', {
-          method: 'POST',
-          body: formDataAvatar,
-        });
+          const uploadResponse = await apiFetch('upload/avatar', {
+            method: 'POST',
+            body: formDataAvatar,
+          });
 
-        if (!uploadResponse || !uploadResponse.imageUrl) {
-          toast.error('Failed to upload new avatar.');
+          if (!uploadResponse?.imageUrl) {
+            // This is a “logic” failure more than a server error, so inline is fine
+            setError('Failed to upload new avatar.');
+            setLoading(false);
+            return;
+          }
+
+          setAvatarPreview(uploadResponse.imageUrl);
+          sendAvatarUpdate(Date.now().toString());
+        } catch (err) {
+          if (isUnauthorized(err)) {
+            navigate('/login');
+          }
+          // Otherwise: centralized toasts handle it
           setLoading(false);
           return;
         }
-
-        setAvatarPreview(uploadResponse.imageUrl);
-        const cacheBustValue = Date.now().toString();
-        sendAvatarUpdate(cacheBustValue);
-        toast.success('Avatar updated successfully!');
-      } catch {
-        toast.error('An error occurred uploading your avatar.');
-        setLoading(false);
-        return;
       }
-    }
 
-    // Update profile
-    try {
-      const formDataProfile = new FormData();
-      formDataProfile.append('firstName', profile.firstName.trim());
-      formDataProfile.append('lastName', profile.lastName.trim());
-      if (profile.phoneNumber.trim()) formDataProfile.append('phoneNumber', profile.phoneNumber.trim());
-      if (profile.address.trim())     formDataProfile.append('address', profile.address.trim());
-      if (profile.dateOfBirth)        formDataProfile.append('dateOfBirth', profile.dateOfBirth);
-      if (profile.bio.trim())         formDataProfile.append('bio', profile.bio.trim());
+      // Update profile
+      try {
+        const formDataProfile = new FormData();
+        formDataProfile.append('firstName', profile.firstName.trim());
+        formDataProfile.append('lastName', profile.lastName.trim());
+        if (profile.phoneNumber.trim()) formDataProfile.append('phoneNumber', profile.phoneNumber.trim());
+        if (profile.address.trim()) formDataProfile.append('address', profile.address.trim());
+        if (profile.dateOfBirth) formDataProfile.append('dateOfBirth', profile.dateOfBirth);
+        if (profile.bio.trim()) formDataProfile.append('bio', profile.bio.trim());
 
-      const data = await apiFetch('user-profile', {
-        method: 'PUT',
-        body: formDataProfile,
-      });
+        const data = await apiFetch('user-profile', {
+          method: 'PUT',
+          body: formDataProfile,
+        });
 
-      if (data.user) {
-        setUser(data.user);
-      } else {
-        try {
-          const refreshed = await apiFetch('user-info', { method: 'GET' });
-          setUser(refreshed);
-        } catch {
-          toast.error('Profile updated but failed to refresh user info.');
+        if (data?.user) {
+          setUser(data.user);
+        } else {
+          // Best-effort refresh, but don’t double-toast on failure
+          try {
+            const refreshed = await apiFetch('user-info', { method: 'GET' });
+            setUser(refreshed);
+          } catch (err) {
+            if (isUnauthorized(err)) navigate('/login');
+            // Optional inline message:
+            setError('Profile saved, but we could not refresh your session data.');
+          }
         }
-      }
 
-      toast.success('Profile updated successfully!');
-      navigate('/dashboard');
-    } catch (err) {
-      toast.error(err.message || 'An error occurred. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [avatarFile, navigate, profile, sendAvatarUpdate, setUser, validate]);
+        navigate('/dashboard');
+      } catch (err) {
+        if (isUnauthorized(err)) {
+          navigate('/login');
+          return;
+        }
+        // Don’t duplicate centralized toasts
+        setError('Unable to save your profile right now.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [avatarFile, navigate, profile, sendAvatarUpdate, setUser, validate]
+  );
 
   const handleDeleteAccount = useCallback(async () => {
     if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) return;
+
+    setError('');
     try {
       await apiFetch(`account/${user.id}`, { method: 'DELETE' });
-      toast.success('Account deleted successfully!');
       setUser(null);
       navigate('/');
     } catch (err) {
-      toast.error(err.message || 'Failed to delete account. Please try again.');
+      if (isUnauthorized(err)) {
+        navigate('/login');
+        return;
+      }
+      // Centralized toasts handle server errors; inline message can still be helpful
+      setError('Failed to delete account.');
     }
   }, [navigate, setUser, user?.id]);
 
@@ -181,6 +230,7 @@ export function useUserProfile() {
     errors,
     avatarPreview,
     fileInputRef,
+    error,
 
     // handlers
     handleChange,
