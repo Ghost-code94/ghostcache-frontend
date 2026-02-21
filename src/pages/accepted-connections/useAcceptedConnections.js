@@ -6,7 +6,7 @@ import { apiFetch } from '../../utils/api';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 // 🔔 UI toasts (success/info/warn at the feature level)
-import { notify } from '../../ui/notify'; // <-- if your file is '../../ui/toast', swap it
+import { notify } from '../../ui/toast'; // <-- if your file is '../../ui/toast', swap it
 
 // 🔐 E2EE
 import { ensureMessagingKey } from '../../crypto/e2eeKeys';
