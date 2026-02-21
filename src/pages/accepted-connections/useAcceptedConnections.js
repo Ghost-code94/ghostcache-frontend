@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
-
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
+
+// 🔔 UI toasts (success/info/warn at the feature level)
+import { notify } from '../../ui/notify'; // <-- if your file is '../../ui/toast', swap it
 
 // 🔐 E2EE
 import { ensureMessagingKey } from '../../crypto/e2eeKeys';
@@ -25,25 +27,8 @@ export function useAcceptedConnections() {
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // This `error` is used by the page’s error card. Keep it for “screen-level” failures.
+  // This `error` is used by the page’s error card.
   const [error, setError] = useState('');
-
-  // Inline banner messages (replaces former success/info toasts)
-  const [uiMessage, setUiMessage] = useState('');
-  const [uiError, setUiError] = useState('');
-
-  // auto-clear banner messages
-  useEffect(() => {
-    if (!uiMessage) return;
-    const t = setTimeout(() => setUiMessage(''), 2500);
-    return () => clearTimeout(t);
-  }, [uiMessage]);
-
-  useEffect(() => {
-    if (!uiError) return;
-    const t = setTimeout(() => setUiError(''), 3500);
-    return () => clearTimeout(t);
-  }, [uiError]);
 
   // pagination
   const [page, setPage] = useState(1);
@@ -161,8 +146,6 @@ export function useAcceptedConnections() {
       }
 
       setLoading(true);
-      setUiError('');
-      setUiMessage('');
 
       try {
         const data = await apiFetch(`connections/accepted?page=${nextPage}&limit=${limit}`, {
@@ -172,10 +155,7 @@ export function useAcceptedConnections() {
         const items = Array.isArray(data?.acceptedConnections) ? data.acceptedConnections : [];
         setHasMore(items.length === limit);
 
-        setConnections((prev) => {
-          if (!append) return items;
-          return mergeDedupeById(prev, items);
-        });
+        setConnections((prev) => (!append ? items : mergeDedupeById(prev, items)));
 
         setPage(nextPage);
         setInitialLoaded(true);
@@ -188,12 +168,12 @@ export function useAcceptedConnections() {
           return;
         }
 
-        // Keep page-level error for the error card only when it’s the primary load
         const msg = err?.message || 'Failed to fetch connections.';
         setError(msg);
-
         if (!append) setConnections([]);
-        // No toast here: apiFetch handles its centralized error toasts
+
+        // Optional: if you want *this* to also toast (not just 401/402/429/5xx):
+        // notify.error('conn-fetch-failed', msg);
       } finally {
         setLoading(false);
       }
@@ -235,19 +215,14 @@ export function useAcceptedConnections() {
 
   /* ───────────────────────── UI actions ───────────────────────── */
 
-  const handleViewProfile = useCallback(
-    (userId) => {
-      navigate(`/profile/${userId}`);
-    },
-    [navigate]
-  );
+  const handleViewProfile = useCallback((userId) => {
+    navigate(`/profile/${userId}`);
+  }, [navigate]);
 
   const handleOpenSendMessageModal = useCallback(
     async (u) => {
       setSelectedUser(u);
       setShowModal(true);
-      setUiError('');
-      setUiMessage('');
       await probeSelfKey();
     },
     [probeSelfKey]
@@ -257,8 +232,6 @@ export function useAcceptedConnections() {
     setShowModal(false);
     setSelectedUser(null);
     setMessage('');
-    setUiError('');
-    setUiMessage('');
   }, []);
 
   const handleToggleMenu = useCallback((userId, event) => {
@@ -268,14 +241,11 @@ export function useAcceptedConnections() {
 
   const handleRemoveConnection = useCallback(
     async (targetUserId) => {
-      setUiError('');
-      setUiMessage('');
       try {
         await apiFetch('connections/remove', { method: 'DELETE', body: { targetUserId } });
         setMenuOpenFor(null);
 
-        // Success feedback (replaces toast.success)
-        setUiMessage('Connection successfully removed.');
+        notify.success('conn-removed', 'Connection successfully removed.');
 
         resetPagination();
         fetchConnectionsPage({ nextPage: 1, append: false });
@@ -284,7 +254,7 @@ export function useAcceptedConnections() {
           navigate('/login');
           return;
         }
-        setUiError(err?.message ? `Failed to remove connection: ${err.message}` : 'Failed to remove connection.');
+        notify.error('conn-remove-failed', err?.message ? `Failed to remove connection: ${err.message}` : 'Failed to remove connection.');
         console.error(err);
       }
     },
@@ -293,22 +263,20 @@ export function useAcceptedConnections() {
 
   const handleGenerateKey = useCallback(async () => {
     if (!user?.id) {
+      notify.error('gen-no-login', 'Please log in first.');
       navigate('/login');
       return;
     }
     if (isKeyBusy) return;
 
     setIsKeyBusy(true);
-    setUiError('');
-    setUiMessage('');
-
     try {
       await ensureMessagingKey(user);
       await probeSelfKey();
-      setUiMessage('E2EE enabled on this device.');
+      notify.success('e2ee-enabled', 'E2EE enabled on this device.');
     } catch (e) {
       console.error('E2EE setup failed:', e);
-      setUiError(e?.message || 'E2EE setup failed.');
+      notify.error('e2ee-setup-failed', e?.message || 'E2EE setup failed.');
     } finally {
       setIsKeyBusy(false);
     }
@@ -344,7 +312,9 @@ export function useAcceptedConnections() {
       } catch (err) {
         const msg = String(err?.message || '');
         const isStale =
-          err?.status === 409 || /STALE_RECIPIENT_KEY/i.test(msg) || err?.data?.error === 'STALE_RECIPIENT_KEY';
+          err?.status === 409 ||
+          /STALE_RECIPIENT_KEY/i.test(msg) ||
+          err?.data?.error === 'STALE_RECIPIENT_KEY';
 
         if (!isStale) throw err;
 
@@ -357,11 +327,8 @@ export function useAcceptedConnections() {
   );
 
   const handleSendMessage = useCallback(async () => {
-    setUiError('');
-    setUiMessage('');
-
     if (!message.trim()) {
-      setUiError('Message cannot be empty.');
+      notify.warn('msg-empty', 'Message cannot be empty.');
       return;
     }
 
@@ -369,25 +336,28 @@ export function useAcceptedConnections() {
       // Ensure sender has key
       if (!selfE2EEReady) {
         await handleGenerateKey();
-        // Re-probe in case state update is async
         await probeSelfKey();
       }
 
       if (!selfE2EEReady) {
-        setUiError('Enable E2EE first: click “Generate E2EE Key”.');
+        notify.error('e2ee-not-enabled', 'Enable E2EE first: click “Generate E2EE Key”.');
         return;
       }
 
       await sendE2EE(selectedUser.id, message.trim());
-      setUiMessage('Message sent (E2EE)!');
+      notify.success('msg-sent-e2ee', 'Message sent (E2EE)!');
       handleCloseModal();
     } catch (error) {
-      const notReady = /No active public key/i.test(String(error?.message || '')) || error?.status === 404;
+      const notReady =
+        /No active public key/i.test(String(error?.message || '')) || error?.status === 404;
 
       if (notReady) {
-        setUiError('Recipient has not enabled E2EE yet. Ask them to generate their E2EE key.');
+        notify.error(
+          'recipient-no-key',
+          'Recipient has not enabled E2EE yet. Ask them to generate their E2EE key.'
+        );
       } else {
-        setUiError(error?.message ? `Error: ${error.message}` : 'Failed to send message.');
+        notify.error('msg-send-failed', error?.message ? `Error: ${error.message}` : 'Failed to send message.');
       }
 
       if (isUnauthorized(error)) navigate('/login');
@@ -417,10 +387,6 @@ export function useAcceptedConnections() {
 
     isLoading: loading || authLoading,
     error,
-
-    // inline feedback replacing success/info toasts
-    uiMessage,
-    uiError,
 
     showModal,
     selectedUser,
