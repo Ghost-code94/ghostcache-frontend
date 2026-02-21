@@ -1,23 +1,17 @@
 import React, { useEffect, useState, useContext } from 'react';
 import { listAcceptedConnections, addCollaborator, removeCollaborator } from '../../api/mindmap';
-import { toast } from 'react-toastify';
-import { WebSocketContext } from '../../context/WebSocketContext'; // ⬅️ new
-
-const TOAST_CONTAINER_ID = 'root-toaster';
+import { WebSocketContext } from '../../context/WebSocketContext';
 
 /* ------- Small, local Avatar with robust fallback ------- */
 function hashToHsl(seed = 'x') {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 360;
-  // pleasant palette; fixed s/l so text stays readable
   return `hsl(${h}, 60%, 35%)`;
 }
 function getInitials(nameOrEmail = '') {
   const s = String(nameOrEmail).trim();
   if (!s) return '•';
-  // if email, take first letter of localpart
   if (s.includes('@') && !/\s/.test(s)) return s[0].toUpperCase();
-  // otherwise take first char of first 2 words
   const parts = s.split(/\s+/).filter(Boolean);
   const a = parts[0]?.[0] || '';
   const b = parts[1]?.[0] || '';
@@ -50,7 +44,7 @@ function Avatar({ user, size = 24, className = '' }) {
           width={size}
           height={size}
           className="collab-avatar"
-          onError={() => setShowImg(false)} // ⬅️ fallback if broken
+          onError={() => setShowImg(false)}
         />
       ) : (
         <div
@@ -71,29 +65,58 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
   const [connections, setConnections] = useState([]);
   const [busy, setBusy] = useState(false);
 
+  // inline feedback (replaces toasts)
+  const [uiError, setUiError] = useState('');
+  const [uiMessage, setUiMessage] = useState('');
+
+  // auto-clear message/error
+  useEffect(() => {
+    if (!uiMessage) return;
+    const t = setTimeout(() => setUiMessage(''), 2500);
+    return () => clearTimeout(t);
+  }, [uiMessage]);
+
+  useEffect(() => {
+    if (!uiError) return;
+    const t = setTimeout(() => setUiError(''), 3500);
+    return () => clearTimeout(t);
+  }, [uiError]);
+
   useEffect(() => {
     if (!open) return;
+
+    let alive = true;
     (async () => {
+      setUiError('');
+      setUiMessage('');
       try {
         const list = await listAcceptedConnections();
-        setConnections(list);
+        if (!alive) return;
+        setConnections(Array.isArray(list) ? list : []);
       } catch (e) {
-        toast.error(e?.message || 'Failed to load connections', { containerId: TOAST_CONTAINER_ID });
+        if (!alive) return;
+        setUiError(e?.message || 'Failed to load connections.');
       }
     })();
+
+    return () => {
+      alive = false;
+    };
   }, [open]);
 
-  const alreadyOnMap = new Set(currentCollaborators.map(c => c.userId));
+  const alreadyOnMap = new Set(currentCollaborators.map((c) => c.userId));
 
   const handleAdd = async (u, role) => {
     if (!mapId) return;
     setBusy(true);
+    setUiError('');
+    setUiMessage('');
     try {
       await addCollaborator(mapId, u.id, role);
-      toast.success(`Added ${u.name || u.email} as ${role}.`, { containerId: TOAST_CONTAINER_ID });
+      setUiMessage(`Added ${u.name || u.email} as ${role}.`);
       onChange?.();
     } catch (e) {
-      toast.error(e?.message || 'Failed to add collaborator', { containerId: TOAST_CONTAINER_ID });
+      setUiError(e?.message || 'Failed to add collaborator.');
     } finally {
       setBusy(false);
     }
@@ -102,12 +125,14 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
   const handleRemove = async (u) => {
     if (!mapId) return;
     setBusy(true);
+    setUiError('');
+    setUiMessage('');
     try {
       await removeCollaborator(mapId, u.userId);
-      toast.success(`Removed ${u.name || u.email}.`, { containerId: TOAST_CONTAINER_ID });
+      setUiMessage(`Removed ${u.name || u.email}.`);
       onChange?.();
     } catch (e) {
-      toast.error(e?.message || 'Failed to remove collaborator', { containerId: TOAST_CONTAINER_ID });
+      setUiError(e?.message || 'Failed to remove collaborator.');
     } finally {
       setBusy(false);
     }
@@ -115,22 +140,33 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
 
   return (
     <div className="collab-panel">
-      <button className="collab-toggle" onClick={() => setOpen(v => !v)}>
+      <button className="collab-toggle" onClick={() => setOpen((v) => !v)}>
         {open ? 'Close' : 'Collaborators'}
       </button>
 
       {open && (
         <div className="collab-card">
+          {(uiError || uiMessage) && (
+            <div
+              className={`collab-banner ${uiError ? 'collab-banner--error' : 'collab-banner--info'}`}
+              role={uiError ? 'alert' : 'status'}
+              style={{ marginBottom: 8 }}
+            >
+              {uiError || uiMessage}
+            </div>
+          )}
+
           <div className="collab-heading">Accepted connections</div>
+
           {connections.length === 0 ? (
             <div className="collab-empty">No accepted connections yet.</div>
           ) : (
             <ul className="collab-list">
-              {connections.map(u => {
+              {connections.map((u) => {
                 const onMap = alreadyOnMap.has(u.id);
                 return (
                   <li key={u.id} className="collab-item">
-                    <Avatar user={u} size={24} /> {/* ⬅️ was <img .../> */}
+                    <Avatar user={u} size={24} />
 
                     <div className="collab-ident">
                       <span className="collab-name">{u.name || u.email}</span>
@@ -149,9 +185,15 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
                       </div>
                     ) : (
                       <div className="collab-actions">
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>Add Viewer</button>
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>Add Commenter</button>
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'editor')}>Add Editor</button>
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>
+                          Add Viewer
+                        </button>
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>
+                          Add Commenter
+                        </button>
+                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'editor')}>
+                          Add Editor
+                        </button>
                       </div>
                     )}
                   </li>
@@ -162,9 +204,11 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
 
           {currentCollaborators.length > 0 && (
             <>
-              <div className="collab-heading" style={{ marginTop: 12 }}>Current collaborators</div>
+              <div className="collab-heading" style={{ marginTop: 12 }}>
+                Current collaborators
+              </div>
               <ul className="collab-list">
-                {currentCollaborators.map(c => (
+                {currentCollaborators.map((c) => (
                   <li key={c.userId} className="collab-item collab-item--compact">
                     <span className="collab-name">{c.name || c.email || c.userId}</span>
                     <span className="collab-role">{String(c.role).toLowerCase?.() || c.role}</span>
