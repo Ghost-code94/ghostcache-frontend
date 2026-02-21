@@ -1,7 +1,6 @@
 // src/pages/profile/ProfilePage.jsx (or wherever ProfilePage lives)
 import React from 'react';
 import './Profile.css';
-import { ToastContainer } from 'react-toastify';
 
 import { useProfile } from './useProfile';
 import Loading from './components/Loading';
@@ -20,7 +19,6 @@ export default function ProfilePage() {
     return (
       <div className="gc-profile">
         <Loading />
-        <ToastContainer {...toastProps} />
       </div>
     );
   }
@@ -29,7 +27,6 @@ export default function ProfilePage() {
     return (
       <div className="gc-profile">
         <ErrorState message={s.error} onBack={s.goBackToInbox} />
-        <ToastContainer {...toastProps} />
       </div>
     );
   }
@@ -41,7 +38,6 @@ export default function ProfilePage() {
         <button onClick={s.goBackToInbox} className="gc-profile__btn gc-profile__btn--secondary" type="button">
           Back to Inbox
         </button>
-        <ToastContainer {...toastProps} />
       </div>
     );
   }
@@ -57,7 +53,6 @@ export default function ProfilePage() {
         <Actions isNavigating={s.isNavigating} onViewFeed={s.handleViewFeed} />
       </div>
 
-      <ToastContainer {...toastProps} />
     </div>
   );
 }

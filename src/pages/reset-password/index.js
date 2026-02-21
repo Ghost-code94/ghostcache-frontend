@@ -1,5 +1,4 @@
 import React from 'react';
-import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import './ResetPassword.css';
 
@@ -36,16 +35,6 @@ export default function ResetPasswordPage() {
 
         <ResponseMessage message={s.responseMessage} />
       </form>
-
-      <ToastContainer
-        position="top-center"
-        newestOnTop
-        autoClose={4500}
-        hideProgressBar
-        theme="dark"
-        toastClassName="gcToast"
-        bodyClassName="gcToastBody"
-      />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import styles from './ConnectionRequests.module.css';
 import { AuthContext } from '../context/AuthContext';
 import { WebSocketContext } from '../context/WebSocketContext';
 import { apiFetch } from '../utils/api';
-import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import ImageWithFallback from '../utils/ImageWithFallback';
 
@@ -119,7 +118,6 @@ function ConnectionRequests() {
           </div>
         </div>
 
-        <ToastContainer {...toastConfig} />
       </div>
     );
   }
@@ -153,7 +151,6 @@ function ConnectionRequests() {
           </div>
         </div>
 
-        <ToastContainer {...toastConfig} />
       </div>
     );
   }
@@ -233,8 +230,6 @@ function ConnectionRequests() {
           </button>
         </div>
       </div>
-
-      <ToastContainer {...toastConfig} />
     </div>
   );
 }
