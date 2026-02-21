@@ -1,11 +1,16 @@
-import React, { useEffect, useState, useCallback, useContext, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './ConnectionRequests.module.css';
 import { AuthContext } from '../context/AuthContext';
 import { WebSocketContext } from '../context/WebSocketContext';
 import { apiFetch } from '../utils/api';
-import 'react-toastify/dist/ReactToastify.css';
 import ImageWithFallback from '../utils/ImageWithFallback';
+
+// ✅ centralized notifier (swap path if yours is ../ui/toast)
+import { notify } from '../ui/toast';
+
+const isUnauthorized = (err) =>
+  err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
 
 function ConnectionRequests() {
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -17,28 +22,14 @@ function ConnectionRequests() {
 
   const pendingCount = pendingRequests.length;
 
-  const toastConfig = useMemo(
-    () => ({
-      position: 'top-right',
-      autoClose: 4500,
-      hideProgressBar: true,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      theme: 'dark',
-      toastClassName: styles.gcToast,
-      bodyClassName: styles.gcToastBody,
-    }),
-    []
-  );
-
   const fetchPendingRequests = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await apiFetch('connections/pending', { method: 'GET' });
       setPendingRequests(data?.pendingRequests || []);
     } catch (error) {
-      toast.error('Error fetching pending connection requests.');
+      // apiFetch will toast for 401/402/429/5xx; we still want a user-facing failure here
+      notify.error('pending-requests-fetch', 'Error fetching pending connection requests.');
     } finally {
       setIsLoading(false);
     }
@@ -48,7 +39,7 @@ function ConnectionRequests() {
     if (authLoading) return;
 
     if (!user) {
-      toast.error('You must be logged in to view connection requests.');
+      notify.error('conn-req-login', 'You must be logged in to view connection requests.');
       navigate('/login');
       return;
     }
@@ -68,12 +59,16 @@ function ConnectionRequests() {
           body: { requesterId: Number(id) },
         });
         removeRequestById(id);
-        toast.success('Connection request approved!');
+        notify.success('conn-req-approved', 'Connection request approved!');
       } catch (error) {
-        toast.error(`Error approving request: ${error.message}`);
-        if (error.errorCode === 'UNAUTHORIZED' || error.message === 'Unauthorized') {
+        if (isUnauthorized(error)) {
           navigate('/login');
+          return;
         }
+        notify.error(
+          'conn-req-approve-failed',
+          error?.message ? `Error approving request: ${error.message}` : 'Error approving request.'
+        );
       }
     },
     [navigate, removeRequestById]
@@ -87,12 +82,16 @@ function ConnectionRequests() {
           body: { requesterId: Number(id) },
         });
         removeRequestById(id);
-        toast.success('Connection request declined.');
+        notify.success('conn-req-declined', 'Connection request declined.');
       } catch (error) {
-        toast.error(`Error declining request: ${error.message}`);
-        if (error.errorCode === 'UNAUTHORIZED' || error.message === 'Unauthorized') {
+        if (isUnauthorized(error)) {
           navigate('/login');
+          return;
         }
+        notify.error(
+          'conn-req-decline-failed',
+          error?.message ? `Error declining request: ${error.message}` : 'Error declining request.'
+        );
       }
     },
     [navigate, removeRequestById]
@@ -117,7 +116,6 @@ function ConnectionRequests() {
             <p>Loading pending connection requests…</p>
           </div>
         </div>
-
       </div>
     );
   }
@@ -141,16 +139,23 @@ function ConnectionRequests() {
             <p className={styles.emptyText}>No pending connection requests right now.</p>
 
             <div className={styles.emptyActions}>
-              <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/dashboard')}>
+              <button
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                onClick={() => navigate('/dashboard')}
+                type="button"
+              >
                 Back to Feed
               </button>
-              <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={fetchPendingRequests}>
+              <button
+                className={`${styles.btn} ${styles.btnPrimary}`}
+                onClick={fetchPendingRequests}
+                type="button"
+              >
                 Refresh
               </button>
             </div>
           </div>
         </div>
-
       </div>
     );
   }
@@ -189,7 +194,9 @@ function ConnectionRequests() {
 
                   <div className={styles.requesterDetails}>
                     <h3 title={request.requesterName}>{request.requesterName}</h3>
-                    <p title={request.requesterEmail || ''}>{request.requesterEmail || 'Email not available'}</p>
+                    <p title={request.requesterEmail || ''}>
+                      {request.requesterEmail || 'Email not available'}
+                    </p>
                     <p className={styles.requestTimestamp}>
                       Requested on: {new Date(request.timestamp).toLocaleString()}
                     </p>
@@ -221,11 +228,19 @@ function ConnectionRequests() {
         </ul>
 
         <div className={styles.footerRow}>
-          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => navigate('/feed')} type="button">
+          <button
+            className={`${styles.btn} ${styles.btnSecondary}`}
+            onClick={() => navigate('/feed')}
+            type="button"
+          >
             Back
           </button>
 
-          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={fetchPendingRequests} type="button">
+          <button
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={fetchPendingRequests}
+            type="button"
+          >
             Refresh
           </button>
         </div>
