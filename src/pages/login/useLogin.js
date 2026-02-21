@@ -3,6 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
 
+// ✅ centralized notifier
+import { notify } from '../../ui/toast';
+
+const isUnauthorized = (err) =>
+  err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
+
 export function useLogin() {
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [responseMessage, setResponseMessage] = useState('');
@@ -28,17 +34,21 @@ export function useLogin() {
         const result = await authLogin(loginData);
 
         if (result?.success) {
-          // Success: navigate. No toast here.
+          notify.success('login-success', 'Logged in successfully.');
           navigate('/dashboard');
         } else {
-          // Failure: show inline message; (if authLogin uses apiFetch internally, apiFetch may toast too)
           const msg = result?.error || 'Failed to login.';
           setResponseMessage(msg);
+          notify.error('login-failed', msg);
         }
       } catch (error) {
-        // If authLogin throws from apiFetch, centralized toasts will likely handle common statuses.
-        const msg = error?.message || 'An error occurred. Please try again.';
-        setResponseMessage(msg);
+        if (isUnauthorized(error)) {
+          notify.error('login-unauthorized', 'Invalid credentials.');
+        } else {
+          notify.error('login-error', error?.message || 'Login failed.');
+        }
+
+        setResponseMessage(error?.message || 'An error occurred. Please try again.');
       } finally {
         setIsSubmitting(false);
       }
@@ -47,6 +57,11 @@ export function useLogin() {
   );
 
   const handlePasswordReset = useCallback(async () => {
+    if (!loginData.email) {
+      notify.warn('reset-no-email', 'Enter your email first.');
+      return;
+    }
+
     setResponseMessage('');
     setIsSubmitting(true);
     setResetInFlight(true);
@@ -57,13 +72,18 @@ export function useLogin() {
         body: { email: loginData.email },
       });
 
-      // Password reset is a "success message" case; apiFetch doesn't toast success.
-      // Use inline response text instead.
-      setResponseMessage(response?.message || 'If the email exists, a password reset link has been sent.');
-    } catch (error) {
-      // apiFetch will toast for many error classes; we also keep inline text for this page.
-      const msg = error?.message || 'An error occurred. Please try again.';
+      const msg =
+        response?.message ||
+        'If the email exists, a password reset link has been sent.';
+
       setResponseMessage(msg);
+      notify.success('reset-sent', msg);
+    } catch (error) {
+      if (!isUnauthorized(error)) {
+        notify.error('reset-error', error?.message || 'Password reset failed.');
+      }
+
+      setResponseMessage(error?.message || 'An error occurred. Please try again.');
     } finally {
       setResetInFlight(false);
       setIsSubmitting(false);
@@ -71,13 +91,10 @@ export function useLogin() {
   }, [loginData.email]);
 
   return {
-    // state
     loginData,
     responseMessage,
     isSubmitting,
     resetInFlight,
-
-    // handlers
     handleChange,
     handleSubmit,
     handlePasswordReset,
