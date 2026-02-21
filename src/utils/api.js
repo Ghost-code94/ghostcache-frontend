@@ -1,27 +1,9 @@
 // src/utils/api.js
-import { toast } from 'react-toastify';
 import { UI } from '../ui/constants';
+import { notify } from '../ui/notify';
 
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
-
-const TOAST_CONTAINER = UI.toastContainer.containerId;
-
-const toastOpts = (id) => ({
-  containerId: TOAST_CONTAINER,
-  toastId: id,
-  ...UI.toast,
-});
-
-const shown = new Map(); // key -> timestamp
-
-function toastOnce(key, fn, ttlMs = 3000) {
-  const now = Date.now();
-  const last = shown.get(key) || 0;
-  if (now - last < ttlMs) return;
-  shown.set(key, now);
-  fn();
-}
 
 /**
  * Read a cookie value (last non-empty), safely URL-decodes it.
@@ -176,33 +158,45 @@ export const apiFetch = async (endpoint, options = {}) => {
       response.statusText ||
       'API request failed';
 
-    // ✅ Toast on subscription/tier/quota requirement
+    // Centralized one-time notifications for common classes
     if (response.status === 402) {
-      toastOnce('subscription-required', () => {
-        toast.error(
-          message || 'Subscription required. Please upgrade to continue.',
-          toastOpts('subscription-required')
-        );
-      }, 5000);
+      notify.once(
+        'subscription-required',
+        'error',
+        'subscription-required',
+        message || 'Subscription required. Please upgrade to continue.',
+        5000
+      );
     }
 
     if (response.status === 401) {
-      // Optional: avoid toast if you auto-redirect to login elsewhere
-      toastOnce('unauthorized', () => {
-        toast.error('Your session expired. Please log in again.', toastOpts('auth-expired'));
-      }, 5000);
+      notify.once(
+        'unauthorized',
+        'error',
+        'auth-expired',
+        'Your session expired. Please log in again.',
+        5000
+      );
     }
-  
+
     if (response.status === 429) {
-      toastOnce('rate-limit', () => {
-        toast.info('Slow down a bit. Too many requests.', toastOpts('rate-limit'));
-      }, 3000);
+      notify.once(
+        'rate-limit',
+        'info',
+        'rate-limit',
+        'Slow down a bit. Too many requests.',
+        3000
+      );
     }
-  
+
     if (response.status >= 500) {
-      toastOnce('server-error', () => {
-        toast.error('Server error. Please try again soon.', toastOpts('server-error'));
-      }, 4000);
+      notify.once(
+        'server-error',
+        'error',
+        'server-error',
+        'Server error. Please try again soon.',
+        4000
+      );
     }
 
     const err = new Error(message);
@@ -215,5 +209,5 @@ export const apiFetch = async (endpoint, options = {}) => {
   // Success
   return rawText
     ? (typeof payload === 'string' ? payload : '')
-    : (isJson ? (payload ?? {}) : (typeof payload === 'object' ? payload : {}));
+    : (isJson ? payload ?? {} : typeof payload === 'object' ? payload : {});
 };
