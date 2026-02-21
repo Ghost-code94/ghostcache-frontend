@@ -1,7 +1,5 @@
 import React from 'react';
 import './Login.css';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 
 import { useLogin } from './useLogin';
 import LoginForm from './components/LoginForm';
@@ -12,17 +10,6 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <ToastContainer
-        position="top-center"
-        newestOnTop
-        autoClose={4500}
-        hideProgressBar
-        theme="dark"
-        toastClassName="gcToast"
-        bodyClassName="gcToastBody"
-      />
-
-
       <form
         onSubmit={state.handleSubmit}
         className="login-form"

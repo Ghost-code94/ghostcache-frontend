@@ -1,10 +1,7 @@
 import React, { useMemo } from 'react';
 import styles from './AcceptedConnections.module.css';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 
 import { useAcceptedConnections } from './useAcceptedConnections';
-import Loading from './components/Loading';
 import EmptyState from './components/EmptyState';
 import ConnectionsList from './components/ConnectionsList';
 import MessageModal from './components/MessageModal';
@@ -12,31 +9,26 @@ import MessageModal from './components/MessageModal';
 export default function AcceptedConnectionsPage() {
   const state = useAcceptedConnections();
 
-  // Keep your intent, even if you don’t use both yet
   const showInitialLoader = state.isLoading && !state.initialLoaded;
   const showInlineLoader = state.isLoading && state.initialLoaded;
 
-  const toastConfig = useMemo(
-    () => ({
-      containerId: 'root-toaster',
-      position: 'top-center',
-      newestOnTop: true,
-      autoClose: 4500,
-      hideProgressBar: true,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      theme: 'dark',
-      toastClassName: styles.gcToast,
-      bodyClassName: styles.gcToastBody,
-    }),
-    [styles]
-  );
+  const banner = useMemo(() => {
+    const text = state.uiError || state.uiMessage;
+    if (!text) return null;
+    const isError = Boolean(state.uiError);
+    return (
+      <div
+        className={isError ? styles.bannerError : styles.bannerInfo}
+        role={isError ? 'alert' : 'status'}
+        style={{ marginBottom: 12 }}
+      >
+        {text}
+      </div>
+    );
+  }, [state.uiError, state.uiMessage, styles.bannerError, styles.bannerInfo]);
 
   return (
     <div className={styles.acceptedConnectionsPage}>
-      <ToastContainer {...toastConfig} />
-
       <div className={styles.shell}>
         {/* HERO */}
         <header className={styles.hero}>
@@ -86,6 +78,8 @@ export default function AcceptedConnectionsPage() {
 
         {/* CONTENT */}
         <div className={styles.contentCard}>
+          {banner}
+
           {showInitialLoader && state.connections.length === 0 ? (
             <div className={styles.loadingCard}>
               <div className={styles.spinner} aria-hidden="true" />
@@ -129,7 +123,6 @@ export default function AcceptedConnectionsPage() {
                 onRemoveConnection={state.handleRemoveConnection}
               />
 
-              {/* Inline loader row for pagination */}
               {showInlineLoader && (
                 <div className={styles.inlineLoader}>
                   <div className={styles.spinnerSm} aria-hidden="true" />
@@ -137,7 +130,6 @@ export default function AcceptedConnectionsPage() {
                 </div>
               )}
 
-              {/* Footer hint */}
               <div className={styles.hintRow}>
                 {state.hasMore ? (
                   <span className={styles.hintText}>
@@ -148,12 +140,7 @@ export default function AcceptedConnectionsPage() {
                 )}
               </div>
 
-              {/* Sentinel */}
-              <div
-                ref={state.sentinelRef}
-                aria-hidden="true"
-                className={styles.sentinel}
-              />
+              <div ref={state.sentinelRef} aria-hidden="true" className={styles.sentinel} />
             </>
           )}
         </div>
