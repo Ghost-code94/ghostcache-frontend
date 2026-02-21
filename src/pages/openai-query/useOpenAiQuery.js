@@ -2,6 +2,9 @@
 import { useState, useRef, useCallback } from 'react';
 import { apiFetch } from '../../utils/api';
 
+// ✅ centralized notifier (swap to '../../ui/toast' if that's your real file)
+import { notify } from '../../ui/notify';
+
 /**
  * useOpenAiQuery
  * - selectedMapName is the single source of truth (map id is legacy-only for cache scoping).
@@ -9,8 +12,8 @@ import { apiFetch } from '../../utils/api';
  * - If isDrawingMode is true, prepends "/draw " to the user question.
  * - Sends { question, mapName } to POST /api/chat. (mapId is NOT sent)
  * - Local cache key is scoped primarily by mapName (with legacy id appended only if provided).
- * - No toast usage here: toasts are centralized in apiFetch.
- * - Hook exposes `error` for inline UI feedback where appropriate.
+ * - apiFetch handles infrastructure error toasts (401/402/429/5xx).
+ * - This hook uses notify for user-action feedback + local validation feedback (so it doesn’t feel dead).
  */
 export function useOpenAiQuery(options = {}) {
   const {
@@ -27,8 +30,6 @@ export function useOpenAiQuery(options = {}) {
   const [error, setError] = useState('');
   const [isApiSettingsOpen, setIsApiSettingsOpen] = useState(false);
 
-  // Internal drawing toggle (kept for backward-compat),
-  // but prefer the external flag if provided.
   const [internalDrawingMode, setInternalDrawingMode] = useState(false);
   const effectiveDrawingMode =
     typeof externalDrawingMode === 'boolean' ? externalDrawingMode : internalDrawingMode;
@@ -50,14 +51,14 @@ export function useOpenAiQuery(options = {}) {
     setError('');
   }, []);
 
-  // No toast here; let UI show a subtle "Copied" state if desired
   const handleCopy = useCallback(async () => {
     if (!answer) return;
     try {
       await navigator.clipboard.writeText(answer);
-      // Optional: expose a "copied" state if your UI wants it (not included here)
+      notify.success('ai-copy', 'Copied to clipboard.');
     } catch {
       setError('Failed to copy answer.');
+      notify.error('ai-copy-failed', 'Failed to copy answer.');
     }
   }, [answer]);
 
@@ -67,13 +68,16 @@ export function useOpenAiQuery(options = {}) {
 
       const trimmed = question.trim();
       if (!trimmed) {
-        setError('Please enter a question.');
+        const msg = 'Please enter a question.';
+        setError(msg);
+        notify.warn('ai-empty', msg);
         return;
       }
 
-      // Drawing mode requires a target map name
       if (effectiveDrawingMode && !selectedMapName) {
-        setError('Please select a target map before using Drawing Mode.');
+        const msg = 'Please select a target map before using Drawing Mode.';
+        setError(msg);
+        notify.warn('ai-draw-no-map', msg);
         return;
       }
 
@@ -82,15 +86,13 @@ export function useOpenAiQuery(options = {}) {
       setAnswer('');
 
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${trimmed}` : trimmed;
-
-      // Cache key: primarily by mapName; include legacy id only if provided
       const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}`;
 
-      // cache hit
       const cached = queryCache.current[cacheKey];
       if (cached) {
         setAnswer(cached);
         setIsLoading(false);
+        notify.info('ai-cache-hit', 'Loaded from cache.');
         return;
       }
 
@@ -98,12 +100,11 @@ export function useOpenAiQuery(options = {}) {
         const body = {
           question: effectiveQuestion,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
-          // intentionally NOT sending mapId; backend is the authority
         };
 
         const response = await apiFetch('chat', {
           method: 'POST',
-          body, // apiFetch will JSON stringify plain objects + set content-type
+          body, // apiFetch JSON-stringifies objects
         });
 
         // Normal chat
@@ -119,15 +120,18 @@ export function useOpenAiQuery(options = {}) {
           const msg = `Applied ${count} canvas ${count === 1 ? 'change' : 'changes'}.`;
           setAnswer(msg);
           queryCache.current[cacheKey] = msg;
+          notify.success('ai-draw-applied', msg);
           return;
         }
 
-        // Not an API "error" necessarily; it's an unexpected shape
-        setError('No answer received.');
+        const msg = 'No answer received.';
+        setError(msg);
+        notify.error('ai-no-answer', msg);
       } catch (err) {
-        // Centralized toasts already handle common statuses (401/402/429/5xx).
-        // Keep inline error lightweight for this screen.
-        setError(err?.message || 'Failed to query AI.');
+        // apiFetch already toasts infra classes; this is for UX-level feedback
+        const msg = err?.message || 'Failed to query AI.';
+        setError(msg);
+        notify.error('ai-query-failed', msg);
       } finally {
         setIsLoading(false);
       }
@@ -140,7 +144,9 @@ export function useOpenAiQuery(options = {}) {
       event?.preventDefault?.();
 
       if (!apiKey.trim()) {
-        setError('Please enter a valid API key.');
+        const msg = 'Please enter a valid API key.';
+        setError(msg);
+        notify.warn('ai-key-empty', msg);
         return;
       }
 
@@ -148,19 +154,22 @@ export function useOpenAiQuery(options = {}) {
       setError('');
 
       try {
-        // If your backend returns a message, your UI can display it inline.
-        // Avoid toast here; apiFetch owns toast UX.
         const response = await apiFetch('user/api-key', {
           method: 'PUT',
           body: { apiKey },
         });
 
-        // Optional: surface success as inline answer text (or add a dedicated state)
-        if (typeof response?.message === 'string' && response.message.trim()) {
-          setAnswer(response.message);
-        }
+        const msg =
+          (typeof response?.message === 'string' && response.message.trim())
+            ? response.message
+            : 'API key saved.';
+
+        setAnswer(msg);
+        notify.success('ai-key-saved', msg);
       } catch (err) {
-        setError(err?.message || 'Failed to save API key.');
+        const msg = err?.message || 'Failed to save API key.';
+        setError(msg);
+        notify.error('ai-key-save-failed', msg);
       } finally {
         setIsSavingApiKey(false);
       }
@@ -169,7 +178,6 @@ export function useOpenAiQuery(options = {}) {
   );
 
   return {
-    // state
     question,
     answer,
     apiKey,
@@ -179,13 +187,11 @@ export function useOpenAiQuery(options = {}) {
     isApiSettingsOpen,
     isDrawingMode: effectiveDrawingMode,
 
-    // setters
     setQuestion,
     setApiKey,
 
-    // handlers
     toggleApiSettings,
-    toggleDrawingMode, // panel can ignore this if parent drives the toggle
+    toggleDrawingMode,
     handleClear,
     handleCopy,
     handleQuery,
