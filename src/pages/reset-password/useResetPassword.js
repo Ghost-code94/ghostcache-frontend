@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { toast } from 'react-toastify';
 import { apiFetch } from '../../utils/api';
 
 function scorePassword(pw) {
@@ -76,7 +75,6 @@ export function useResetPassword() {
     if (!isPasswordAcceptable) {
       const msg = 'Password must be at least “Okay” strength before you can submit.';
       setResponseMessage(msg);
-      toast.error(msg);
       return;
     }
 
@@ -90,16 +88,13 @@ export function useResetPassword() {
       });
 
       if (result.message) {
-        toast.success(result.message);
         setResponseMessage(result.message);
       } else if (result.error) {
         setResponseMessage(result.error);
-        toast.error(result.error);
       }
     } catch (error) {
       const errorMsg = error.message || 'An error occurred. Please try again.';
       setResponseMessage(errorMsg);
-      toast.error(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
