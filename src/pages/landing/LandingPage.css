@@ -66,55 +66,83 @@ body.landing-body {
   .ghcache-logo { max-width: 150px; }
 }
 
-/* Animated Button Styles */
 .animated-button {
   margin: 10px;
-  padding: 15px 30px;
+  padding: 14px 22px;
   font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
 
-  border: none;
-  border-radius: var(--landing-radius-md);
+  border-radius: var(--landing-btn-radius);
   cursor: pointer;
 
-  color: var(--landing-text);
-  background-color: var(--landing-primary-blue);
+  color: var(--landing-btn-text);
+  background: var(--landing-btn-bg);
+  border: 1px solid var(--landing-btn-border);
+
+  box-shadow: var(--landing-btn-shadow);
 
   position: relative;
   overflow: hidden;
-  transition: background-color 0.3s, transform 0.3s;
-
-  box-shadow: 0 4px 6px var(--landing-shadow-blue);
-  display: inline-block;
   z-index: 2;
+
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
 }
 
+/* Ambient glow */
 .animated-button::before {
-  content: '';
+  content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 300%;
-  height: 300%;
-  background: rgba(255, 255, 255, var(--landing-overlay-opacity));
+  inset: -120%;
+  background: radial-gradient(circle at 30% 25%, var(--landing-btn-glow), transparent 55%);
   opacity: 0;
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  transition: opacity 0.3s, transform 0.3s;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+/* Accent rail */
+.animated-button::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--landing-btn-login);
+  box-shadow: 0 0 16px var(--landing-btn-login);
+  opacity: 0.9;
+}
+
+/* Hover/active */
+.animated-button:hover {
+  background: var(--landing-btn-bg-hover);
+  border-color: var(--landing-btn-border-hover);
+  transform: translateY(-2px);
+  filter: brightness(1.03);
 }
 
 .animated-button:hover::before {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-}
-
-.animated-button:hover {
-  background-color: var(--landing-dark-blue);
-  transform: translateY(-3px);
 }
 
 .animated-button:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(0, 0, 139, 0.2);
+  transform: translateY(0px);
+  filter: brightness(0.98);
+}
+
+/* Focus ring for keyboard nav */
+.animated-button:focus-visible {
+  outline: 3px solid rgba(0, 191, 255, 0.45);
+  outline-offset: 3px;
 }
 
 /* Title inside modal */
@@ -132,21 +160,19 @@ body.landing-body {
 /* Slightly tighter auth form spacing */
 .auth-form .form-group { margin-bottom: 16px; }
 
-/* Override Button Colors */
-/* Create Account button (btn-primary) becomes green */
-.btn.btn-primary.animated-button {
-  background-color: #28a745; /* Green */
-}
-.btn.btn-primary.animated-button:hover {
-  background-color: #218838; /* Darker green */
+.btn.btn-secondary.animated-button::after {
+  background: var(--landing-btn-login);
+  box-shadow: 0 0 16px var(--landing-btn-login);
 }
 
-/* Log in button (btn-secondary) remains landing blue */
-.btn.btn-secondary.animated-button {
-  background-color: var(--landing-primary-blue);
+/* Create Account button (primary) uses green rail + slightly stronger glow */
+.btn.btn-primary.animated-button::after {
+  background: var(--landing-btn-create);
+  box-shadow: 0 0 16px var(--landing-btn-create);
 }
-.btn.btn-secondary.animated-button:hover {
-  background-color: var(--landing-dark-blue);
+
+.btn.btn-primary.animated-button::before {
+  background: radial-gradient(circle at 30% 25%, rgba(21, 212, 161, 0.18), transparent 55%);
 }
 
 /* Fixed Buttons for Chat and Support */
