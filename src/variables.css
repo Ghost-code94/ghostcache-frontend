@@ -96,6 +96,30 @@
 
     --radius-pill: 999px;
     --control-h: 40px;
+
+    --landing-bg: #000;                 /* solid black landing background */
+    --landing-text: #fff;               /* landing text color (if you want it explicit) */
+    --landing-font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+    /* If you want to keep your current landing palette here too (optional) */
+    --landing-primary-blue: #1E90FF;
+    --landing-dark-blue: #00008B;
+    --landing-accent-blue: #00BFFF;
+    --landing-light-blue: #ADD8E6;
+    --landing-accent-red: #FF4500;
+    --landing-highlight-red: #FF6347;
+    --landing-dark-gray: #333333;
+
+    --landing-shadow-blue: rgba(30, 144, 255, 0.3);
+    --landing-shadow-dark-blue: rgba(0, 0, 139, 0.5);
+
+    --landing-overlay-opacity: 0.2;
+
+    /* Landing spacing */
+    --landing-home-pad-y: 20px;
+
+    /* Landing radii */
+    --landing-radius-md: 8px;
 }
 
 /* =========================
