@@ -212,31 +212,33 @@
     /* Focus ring */
     --story-focus-ring: 2px solid var(--story-accent);
 
-    --toast-bg: rgba(10, 10, 14, 0.78);
-    --toast-border: rgba(255, 255, 255, 0.08);
-    --toast-text: rgba(255, 255, 255, 0.92);
-    --toast-muted: rgba(255, 255, 255, 0.55);
+    /* =========================
+    GhostCache Toast Tokens (true black glass)
+    ========================= */
+
+    --toast-bg: rgba(8, 10, 14, 0.82);
+    --toast-border: rgba(255,255,255,0.06);
+    --toast-text: rgba(255,255,255,0.92);
+    --toast-muted: rgba(255,255,255,0.55);
 
     --toast-radius: 18px;
-    --toast-shadow:
-        0 18px 60px rgba(0,0,0,.65),
-        0 0 0 1px rgba(255,255,255,.05) inset;
 
-    /* Glow rails */
-    --toast-accent-info: #00BFFF;
+    /* deep floating shadow, zero color tint */
+    --toast-shadow:
+    0 20px 70px rgba(0,0,0,.72),
+    inset 0 0 0 1px rgba(255,255,255,.04);
+
+    /* accent rails stay colored */
+    --toast-accent-info: #00d4ff;
     --toast-accent-success: #2ecc71;
     --toast-accent-warn: #f1c40f;
     --toast-accent-error: #ff6b6b;
 
-    /* Metallic glow */
-    --toast-glow: rgba(167, 139, 250, 0.22);
+    /* ❌ REMOVE purple glow completely */
+    --toast-glow: rgba(0,0,0,0);
 
-    /* Progress */
-    --toast-progress: linear-gradient(
-        90deg,
-        rgba(167,139,250,.95),
-        rgba(0,191,255,.95)
-    );
+    /* subtle progress glass instead of gradient neon */
+    --toast-progress: rgba(0,212,255,.85);
 
     --toast-close: rgba(255,255,255,.6);
     --toast-close-hover: rgba(255,255,255,.95);

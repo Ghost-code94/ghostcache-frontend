@@ -24,17 +24,17 @@
   transform: translateY(-2px);
 }
 
-/* soft atmospheric glow */
 .Toastify__toast::before {
   content: "";
   position: absolute;
-  inset: -120px;
-  background: radial-gradient(
-    circle at 25% 30%,
-    var(--toast-glow),
-    transparent 65%
-  );
-  opacity: .9;
+  inset: 0;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255,255,255,.05),
+      rgba(255,255,255,.01)
+    );
+  opacity: .55;
   pointer-events: none;
 }
 
