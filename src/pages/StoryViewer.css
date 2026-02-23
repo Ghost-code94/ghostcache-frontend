@@ -1,10 +1,9 @@
 /* ================================
    Story Viewer Container
 ================================ */
-
 .story-viewer {
   position: relative;
-  z-index: 2; /* ensure it sits above any modal backdrop */
+  z-index: var(--story-viewer-z);
 
   max-width: 90vw;
   max-height: 90vh;
@@ -13,28 +12,25 @@
   align-items: center;
   justify-content: center;
 
-  /* Prevent inherited filters / opacity */
   filter: none !important;
   opacity: 1 !important;
-  isolation: isolate; /* creates its own stacking context */
+  isolation: isolate;
 }
 
 /* ================================
    Media (Image / Video)
 ================================ */
-
 .story-media {
   display: block;
 
   max-width: 100%;
   max-height: 100%;
 
-  border-radius: 8px;
+  border-radius: var(--story-radius-md);
 
   object-fit: contain;
   object-position: center;
 
-  /* HARD reset against global brightness filters */
   filter: none !important;
   opacity: 1 !important;
   mix-blend-mode: normal !important;
@@ -54,51 +50,49 @@ video.story-media {
 /* ================================
    Delete Button
 ================================ */
-
 .delete-btn {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
+  top: var(--story-edge-lg);
+  right: var(--story-edge-lg);
 
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
+  background: var(--story-delete-bg);
+  color: var(--story-text);
 
   border: none;
   padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  border-radius: var(--story-radius-sm);
 
   cursor: pointer;
-  z-index: 3; /* above nav + media */
+  z-index: var(--story-control-z);
 
   transition: background 0.2s ease;
 }
 
 .delete-btn:hover {
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--story-delete-bg-hover);
 }
 
 /* ================================
    Navigation Arrows
 ================================ */
-
 .nav {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
 
-  background: rgba(0, 0, 0, 0.4);
-  color: #fff;
+  background: var(--story-control-bg);
+  color: var(--story-text);
 
   border: none;
-  font-size: 2rem;
+  font-size: var(--story-control-font);
 
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--story-control-size);
+  height: var(--story-control-size);
 
   border-radius: 50%;
   cursor: pointer;
 
-  z-index: 3; /* above media */
+  z-index: var(--story-control-z);
 
   display: flex;
   align-items: center;
@@ -107,35 +101,34 @@ video.story-media {
   transition: background 0.2s ease;
 }
 
-.nav.prev { left: 0.5rem; }
-.nav.next { right: 0.5rem; }
+.nav.prev { left: var(--story-edge); }
+.nav.next { right: var(--story-edge); }
 
 .nav:hover {
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--story-control-bg-hover);
 }
 
 /* ================================
    Progress Dots
 ================================ */
-
 .progress-dots {
   position: absolute;
-  bottom: 0.7rem;
+  bottom: var(--story-edge-lg);
   left: 50%;
   transform: translateX(-50%);
 
   display: flex;
-  gap: 0.4rem;
+  gap: var(--story-dot-gap);
 
-  z-index: 3; /* above media */
+  z-index: var(--story-control-z);
 }
 
 .dot {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: var(--story-dot-size);
+  height: var(--story-dot-size);
 
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--story-dot-bg);
 
   cursor: pointer;
 
@@ -143,5 +136,5 @@ video.story-media {
 }
 
 .dot.active {
-  background: #fff;
+  background: var(--story-dot-active);
 }
