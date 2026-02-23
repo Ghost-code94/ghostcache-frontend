@@ -240,6 +240,22 @@
 
     --toast-close: rgba(255,255,255,.6);
     --toast-close-hover: rgba(255,255,255,.95);
+
+    --gc-glass: rgba(255, 255, 255, 0.08);
+    --gc-glass-strong: rgba(255, 255, 255, 0.12);
+    --gc-border: rgba(255, 255, 255, 0.14);
+
+    /* Create Account (violet) */
+    --gc-violet-1: rgba(167, 139, 250, 0.92);
+    --gc-violet-2: rgba(124, 58, 237, 0.88);
+
+    /* Log in (ember) */
+    --gc-ember-1: rgba(248, 113, 113, 0.92);
+    --gc-ember-2: rgba(239, 68, 68, 0.86);
+
+    /* Glow shadows */
+    --gc-glow-violet: rgba(167, 139, 250, 0.28);
+    --gc-glow-ember: rgba(248, 113, 113, 0.22);
 }
 
 /* =========================
