@@ -121,6 +121,26 @@
     /* Landing radii */
     --landing-radius-md: 8px;
 
+    --landing-btn-bg: rgba(255, 255, 255, 0.06);
+    --landing-btn-bg-hover: rgba(255, 255, 255, 0.09);
+    --landing-btn-border: rgba(255, 255, 255, 0.10);
+    --landing-btn-border-hover: rgba(255, 255, 255, 0.16);
+
+    --landing-btn-text: rgba(255, 255, 255, 0.92);
+    --landing-btn-muted: rgba(255, 255, 255, 0.70);
+
+    --landing-btn-radius: 999px;
+    --landing-btn-shadow:
+        0 18px 55px rgba(0,0,0,.55),
+        0 0 0 1px rgba(255,255,255,.06) inset;
+
+    --landing-btn-glow: rgba(0, 191, 255, 0.18);
+    --landing-btn-glow-strong: rgba(0, 191, 255, 0.28);
+
+    /* Accents */
+    --landing-btn-login: rgba(0, 191, 255, 0.95);
+    --landing-btn-create: rgba(21, 212, 161, 0.95);
+
     --story-accent: #7c5cff;
     --story-accent-2: #15d4a1;
 
