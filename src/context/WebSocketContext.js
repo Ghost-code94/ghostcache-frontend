@@ -11,7 +11,7 @@ import React, {
 import { AuthContext } from './AuthContext';
 import { apiFetch } from '../utils/api';
 
-// ✅ replace react-toastify usage with your centralized notifier
+// ✅ replace react-toastify usage with your centralized notifier.
 import { notify } from '../ui/toast';
 
 export const WebSocketContext = createContext(null);
