@@ -27,6 +27,11 @@ export default function LandingPage() {
   }, [googleBusy, state]);
 
   useEffect(() => {
+    document.body.classList.add('landing-body');
+    return () => document.body.classList.remove('landing-body');
+  }, []);
+
+  useEffect(() => {
     AOS.init({ duration: 1000, easing: 'ease-in-out' });
   }, []);
 
