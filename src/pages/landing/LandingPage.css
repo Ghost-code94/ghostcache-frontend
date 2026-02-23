@@ -141,22 +141,20 @@ body.landing-body {
   outline-offset: 3px;
 }
 
-/* ✅ Create Account = full violet button */
+/* Create Account = pure blue */
 .btn.btn-primary.animated-button {
-  background: linear-gradient(135deg, var(--gc-violet-1), var(--gc-violet-2));
+  background: var(--landing-primary-blue) !important; /* pure blue */
   box-shadow:
     0 18px 55px rgba(0,0,0,0.55),
-    0 0 22px var(--gc-glow-violet),
-    inset 0 0 0 1px rgba(255,255,255,0.10);
+    inset 0 0 0 1px rgba(255,255,255,0.10) !important; /* no colored glow */
 }
 
-/* ✅ Log in = full ember button */
+/* Log in = pure green */
 .btn.btn-secondary.animated-button {
-  background: linear-gradient(135deg, var(--gc-ember-1), var(--gc-ember-2));
+  background: #2ecc71 !important; /* pure green */
   box-shadow:
     0 18px 55px rgba(0,0,0,0.55),
-    0 0 20px var(--gc-glow-ember),
-    inset 0 0 0 1px rgba(255,255,255,0.10);
+    inset 0 0 0 1px rgba(255,255,255,0.10) !important; /* no colored glow */
 }
 
 /* Optional: if that tiny vertical bar is coming from somewhere else, nuke it */
