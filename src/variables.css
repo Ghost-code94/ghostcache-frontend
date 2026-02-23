@@ -120,6 +120,77 @@
 
     /* Landing radii */
     --landing-radius-md: 8px;
+
+    --story-accent: #7c5cff;
+    --story-accent-2: #15d4a1;
+
+    /* Upload story background + text */
+    --story-bg: #0b0b10;
+    --story-text: #ffffff;
+    --story-muted: #b8b8c2;
+
+    /* Glass surfaces */
+    --story-glass: rgba(255, 255, 255, 0.08);
+    --story-glass-strong: rgba(255, 255, 255, 0.12);
+    --story-glass-border: rgba(255, 255, 255, 0.06);
+    --story-glass-shadow: rgba(0, 0, 0, 0.45);
+
+    /* UploadStory layout */
+    --story-page-max: 420px;
+    --story-page-gap: 1.25rem;
+
+    /* Viewer */
+    --story-viewer-z: 2;
+    --story-control-z: 3;
+
+    /* Radii */
+    --story-radius-sm: 6px;
+    --story-radius-md: 8px;
+    --story-radius-lg: 14px;
+    --story-radius-xl: 16px;
+    --story-radius-xxl: 18px;
+    --story-radius-pill: 999px;
+
+    /* Buttons / controls */
+    --story-control-size: 2.5rem;
+    --story-control-font: 2rem;
+    --story-control-bg: rgba(0, 0, 0, 0.4);
+    --story-control-bg-hover: rgba(0, 0, 0, 0.6);
+
+    --story-delete-bg: rgba(0, 0, 0, 0.5);
+    --story-delete-bg-hover: rgba(0, 0, 0, 0.7);
+
+    /* Dots */
+    --story-dot-size: 0.55rem;
+    --story-dot-gap: 0.4rem;
+    --story-dot-bg: rgba(255, 255, 255, 0.5);
+    --story-dot-active: #ffffff;
+
+    /* Spacing */
+    --story-edge: 0.5rem;
+    --story-edge-lg: 0.7rem;
+
+    /* UploadStory viewfinder */
+    --story-viewfinder-bg: #000;
+    --story-viewfinder-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    --story-viewfinder-inset: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+    /* Loading */
+    --story-loading-overlay: rgba(0, 0, 0, 0.25);
+    --story-spinner-size: 22px;
+    --story-spinner-border: 3px solid rgba(255, 255, 255, 0.25);
+    --story-spinner-top: #ffffff;
+
+    /* Progress */
+    --story-progress-h: 10px;
+    --story-progress-track: rgba(255, 255, 255, 0.16);
+
+    /* Actions */
+    --story-danger: #e74c3c;
+    --story-success: #2ecc71;
+
+    /* Focus ring */
+    --story-focus-ring: 2px solid var(--story-accent);
 }
 
 /* =========================
