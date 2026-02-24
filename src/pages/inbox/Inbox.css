@@ -273,6 +273,111 @@ html {
   animation: spin 1s linear infinite;
 }
 
+/* =========================
+   Inbox Topbar Metal Buttons
+========================= */
+
+.inbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gc-metal-btn {
+  position: relative;
+  overflow: hidden;
+
+  padding: 8px 12px;
+  border-radius: var(--metal-radius);
+
+  border: 1px solid var(--metal-border);
+  background: var(--metal-bg);
+  color: var(--metal-text);
+
+  font-weight: 700;
+  letter-spacing: 0.01em;
+
+  box-shadow: var(--metal-shadow);
+
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+/* reflective sweep */
+.gc-metal-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255,255,255,0.30),
+    rgba(255,255,255,0.10) 35%,
+    rgba(255,255,255,0.00) 60%
+  );
+
+  opacity: 0.55;
+  transform: translateX(-18%);
+  transition: opacity 0.16s ease, transform 0.22s ease;
+}
+
+.gc-metal-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--metal-border-hover);
+  background: var(--metal-bg-hover);
+  filter: brightness(1.03);
+}
+
+.gc-metal-btn:hover::before {
+  opacity: 0.72;
+  transform: translateX(0%);
+}
+
+.gc-metal-btn:active {
+  transform: translateY(0);
+  filter: brightness(0.98);
+}
+
+.gc-metal-btn:disabled,
+.gc-metal-btn[aria-busy="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.2);
+}
+
+/* keyboard focus */
+.gc-metal-btn:focus-visible {
+  outline: 2px solid rgba(0, 212, 255, 0.45);
+  outline-offset: 3px;
+}
+
+/* Optional: subtle “type” hint via a tiny rail */
+.gc-metal-btn.gc-metal-import::after,
+.gc-metal-btn.gc-metal-export::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+.gc-metal-btn.gc-metal-import::after {
+  background: rgba(0, 212, 255, 0.9);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.55);
+}
+
+.gc-metal-btn.gc-metal-export::after {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
