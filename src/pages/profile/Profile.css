@@ -69,12 +69,11 @@
   margin: 0 auto;
   border-radius: 14px;
 
-  border: 1px solid var(--panel-border);
-  background:
-    radial-gradient(900px 300px at 10% 0%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 60%),
-    color-mix(in srgb, var(--color-surface) 62%, transparent);
-
-  backdrop-filter: var(--backdrop-filter, blur(10px));
+  /* was: its own border + its own background gradients */
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .gc-profile .profile-header__avatarWrap {
