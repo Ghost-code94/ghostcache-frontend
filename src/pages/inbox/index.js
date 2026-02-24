@@ -1,3 +1,4 @@
+// Inbox.jsx (fully mod)
 import React from 'react';
 import './Inbox.css';
 import 'react-toastify/dist/ReactToastify.css';
@@ -14,32 +15,21 @@ export default function Inbox() {
 
   return (
     <div className="inbox-page">
-      <div
-        className="inbox-topbar"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          marginBottom: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="inbox-topbar">
+        <div className="inbox-status">
           <span
+            className="inbox-e2ee-dot"
             style={{
-              width: 10,
-              height: 10,
-              borderRadius: '50%',
               backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b',
             }}
             title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
           />
-          <span style={{ fontSize: 14, color: '#666' }}>
+          <span className="inbox-e2ee-text">
             {state.selfE2EEReady ? 'E2EE is enabled on this device' : 'E2EE is not enabled yet'}
           </span>
         </div>
 
-        {/* ✅ GhostCache “metal” action buttons */}
+        {/* ✅ GhostCache “metal” action buttons (responsive) */}
         <div className="inbox-actions">
           {/* Import */}
           <button
@@ -63,15 +53,15 @@ export default function Inbox() {
             {state.isExporting ? 'Exporting…' : 'Export to Cloud'}
           </button>
 
-          {/* Generate key */}
+          {/* Generate key (shorter label avoids ugly mobile wraps) */}
           <button
             onClick={state.handleGenerateKey}
             disabled={state.isKeyBusy}
             aria-busy={state.isKeyBusy}
-            className="gc-metal-btn"
+            className="gc-metal-btn gc-metal-generate"
             title="Generate and publish your E2EE key"
           >
-            {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
+            {state.isKeyBusy ? 'Generating…' : 'Generate Key'}
           </button>
         </div>
       </div>
