@@ -16,13 +16,21 @@ export default function Inbox() {
     <div className="inbox-page">
       <div
         className="inbox-topbar"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 12,
+        }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span
             style={{
-              width: 10, height: 10, borderRadius: '50%',
-              backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b'
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b',
             }}
             title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
           />
@@ -31,21 +39,14 @@ export default function Inbox() {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {/* ✅ GhostCache “metal” action buttons */}
+        <div className="inbox-actions">
           {/* Import */}
           <button
             onClick={state.handleImportBackup}
             disabled={state.isImporting}
             aria-busy={state.isImporting}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: '1px solid #e5e7eb',
-              background: state.isImporting ? '#f3f4f6' : '#ffffff',
-              color: state.isImporting ? '#6b7280' : '#111827',
-              fontWeight: 600,
-              cursor: state.isImporting ? 'not-allowed' : 'pointer'
-            }}
+            className="gc-metal-btn gc-metal-import"
             title="Fetch encrypted key backup from cloud"
           >
             {state.isImporting ? 'Importing…' : 'Import from Cloud'}
@@ -56,15 +57,7 @@ export default function Inbox() {
             onClick={state.handleExportBackup}
             disabled={state.isExporting}
             aria-busy={state.isExporting}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: '1px solid #e5e7eb',
-              background: state.isExporting ? '#f3f4f6' : '#ffffff',
-              color: state.isExporting ? '#6b7280' : '#111827',
-              fontWeight: 600,
-              cursor: state.isExporting ? 'not-allowed' : 'pointer'
-            }}
+            className="gc-metal-btn gc-metal-export"
             title="Upload encrypted key backup to cloud"
           >
             {state.isExporting ? 'Exporting…' : 'Export to Cloud'}
@@ -75,15 +68,8 @@ export default function Inbox() {
             onClick={state.handleGenerateKey}
             disabled={state.isKeyBusy}
             aria-busy={state.isKeyBusy}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: '1px solid #e5e7eb',
-              background: state.isKeyBusy ? '#f3f4f6' : '#111827',
-              color: state.isKeyBusy ? '#6b7280' : '#ffffff',
-              fontWeight: 600,
-              cursor: state.isKeyBusy ? 'not-allowed' : 'pointer'
-            }}
+            className="gc-metal-btn"
+            title="Generate and publish your E2EE key"
           >
             {state.isKeyBusy ? 'Generating…' : 'Generate E2EE Key'}
           </button>
