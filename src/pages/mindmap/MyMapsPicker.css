@@ -1,0 +1,190 @@
+/* src/components/mindmap/MyMapsPicker.css */
+
+.mmp-overlay{
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-index-modal);
+    display: grid;
+    place-items: center;
+    padding: clamp(12px, 3vw, 28px);
+    background: var(--overlay-bg);
+    backdrop-filter: blur(10px);
+  }
+  
+  .mmp-modal{
+    width: min(720px, 96vw);
+    max-height: min(78vh, 720px);
+    overflow: auto;
+  
+    border-radius: 18px;
+    background: var(--toast-bg); /* true black glass token you already made */
+    border: 1px solid var(--toast-border);
+    box-shadow: var(--toast-shadow);
+  
+    color: var(--toast-text);
+    padding: 16px;
+    position: relative;
+  }
+  
+  /* subtle cyan “aura” without making it neon soup */
+  .mmp-modal::before{
+    content:"";
+    position:absolute;
+    inset: -1px;
+    border-radius: 18px;
+    pointer-events:none;
+    background:
+      radial-gradient(900px 240px at 20% 0%, var(--accent-cyan-weak), transparent 55%),
+      radial-gradient(700px 220px at 80% 20%, rgba(167,139,250,0.10), transparent 55%);
+    filter: blur(0px);
+  }
+  
+  .mmp-header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  
+  .mmp-title{
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.2px;
+  }
+  
+  .mmp-subtitle{
+    margin-top: 4px;
+    font-size: 0.85rem;
+    color: var(--toast-muted);
+  }
+  
+  .mmp-headerActions{
+    display:flex;
+    gap: 10px;
+    align-items:center;
+  }
+  
+  .mmp-empty{
+    padding: 18px 6px;
+    color: var(--toast-muted);
+  }
+  
+  .mmp-list{
+    list-style:none;
+    padding: 0;
+    margin: 0;
+    display:flex;
+    flex-direction:column;
+    gap: 10px;
+  }
+  
+  .mmp-item{
+    display:flex;
+    gap: 12px;
+    align-items:center;
+    justify-content:space-between;
+  
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  
+  .mmp-itemMain{
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+  }
+  
+  .mmp-itemTitle{
+    font-weight: 650;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .mmp-itemMeta{
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: var(--toast-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .mmp-itemActions{
+    display:flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content:flex-end;
+  }
+  
+  .mmp-btn{
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.10);
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.92);
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease, border-color .12s ease;
+  }
+  
+  .mmp-btn:hover{
+    background: rgba(255,255,255,0.09);
+    border-color: rgba(255,255,255,0.16);
+    transform: translateY(-1px);
+  }
+  
+  .mmp-btn:disabled{
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .mmp-btn--primary{
+    background: rgba(0,212,255,0.16);
+    border-color: rgba(0,212,255,0.32);
+  }
+  
+  .mmp-btn--primary:hover{
+    background: rgba(0,212,255,0.22);
+    border-color: rgba(0,212,255,0.42);
+  }
+  
+  .mmp-btn--danger{
+    background: rgba(255,107,107,0.12);
+    border-color: rgba(255,107,107,0.28);
+  }
+  
+  .mmp-btn--danger:hover{
+    background: rgba(255,107,107,0.18);
+    border-color: rgba(255,107,107,0.38);
+  }
+  
+  .mmp-btn--ghost{
+    background: rgba(167,139,250,0.12);
+    border-color: rgba(167,139,250,0.28);
+  }
+  
+  .mmp-btn--ghost:hover{
+    background: rgba(167,139,250,0.18);
+    border-color: rgba(167,139,250,0.38);
+  }
+  
+  @media (max-width: 520px){
+    .mmp-item{
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .mmp-itemActions{
+      justify-content:flex-start;
+    }
+  }
