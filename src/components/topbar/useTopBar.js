@@ -62,6 +62,23 @@ export default function useTopBar(onSearchUsers) {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  // Outside-click (mobile menu)
+  useEffect(() => {
+    function handleOutsideClick(e) {
+      if (!menuActive) return;
+
+      const menu = topButtonsRef.current;
+      const hamburger = e.target.closest('.gc-topbar__hamburger');
+
+      if (menu && !menu.contains(e.target) && !hamburger) {
+        setMenuActive(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [menuActive]);
+
   // Nav actions
   const handleInbox = navigateTo('/inbox');
   const handleConnections = navigateTo('/accepted-connections');
