@@ -1,8 +1,9 @@
 // src/pages/mindmap/PublicMindMapPage.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import MindMapCanvas from './MindMapCanvas';
 import { MindMapAPI } from '../../api/mindmap';
+import './PublicMindMapPage.css';
 
 export default function PublicMindMapPage() {
   const { token } = useParams();
@@ -11,6 +12,12 @@ export default function PublicMindMapPage() {
   const [edges, setEdges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const shortToken = useMemo(() => {
+    const t = String(token || '');
+    if (!t) return '';
+    return t.length <= 10 ? t : `${t.slice(0, 6)}…${t.slice(-4)}`;
+  }, [token]);
 
   useEffect(() => {
     let alive = true;
@@ -36,29 +43,65 @@ export default function PublicMindMapPage() {
     };
   }, [token]);
 
-  if (loading) return <div style={{ padding: 16 }}>Loading…</div>;
-
-  if (error) {
+  if (loading) {
     return (
-      <div style={{ padding: 16 }}>
-        <div role="alert" style={{ marginBottom: 8 }}>
-          {error}
+      <div className="pmmp-wrap">
+        <div className="pmmp-card" role="status" aria-live="polite">
+          <div className="pmmp-spinner" aria-hidden="true" />
+          <div className="pmmp-cardTitle">Loading shared mind map…</div>
+          <div className="pmmp-cardSub">Pulling nodes from the void.</div>
         </div>
-        <div style={{ opacity: 0.75 }}>Not found.</div>
       </div>
     );
   }
 
-  if (!map) return <div style={{ padding: 16 }}>Not found.</div>;
+  if (error || !map) {
+    return (
+      <div className="pmmp-wrap">
+        <div className="pmmp-card pmmp-card--error" role="alert">
+          <div className="pmmp-cardTitle">Couldn’t load this shared map</div>
+          <div className="pmmp-cardSub">{error || 'Not found.'}</div>
+
+          <div className="pmmp-errorMeta">
+            <span className="pmmp-badge">Token: {shortToken || '—'}</span>
+            <span className="pmmp-muted">It may be revoked or expired.</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mind-map-section" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>{map.title}</h2>
-        <span style={{ opacity: 0.7 }}>(read-only)</span>
+    <div className="pmmp-page">
+      <div className="pmmp-header">
+        <div className="pmmp-headerLeft">
+          <h2 className="pmmp-title">{map.title || 'Shared Mind Map'}</h2>
+          <div className="pmmp-meta">
+            <span className="pmmp-badge pmmp-badge--readonly">Read-only</span>
+            <span className="pmmp-badge">Token: {shortToken}</span>
+          </div>
+        </div>
+
+        <div className="pmmp-headerRight">
+          <button
+            type="button"
+            className="pmmp-btn"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(window.location.href);
+              } catch {}
+            }}
+            title="Copy link"
+          >
+            Copy link
+          </button>
+        </div>
       </div>
 
-      <MindMapCanvas nodes={nodes} edges={edges} readOnly />
+      {/* MindMapCanvas already contains minimap + view controls + HUD styles via your new CSS */}
+      <div className="pmmp-canvasFrame">
+        <MindMapCanvas nodes={nodes} edges={edges} readOnly />
+      </div>
     </div>
   );
 }
