@@ -1,191 +1,349 @@
 /* ───────────────── Base Canvas ───────────────── */
 .mm-canvas {
-    position: relative;
-    width: 100%;
-    height: calc(100vh - 200px);
-    background: #0b1020;
-    overflow: hidden;
-    z-index: 0; 
-  
-    /* Touch interaction: let the canvas own gestures */
-    touch-action: none;              /* prevent browser panning/zoom during pointer gestures */
-    overscroll-behavior: contain;    /* keep scroll chains inside */
-    -webkit-tap-highlight-color: transparent;
-  }
-  
-  /* Pan/zoom layers — match how the JS transforms them */
-  .mm-viewport,
-  .mm-stage {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    transform-style: flat;
-    transform-origin: 0 0;   /* scale/translate from top-left */
-    will-change: transform;   /* perf hint for GPU compositing */
-    backface-visibility: hidden; /* smoother transforms on low-end devices */
-  }
-  
-  /* Keep absolutely-positioned nodes/edges anchored within the stage.
-     (We keep .mm-stage absolute so it fills the canvas; absolute also creates
-     a containing block for its absolutely positioned children.) */
-  
-  /* When dragging, avoid accidental text selection */
-  .mm-canvas--dragging,
-  .mm-canvas--dragging * {
-    user-select: none;
-  }
-  
-  /* Optional visual if you want a slightly different cursor on desktop drag */
-  @media (pointer: fine) {
-    .mm-canvas--dragging { cursor: grabbing; }
-  }
-  
-  /* ───────────────── Nodes ───────────────── */
-  .mm-node {
-    position: absolute;
-    width: 160px;
-    min-height: 48px;
-    background: #11182b;
-    border: 1px solid #26314f;
-    border-radius: 12px;
-    padding: 6px 28px 6px 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
-    color: #e6ebff;
-  }
-  
-  .mm-node textarea {
-    width: 100%;
-    height: 60px;
-    background: transparent;
-    border: 0;
-    color: inherit;
-    resize: vertical;
-    outline: none;
-  
-    /* Make typing/selecting inside textareas feel normal on touch */
-    touch-action: auto;            /* override the canvas' none */
-    -webkit-user-select: text;     /* iOS text selection friendliness */
-    user-select: text;
-  }
-  
-  /* Delete button (desktop baseline) */
-  .mm-delete {
-    position: absolute;
-    right: 4px;
-    top: 4px;
-    background: transparent;
-    border: 0;
-    color: #7f8ab2;
-    cursor: pointer;
-  }
-  .mm-delete:hover { color: #ff6b6b; }
-  
-  /* Hint text */
-  .mm-node .mm-node-hint {
-    font-size: 10px;
-    opacity: 0.5;
-    margin-top: 4px;
-  }
-  
-  /* Pending node (optimistic) */
-  .mm-node.mm-node--pending {
-    outline: 2px dashed var(--accent, #6aa6ff);
-    outline-offset: 2px;
-  }
-  
-  /* “Magnet” target while dragging near */
-  .mm-node.mm-node--magnet {
-    box-shadow: 0 0 0 2px #6aa6ff inset, 0 6px 24px rgba(106,166,255,0.25);
-  }
-  
-  /* Selected source for tap-to-connect */
-  .mm-node.mm-node--selected {
-    outline: 3px solid rgba(0, 128, 255, 0.6);
-    outline-offset: 2px;
-  }
-  
-  /* ───────────────── Edges ───────────────── */
-  .mm-edges {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    overflow: visible;  /* prevents accidental clipping of curves */
-  }
-  
-  .mm-edge-line {
-    fill: none;
-    stroke: rgba(180, 196, 255, 0.75);
-    stroke-width: 2;
-  }
-  
-  /* Optimistic edges before server ack */
-  .mm-edge--pending {
-    stroke-dasharray: 6 4;
-  }
-  
-  .mm-edge-rubber {
-    fill: none;
-    stroke: #6aa6ff;
-    stroke-width: 3;
-    stroke-linecap: round;
-    filter: drop-shadow(0 0 6px rgba(106, 166, 255, 0.5));
-  }
-  
-  /* ───────────────── Touch Enhancements ───────────────── */
-  /* Activate when app sets .mm-canvas--touch on the container (the JS does this) */
-  .mm-canvas--touch .mm-delete {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
-    line-height: 28px;
-    font-size: 18px;
-    border-radius: 8px;
-    /* Larger tap target */
-  }
-  
-  .mm-canvas--touch .mm-node {
-    /* Slightly larger padding for fingers */
-    padding: 8px 36px 8px 10px;
-  }
-  
-  .mm-canvas--touch .mm-node textarea {
-    /* Give more room to type on mobile */
-    min-height: 72px;
-  }
-  
-  /* Coarse-pointer fallback if you don't set .mm-canvas--touch for some reason */
-  @media (pointer: coarse) {
-    .mm-delete {
-      width: 32px;
-      height: 32px;
-      min-width: 32px;
-      min-height: 32px;
-      line-height: 28px;
-      font-size: 18px;
-      border-radius: 8px;
-    }
-    .mm-node { padding: 8px 36px 8px 10px; }
-    .mm-node textarea { min-height: 72px; }
-  }
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 200px);
+  overflow: hidden;
+  z-index: 0;
 
-  /* default (mobile/tablet): inside the canvas box */
+  /* GhostCache canvas backdrop: nebula + deep space */
+  background:
+    radial-gradient(1200px 600px at 18% 10%, rgba(0,191,255,0.12), transparent 55%),
+    radial-gradient(900px 520px at 82% 24%, rgba(167,139,250,0.10), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, rgba(255,255,255,0.05), transparent 60%),
+    #0b1020;
+
+  /* Touch interaction: let the canvas own gestures */
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Grid overlay (visual orientation without being loud) */
+.mm-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: translateZ(0);
+}
+
+/* Top sheen (subtle "glass" atmosphere) */
+.mm-canvas::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    radial-gradient(700px 240px at 50% 0%, rgba(255,255,255,0.06), transparent 60%);
+}
+
+/* Pan/zoom layers — match how the JS transforms them */
+.mm-viewport,
+.mm-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transform-style: flat;
+  transform-origin: 0 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* When dragging, avoid accidental text selection */
+.mm-canvas--dragging,
+.mm-canvas--dragging * {
+  user-select: none;
+}
+
+/* Cursor polish */
+@media (pointer: fine) {
+  .mm-canvas { cursor: grab; }
+  .mm-canvas--dragging { cursor: grabbing; }
+}
+
+/* ───────────────── HUD (top-left help/status) ───────────────── */
+.mm-hud {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 6;
+  max-width: 360px;
+  padding: 10px 12px;
+  border-radius: 14px;
+
+  background: rgba(8, 10, 14, 0.72);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+  backdrop-filter: blur(10px);
+
+  color: rgba(255,255,255,0.92);
+}
+
+.mm-hud__title {
+  font-weight: 650;
+  font-size: 0.95rem;
+  letter-spacing: 0.2px;
+}
+
+.mm-hud__hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.62);
+  line-height: 1.25;
+}
+
+/* ───────────────── Nodes ───────────────── */
+.mm-node {
+  position: absolute;
+  width: 180px;               /* slightly wider for nicer composition */
+  min-height: 56px;
+  border-radius: 14px;
+
+  padding: 10px 34px 10px 10px;
+
+  /* Ghost glass */
+  background: rgba(17, 24, 43, 0.72);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow:
+    0 18px 60px rgba(0,0,0,0.55),
+    inset 0 0 0 1px rgba(255,255,255,0.04);
+  backdrop-filter: blur(10px);
+
+  color: rgba(230,235,255,0.95);
+
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  transform: translate3d(0,0,0); /* ensure GPU */
+}
+
+/* Hover polish (desktop) */
+@media (pointer: fine) {
+  .mm-node:hover {
+    border-color: rgba(0,191,255,0.28);
+    box-shadow:
+      0 22px 72px rgba(0,0,0,0.62),
+      0 0 0 1px rgba(0,191,255,0.18) inset;
+    transform: translate3d(0,-1px,0);
+  }
+}
+
+/* Root node styling (visual anchor) */
+.mm-node.mm-node--root {
+  border-color: rgba(0,191,255,0.40);
+  box-shadow:
+    0 24px 80px rgba(0,0,0,0.65),
+    0 0 0 2px rgba(0,191,255,0.14);
+}
+
+/* Node header row (optional icon + meta) */
+.mm-node__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mm-node__pill {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 22px;
+  letter-spacing: 0.2px;
+
+  background: rgba(0,191,255,0.12);
+  border: 1px solid rgba(0,191,255,0.22);
+  color: rgba(255,255,255,0.85);
+  white-space: nowrap;
+}
+
+.mm-node__meta {
+  font-size: 11px;
+  color: rgba(255,255,255,0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Text area */
+.mm-node textarea {
+  width: 100%;
+  min-height: 70px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  resize: vertical;
+  outline: none;
+
+  font-size: 13px;
+  line-height: 1.25;
+
+  /* Make typing/selecting inside textareas feel normal on touch */
+  touch-action: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Delete button (polished, larger hitbox) */
+.mm-delete {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.70);
+  cursor: pointer;
+
+  display: grid;
+  place-items: center;
+
+  transition: background .12s ease, border-color .12s ease, transform .12s ease, color .12s ease;
+}
+
+.mm-delete:hover {
+  color: rgba(255,255,255,0.95);
+  background: rgba(255,107,107,0.12);
+  border-color: rgba(255,107,107,0.28);
+  transform: translateY(-1px);
+}
+
+/* Hint text */
+.mm-node .mm-node-hint {
+  font-size: 10px;
+  color: rgba(255,255,255,0.55);
+  margin-top: 6px;
+}
+
+/* kbd styling in hint */
+.mm-node kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.10);
+  font-size: 10px;
+  color: rgba(255,255,255,0.75);
+}
+
+/* Pending node (optimistic) */
+.mm-node.mm-node--pending {
+  outline: 2px dashed rgba(0,191,255,0.40);
+  outline-offset: 2px;
+}
+
+/* “Magnet” target while dragging near */
+.mm-node.mm-node--magnet {
+  border-color: rgba(167,139,250,0.45);
+  box-shadow:
+    0 22px 72px rgba(0,0,0,0.62),
+    0 0 0 2px rgba(167,139,250,0.18);
+}
+
+/* Selected source for tap-to-connect */
+.mm-node.mm-node--selected {
+  outline: none;
+  border-color: rgba(0,191,255,0.45);
+  box-shadow:
+    0 20px 70px rgba(0,0,0,0.62),
+    0 0 0 2px rgba(0,191,255,0.18);
+}
+
+/* While dragging, don't animate hover transforms */
+.mm-canvas--dragging .mm-node {
+  transition: none;
+}
+
+/* ───────────────── Edges ───────────────── */
+.mm-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.mm-edge-line {
+  fill: none;
+  stroke: rgba(200, 220, 255, 0.65);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgba(0,191,255,0.08));
+}
+
+/* Optimistic edges before server ack */
+.mm-edge--pending {
+  stroke-dasharray: 6 4;
+}
+
+.mm-edge-rubber {
+  fill: none;
+  stroke: rgba(0,191,255,0.95);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(0,191,255,0.35));
+}
+
+/* ───────────────── Touch Enhancements ───────────────── */
+.mm-canvas--touch .mm-delete {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.mm-canvas--touch .mm-node {
+  padding: 10px 40px 10px 12px;
+  width: 190px;
+}
+
+.mm-canvas--touch .mm-node textarea {
+  min-height: 84px;
+}
+
+/* Coarse-pointer fallback */
+@media (pointer: coarse) {
+  .mm-delete {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+  .mm-node { padding: 10px 40px 10px 12px; width: 190px; }
+  .mm-node textarea { min-height: 84px; }
+}
+
+/* ───────────────── Minimap shell ───────────────── */
 .mm-minimap {
   position: absolute;
   right: 12px;
   bottom: 12px;
-  z-index: 5;               /* above canvas content */
+  z-index: 5;
   pointer-events: auto;
+
+  /* If Minimap has its own canvas, this still helps it look integrated */
+  background: rgba(8, 10, 14, 0.72);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+  backdrop-filter: blur(10px);
+  padding: 8px;
 }
 
-/* desktop: float over the viewport so full-bleed margins/clipping can’t hide it */
+/* desktop: float over viewport */
 @media (min-width: 1200px) {
   .mm-minimap {
     position: fixed;
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 4000;          /* above grid/canvas, below modals/topbar if needed */
+    z-index: 4000;
   }
 }
