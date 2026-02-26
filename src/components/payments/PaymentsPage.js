@@ -9,8 +9,8 @@ import './PaymentsPage.css';
 
 const TIERS = [
   {
-    key: 'basic',
-    name: 'Basic',
+    key: 'starter',
+    name: 'Starter',
     price: 4.99,
     blurb: 'Great for getting started.',
     bullets: ['Encryption Key Backup', 'Early Access to New Features', 'Image Upload', 'Up to 3 AI Collaborative Maps', 'Access to GhostCache AI'],
@@ -21,7 +21,7 @@ const TIERS = [
     name: 'Pro',
     price: 9.99,
     blurb: 'For creators who want more.',
-    bullets: ['Everything in Basic', 'Unlimited Collaborative Maps', 'Up to 10 Connections'],
+    bullets: ['Everything in Starter', 'Unlimited Collaborative Maps', 'Up to 10 Connections'],
     highlight: true,
   },
   {
