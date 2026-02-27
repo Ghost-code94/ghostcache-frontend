@@ -99,14 +99,15 @@
   /* =========================
      Search (desktop + mobile share same classes)
   ========================= */
-  .gc-topbar__searchForm {
-    position: relative;
-    display: flex;
-    align-items: center;
-  
-    width: clamp(200px, 26vw, 360px);
-    min-width: 0;
-  }
+.gc-topbar__searchForm {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  width: clamp(200px, 26vw, 360px);
+  flex: 0 1 clamp(200px, 26vw, 360px);
+  min-width: 0;
+}
   
   .gc-topbar__searchInput {
     width: 100%;
@@ -457,9 +458,49 @@
   /* =========================
      Mobile rules
   ========================= */
-  @media (max-width: 768px) {
+@media (max-width: 768px) {
     .gc-topbar {
       padding: 0 var(--spacing-md);
+      gap: var(--spacing-xs);
+    }
+
+    .gc-topbar__left {
+      gap: var(--spacing-xs);
+    }
+
+    .gc-topbar__right {
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 8px;
+    }
+
+    .gc-topbar__conn {
+      display: none;
+    }
+
+    .gc-topbar__searchForm {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+    }
+
+    .gc-topbar__searchInput {
+      height: 38px;
+      padding-right: 38px;
+    }
+
+    .gc-topbar__searchBtn,
+    .gc-topbar__notifBtn,
+    .gc-topbar__hamburger,
+    .gc-topbar__themeToggle {
+      width: 36px;
+      height: 36px;
+    }
+
+    .gc-topbar__avatarImg {
+      width: 36px !important;
+      height: 36px !important;
     }
   
     /* Show hamburger only on mobile */
@@ -483,6 +524,13 @@
     .gc-topbar__logoImg {
       width: 36px;
       height: 36px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .gc-topbar__themeToggle,
+    .gc-topbar__avatar {
+      display: none;
     }
   }
   
