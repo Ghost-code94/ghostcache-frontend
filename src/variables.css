@@ -287,9 +287,30 @@
 }
 
 /* =========================
+    2. Light Theme Overrides (explicit, for reliable toggling)
+========================= */
+.light-theme,
+[data-theme="light"] {
+    --color-background: #FFFFFF;
+    --color-surface: #F8F9FA;
+    --color-primary: #0D6EFD;
+    --color-primary-variant: #0B5ED7;
+    --color-secondary: #6C757D;
+    --color-secondary-variant: #495057;
+    --color-error: #DC3545;
+    --color-text: #212529;
+    --color-text-secondary: #6C757D;
+    --color-border: #CED4DA;
+    --color-hover: rgba(0, 0, 0, 0.05);
+    --color-shadow: rgba(0, 0, 0, 0.1);
+    --overlay-bg: rgba(0, 0, 0, 0.72);
+}
+
+/* =========================
     2. Dark Theme Overrides - Glassy Metallic Sleek Look
 ========================= */
-.dark-theme {
+.dark-theme,
+[data-theme="dark"] {
     /* Core Backgrounds */
     --color-background: rgba(18, 18, 18, 0.95);
     --color-surface: rgba(28, 28, 28, 0.5);

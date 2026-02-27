@@ -7,18 +7,35 @@ export const ThemeContext = createContext();
 
 // Create the ThemeProvider component
 export const ThemeProvider = ({ children }) => {
-  // Function to get the initial theme from localStorage or default to 'light'
+  const normalizeTheme = (value) => {
+    if (value === 'light' || value === 'dark') return value;
+    if (value === 'light-theme') return 'light';
+    if (value === 'dark-theme') return 'dark';
+    return null;
+  };
+
+  // Function to get the initial theme from localStorage or default to 'dark'
   const getInitialTheme = () => {
-    const savedTheme = localStorage.getItem('theme');
-    return savedTheme ? savedTheme : 'light';
+    const savedTheme = normalizeTheme(localStorage.getItem('theme'));
+    return savedTheme || 'dark';
   };
 
   const [theme, setTheme] = useState(getInitialTheme());
 
-  // Apply the theme class to the body and save it to localStorage
+  // Apply theme markers to both html and body for consistent CSS variable resolution
   useEffect(() => {
-    document.body.classList.remove('light-theme', 'dark-theme'); // Remove existing theme classes
-    document.body.classList.add(`${theme}-theme`);
+    const html = document.documentElement;
+    const body = document.body;
+
+    html.classList.remove('light-theme', 'dark-theme', 'light-theme-theme', 'dark-theme-theme');
+    body.classList.remove('light-theme', 'dark-theme', 'light-theme-theme', 'dark-theme-theme');
+
+    html.classList.add(`${theme}-theme`);
+    body.classList.add(`${theme}-theme`);
+
+    html.setAttribute('data-theme', theme);
+    body.setAttribute('data-theme', theme);
+
     localStorage.setItem('theme', theme);
   }, [theme]);
 
