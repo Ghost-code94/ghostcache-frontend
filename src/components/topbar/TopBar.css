@@ -460,47 +460,43 @@
   ========================= */
 @media (max-width: 768px) {
     .gc-topbar {
-      padding: 0 var(--spacing-md);
-      gap: var(--spacing-xs);
+      padding: 0 8px;
+      gap: 6px;
     }
 
     .gc-topbar__left {
-      gap: var(--spacing-xs);
+      gap: 4px;
     }
 
     .gc-topbar__right {
       flex: 1 1 auto;
       min-width: 0;
-      gap: 8px;
+      gap: 4px;
     }
-
-    .gc-topbar__conn {
-      display: none;
-    }
-
     .gc-topbar__searchForm {
-      flex: 1 1 auto;
+      flex: 1 1 140px;
       width: auto;
       min-width: 0;
-      max-width: none;
+      max-width: 220px;
     }
 
     .gc-topbar__searchInput {
-      height: 38px;
-      padding-right: 38px;
+      height: 34px;
+      padding: 0 34px 0 10px;
+      border-radius: 10px;
     }
 
     .gc-topbar__searchBtn,
     .gc-topbar__notifBtn,
     .gc-topbar__hamburger,
     .gc-topbar__themeToggle {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
     }
 
     .gc-topbar__avatarImg {
-      width: 36px !important;
-      height: 36px !important;
+      width: 32px !important;
+      height: 32px !important;
     }
   
     /* Show hamburger only on mobile */
@@ -522,15 +518,34 @@
   
     /* Compact logo */
     .gc-topbar__logoImg {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
     }
   }
 
   @media (max-width: 560px) {
-    .gc-topbar__themeToggle,
-    .gc-topbar__avatar {
-      display: none;
+    .gc-topbar {
+      padding: 0 6px;
+      gap: 4px;
+    }
+
+    .gc-topbar__right,
+    .gc-topbar__left {
+      gap: 3px;
+    }
+
+    .gc-topbar__searchForm {
+      flex-basis: 120px;
+      max-width: 180px;
+    }
+
+    .gc-topbar__searchInput {
+      font-size: 0.9rem;
+    }
+
+    .gc-topbar__connBadge {
+      padding: 4px 6px;
+      border-radius: 14px;
     }
   }
   
