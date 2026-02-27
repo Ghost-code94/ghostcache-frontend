@@ -23,6 +23,80 @@
 
   --shadow-1: 0 10px 35px rgba(0, 0, 0, 0.22);
   --shadow-2: 0 14px 45px rgba(0, 0, 0, 0.28);
+  --gc-page-bg:
+    radial-gradient(1200px 500px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
+    radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
+    radial-gradient(700px 400px at 55% 120%, rgba(138, 107, 255, 0.10), transparent 55%),
+    var(--gc-bg);
+  --gc-hero-bg:
+    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
+    rgba(18, 18, 22, 0.65);
+  --gc-card-hover-border: rgba(138, 107, 255, 0.20);
+  --gc-card-hover-bg: rgba(18, 18, 22, 0.72);
+  --gc-heading: rgba(255,255,255,0.92);
+  --gc-kicker-text: rgba(255,255,255,0.65);
+  --gc-title-text: rgba(193, 169, 255, 0.95);
+  --gc-subtitle-text: rgba(255,255,255,0.70);
+  --gc-username-meta-border: rgba(255,255,255,0.10);
+  --gc-username-meta-bg: rgba(255,255,255,0.06);
+  --gc-username-label: rgba(255,255,255,0.62);
+  --gc-username-value: rgba(255,255,255,0.88);
+  --gc-btn-primary-text: rgba(255,255,255,0.96);
+  --gc-btn-primary-border: rgba(255,255,255,0.10);
+  --gc-btn-primary-shadow: 0 10px 30px rgba(138,107,255,0.14);
+  --gc-btn-secondary-bg: rgba(18, 18, 22, 0.95);
+  --gc-btn-secondary-text: rgba(255,255,255,0.86);
+  --gc-btn-secondary-border: rgba(255,255,255,0.10);
+  --gc-btn-secondary-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  --gc-btn-secondary-hover-bg: rgba(24, 24, 30, 0.95);
+  --gc-btn-focus-ring: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+  --gc-spinner-border: rgba(255,255,255,0.12);
+  --gc-spinner-border-sm: rgba(255,255,255,0.14);
+  --gc-spinner-border-btn: rgba(255,255,255,0.18);
+  --gc-spinner-top: rgba(138,107,255,0.95);
+  --gc-loading-border: rgba(255,255,255,0.08);
+  --gc-loading-bg: rgba(10, 10, 12, 0.55);
+  --gc-error-border: rgba(255, 90, 90, 0.22);
+  --gc-error-bg: rgba(255, 90, 90, 0.08);
+  --gc-error-title: rgba(255, 190, 190, 0.95);
+  --gc-error-text: rgba(255, 230, 230, 0.85);
+  --gc-hint-text: rgba(255,255,255,0.62);
+  --gc-inline-loader-text: rgba(255,255,255,0.70);
+  --gc-toast-bg: rgba(16, 16, 20, 0.85);
+  --gc-toast-border: rgba(255,255,255,0.10);
+  --gc-toast-shadow: 0 14px 45px rgba(0, 0, 0, 0.35);
+  --gc-toast-text: rgba(255,255,255,0.92);
+  --gc-overlay-bg: rgba(0,0,0,0.55);
+  --gc-modal-bg: rgba(16, 16, 20, 0.88);
+  --gc-modal-border: rgba(255,255,255,0.10);
+  --gc-modal-shadow: 0 18px 60px rgba(0,0,0,0.45);
+  --gc-modal-title: rgba(193, 169, 255, 0.95);
+  --gc-modal-textarea-border: rgba(255,255,255,0.10);
+  --gc-modal-textarea-bg: rgba(10, 10, 12, 0.80);
+  --gc-modal-textarea-text: rgba(255,255,255,0.92);
+  --gc-modal-focus-border: rgba(138,107,255,0.55);
+  --gc-modal-focus-ring: 0 0 0 3px rgba(138,107,255,0.16);
+  --gc-avatar-border: rgba(255,255,255,0.10);
+  --gc-avatar-shadow: 0 10px 25px rgba(0,0,0,0.24);
+  --gc-connection-open-border: rgba(138, 107, 255, 0.22);
+  --gc-connection-open-bg: rgba(18, 18, 22, 0.72);
+  --gc-connection-hover-bg: rgba(255,255,255,0.03);
+  --gc-panel-border: rgba(255,255,255,0.06);
+  --gc-chip-bg: rgba(255,255,255,0.06);
+  --gc-chip-bg-hover: rgba(255,255,255,0.10);
+  --gc-chip-border: rgba(255,255,255,0.10);
+  --gc-chip-text: rgba(255,255,255,0.88);
+  --gc-chev-text: rgba(255,255,255,0.78);
+  --gc-action-primary-border: rgba(138,107,255,0.22);
+  --gc-action-primary-bg: rgba(138,107,255,0.14);
+  --gc-action-primary-text: rgba(193, 169, 255, 0.95);
+  --gc-action-danger-border: rgba(255, 90, 90, 0.22);
+  --gc-action-danger-bg: rgba(255, 90, 90, 0.10);
+  --gc-action-danger-text: rgba(255, 190, 190, 0.95);
+  --gc-action-danger-bg-hover: rgba(255, 90, 90, 0.14);
+  --gc-action-secondary-bg: rgba(10,10,12,0.55);
+  --gc-status-dot-ring: 0 0 0 3px rgba(255,255,255,0.06);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -33,16 +107,104 @@
   color: var(--gc-text);
   font-family: var(--font-family, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif);
 
-  background:
-    radial-gradient(1200px 500px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
-    radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
-    radial-gradient(700px 400px at 55% 120%, rgba(138, 107, 255, 0.10), transparent 55%),
-    var(--gc-bg);
+  background: var(--gc-page-bg);
 
   display: flex;
   flex-direction: column;
   align-items: center;
   animation: fadeIn 220ms var(--ease);
+}
+
+[data-theme="light"] .acceptedConnectionsPage,
+.light-theme .acceptedConnectionsPage {
+  --gc-bg: #eef3fb;
+  --gc-surface: color-mix(in srgb, #ffffff 78%, #eef3fb 22%);
+  --gc-surface-2: color-mix(in srgb, #ffffff 65%, #eaf1fc 35%);
+  --gc-border: #cfd9e8;
+  --gc-border-soft: color-mix(in srgb, #0d6efd 16%, #cfd9e8 84%);
+  --gc-text: #212529;
+  --gc-text-muted: #5f6b7a;
+  --gc-primary: #0d6efd;
+  --gc-primary-2: #0b5ed7;
+  --gc-danger: #dc3545;
+  --gc-warn: #d97706;
+  --gc-ok: #16a34a;
+  --shadow-1: 0 10px 30px rgba(15, 23, 42, 0.1);
+  --shadow-2: 0 14px 38px rgba(15, 23, 42, 0.14);
+  --gc-page-bg:
+    radial-gradient(1100px 460px at 15% -12%, rgba(0, 191, 255, 0.13), transparent 62%),
+    radial-gradient(780px 360px at 84% 0%, rgba(13, 110, 253, 0.1), transparent 58%),
+    radial-gradient(640px 340px at 50% 112%, rgba(79, 70, 229, 0.08), transparent 58%),
+    linear-gradient(180deg, #f6f9ff 0%, #eef3fb 100%);
+  --gc-hero-bg:
+    radial-gradient(1200px 400px at 20% -10%, rgba(13,110,253,0.12), transparent 60%),
+    radial-gradient(800px 300px at 85% 0%, rgba(0,191,255,0.1), transparent 55%),
+    color-mix(in srgb, #ffffff 82%, #eef3fb 18%);
+  --gc-card-hover-border: color-mix(in srgb, #0d6efd 42%, #cfd9e8 58%);
+  --gc-card-hover-bg: color-mix(in srgb, #ffffff 62%, #eaf1fc 38%);
+  --gc-heading: #1f2937;
+  --gc-kicker-text: #46566e;
+  --gc-title-text: #1f3d7a;
+  --gc-subtitle-text: #4e5f78;
+  --gc-username-meta-border: color-mix(in srgb, #0d6efd 25%, #cfd9e8 75%);
+  --gc-username-meta-bg: rgba(13, 110, 253, 0.08);
+  --gc-username-label: #4f6078;
+  --gc-username-value: #1f3d7a;
+  --gc-btn-primary-text: rgba(255,255,255,0.98);
+  --gc-btn-primary-border: rgba(13, 110, 253, 0.22);
+  --gc-btn-primary-shadow: 0 10px 28px rgba(13, 110, 253, 0.16);
+  --gc-btn-secondary-bg: color-mix(in srgb, #ffffff 85%, #eef3fb 15%);
+  --gc-btn-secondary-text: #30445f;
+  --gc-btn-secondary-border: color-mix(in srgb, #0d6efd 16%, #cfd9e8 84%);
+  --gc-btn-secondary-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+  --gc-btn-secondary-hover-bg: color-mix(in srgb, #ffffff 70%, #eaf1fc 30%);
+  --gc-btn-focus-ring: 0 0 0 3px rgba(13, 110, 253, 0.18), 0 10px 24px rgba(15, 23, 42, 0.12);
+  --gc-spinner-border: rgba(13, 110, 253, 0.2);
+  --gc-spinner-border-sm: rgba(13, 110, 253, 0.24);
+  --gc-spinner-border-btn: rgba(13, 110, 253, 0.28);
+  --gc-spinner-top: #0d6efd;
+  --gc-loading-border: color-mix(in srgb, #0d6efd 16%, #cfd9e8 84%);
+  --gc-loading-bg: color-mix(in srgb, #ffffff 84%, #eef3fb 16%);
+  --gc-error-border: rgba(220, 53, 69, 0.28);
+  --gc-error-bg: rgba(220, 53, 69, 0.1);
+  --gc-error-title: #9f1239;
+  --gc-error-text: #7f1d1d;
+  --gc-hint-text: #5f6b7a;
+  --gc-inline-loader-text: #4e5f78;
+  --gc-toast-bg: color-mix(in srgb, #ffffff 88%, #eef3fb 12%);
+  --gc-toast-border: color-mix(in srgb, #0d6efd 22%, #cfd9e8 78%);
+  --gc-toast-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --gc-toast-text: #1f2937;
+  --gc-overlay-bg: rgba(15, 23, 42, 0.42);
+  --gc-modal-bg: color-mix(in srgb, #ffffff 88%, #eef3fb 12%);
+  --gc-modal-border: color-mix(in srgb, #0d6efd 18%, #cfd9e8 82%);
+  --gc-modal-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  --gc-modal-title: #1f3d7a;
+  --gc-modal-textarea-border: color-mix(in srgb, #0d6efd 18%, #cfd9e8 82%);
+  --gc-modal-textarea-bg: color-mix(in srgb, #ffffff 90%, #eef3fb 10%);
+  --gc-modal-textarea-text: #1f2937;
+  --gc-modal-focus-border: rgba(13, 110, 253, 0.5);
+  --gc-modal-focus-ring: 0 0 0 3px rgba(13, 110, 253, 0.14);
+  --gc-avatar-border: color-mix(in srgb, #0d6efd 20%, #cfd9e8 80%);
+  --gc-avatar-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+  --gc-connection-open-border: color-mix(in srgb, #0d6efd 40%, #cfd9e8 60%);
+  --gc-connection-open-bg: color-mix(in srgb, #ffffff 65%, #eaf1fc 35%);
+  --gc-connection-hover-bg: rgba(13, 110, 253, 0.06);
+  --gc-panel-border: color-mix(in srgb, #0d6efd 14%, #cfd9e8 86%);
+  --gc-chip-bg: rgba(13, 110, 253, 0.08);
+  --gc-chip-bg-hover: rgba(13, 110, 253, 0.12);
+  --gc-chip-border: color-mix(in srgb, #0d6efd 25%, #cfd9e8 75%);
+  --gc-chip-text: #30445f;
+  --gc-chev-text: #39516f;
+  --gc-action-primary-border: rgba(13, 110, 253, 0.3);
+  --gc-action-primary-bg: rgba(13, 110, 253, 0.12);
+  --gc-action-primary-text: #0b5ed7;
+  --gc-action-danger-border: rgba(220, 53, 69, 0.3);
+  --gc-action-danger-bg: rgba(220, 53, 69, 0.1);
+  --gc-action-danger-text: #9f1239;
+  --gc-action-danger-bg-hover: rgba(220, 53, 69, 0.14);
+  --gc-action-secondary-bg: color-mix(in srgb, #ffffff 82%, #eef3fb 18%);
+  --gc-status-dot-ring: 0 0 0 3px rgba(13, 110, 253, 0.12);
 }
 
 .shell {
@@ -53,8 +215,8 @@
 .connectionItem:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-2);
-  border-color: rgba(138, 107, 255, 0.20);
-  background: rgba(18, 18, 22, 0.72);
+  border-color: var(--gc-card-hover-border);
+  background: var(--gc-card-hover-bg);
 }
 
 .userInfo {
@@ -75,7 +237,7 @@
   font-size: 1.05rem;
   font-weight: 950;
   letter-spacing: 0.15px;
-  color: rgba(255,255,255,0.92);
+  color: var(--gc-heading);
 
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,12 +317,12 @@
 
 .moreOptionsButton:hover {
   transform: translateY(-1px);
-  background: rgba(255,255,255,0.10);
+  background: var(--gc-chip-bg-hover);
 }
 
 .moreOptionsButton:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+  box-shadow: var(--gc-btn-focus-ring);
 }
 
 
@@ -174,10 +336,7 @@
   padding: 16px 16px 12px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--gc-border-soft);
-  background:
-    radial-gradient(1200px 400px at 20% -10%, rgba(138,107,255,0.22), transparent 60%),
-    radial-gradient(800px 300px at 85% 0%, rgba(63,125,194,0.18), transparent 55%),
-    rgba(18, 18, 22, 0.65);
+  background: var(--gc-hero-bg);
 
   backdrop-filter: blur(10px);
   box-shadow: var(--shadow-1);
@@ -194,7 +353,7 @@
 }
 
 .kicker {
-  color: rgba(255,255,255,0.65);
+  color: var(--gc-kicker-text);
   font-weight: 800;
   letter-spacing: 0.35px;
   font-size: 0.82rem;
@@ -222,7 +381,7 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+  box-shadow: var(--gc-status-dot-ring);
 }
 
 .statusDotOn { background: var(--gc-ok); }
@@ -231,7 +390,7 @@
 .title {
   margin: 8px 0 6px;
   font-size: 2rem;
-  color: rgba(193, 169, 255, 0.95);
+  color: var(--gc-title-text);
   font-weight: 950;
   letter-spacing: 0.2px;
 }
@@ -246,7 +405,7 @@
 
 .subtitle {
   margin: 0;
-  color: rgba(255,255,255,0.70);
+  color: var(--gc-subtitle-text);
   font-size: 0.98rem;
   line-height: 1.35;
 }
@@ -258,21 +417,21 @@
   padding: 8px 10px;
 
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--gc-username-meta-border);
+  background: var(--gc-username-meta-bg);
 }
 
 .usernameLabel {
   font-size: 0.82rem;
   font-weight: 900;
-  color: rgba(255,255,255,0.62);
+  color: var(--gc-username-label);
   letter-spacing: 0.15px;
 }
 
 .usernameValue {
   font-size: 0.9rem;
   font-weight: 950;
-  color: rgba(255,255,255,0.88);
+  color: var(--gc-username-value);
   letter-spacing: 0.15px;
 }
 
@@ -322,9 +481,9 @@
 
 .btnPrimary {
   background: linear-gradient(180deg, var(--gc-primary), var(--gc-primary-2));
-  color: rgba(255,255,255,0.96);
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 10px 30px rgba(138,107,255,0.14);
+  color: var(--gc-btn-primary-text);
+  border: 1px solid var(--gc-btn-primary-border);
+  box-shadow: var(--gc-btn-primary-shadow);
 }
 
 .btnPrimary:hover:not(:disabled) {
@@ -333,20 +492,20 @@
 }
 
 .btnSecondary {
-  background: rgba(18, 18, 22, 0.95);
-  color: rgba(255,255,255,0.86);
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  background: var(--gc-btn-secondary-bg);
+  color: var(--gc-btn-secondary-text);
+  border: 1px solid var(--gc-btn-secondary-border);
+  box-shadow: var(--gc-btn-secondary-shadow);
 }
 
 .btnSecondary:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: rgba(24, 24, 30, 0.95);
+  background: var(--gc-btn-secondary-hover-bg);
 }
 
 .btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(138,107,255,0.18), 0 10px 30px rgba(0,0,0,0.25);
+  box-shadow: var(--gc-btn-focus-ring);
 }
 
 /* Small spinner inside a button */
@@ -354,8 +513,8 @@
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  border: 3px solid rgba(255,255,255,0.18);
-  border-top-color: rgba(138,107,255,0.95);
+  border: 3px solid var(--gc-spinner-border-btn);
+  border-top-color: var(--gc-spinner-top);
   animation: spin 0.8s linear infinite;
 }
 
@@ -366,8 +525,8 @@
   width: 100%;
   padding: 18px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255,255,255,0.08);
-  background: rgba(10, 10, 12, 0.55);
+  border: 1px solid var(--gc-loading-border);
+  background: var(--gc-loading-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -385,20 +544,20 @@
   width: 100%;
   padding: 16px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255, 90, 90, 0.22);
-  background: rgba(255, 90, 90, 0.08);
+  border: 1px solid var(--gc-error-border);
+  background: var(--gc-error-bg);
 }
 
 .errorTitle {
   margin: 0 0 6px;
   font-weight: 950;
-  color: rgba(255, 190, 190, 0.95);
+  color: var(--gc-error-title);
   letter-spacing: 0.15px;
 }
 
 .errorText {
   margin: 0;
-  color: rgba(255, 230, 230, 0.85);
+  color: var(--gc-error-text);
 }
 
 .emptyWrap {
@@ -416,7 +575,7 @@
   justify-content: center;
   gap: 10px;
   margin-top: 12px;
-  color: rgba(255,255,255,0.70);
+  color: var(--gc-inline-loader-text);
   font-weight: 900;
 }
 
@@ -427,7 +586,7 @@
 }
 
 .hintText {
-  color: rgba(255,255,255,0.62);
+  color: var(--gc-hint-text);
   font-weight: 900;
   letter-spacing: 0.15px;
 }
@@ -443,8 +602,8 @@
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  border: 4px solid rgba(255,255,255,0.12);
-  border-top-color: rgba(138,107,255,0.95);
+  border: 4px solid var(--gc-spinner-border);
+  border-top-color: var(--gc-spinner-top);
   animation: spin 0.8s linear infinite;
 }
 
@@ -452,8 +611,8 @@
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  border: 3px solid rgba(255,255,255,0.14);
-  border-top-color: rgba(138,107,255,0.95);
+  border: 3px solid var(--gc-spinner-border-sm);
+  border-top-color: var(--gc-spinner-top);
   animation: spin 0.8s linear infinite;
 }
 
@@ -470,18 +629,18 @@
    Toastify Skin
 ========================= */
 .gcToast {
-  background: rgba(16, 16, 20, 0.85) !important;
-  border: 1px solid rgba(255,255,255,0.10) !important;
+  background: var(--gc-toast-bg) !important;
+  border: 1px solid var(--gc-toast-border) !important;
   border-radius: 14px !important;
   backdrop-filter: blur(10px);
-  box-shadow: 0 14px 45px rgba(0, 0, 0, 0.35);
-  color: rgba(255,255,255,0.92) !important;
+  box-shadow: var(--gc-toast-shadow);
+  color: var(--gc-toast-text) !important;
 }
 
 .gcToastBody {
   font-weight: 850;
   letter-spacing: 0.15px;
-  color: rgba(255,255,255,0.92) !important;
+  color: var(--gc-toast-text) !important;
 }
 
 /* =========================
@@ -491,7 +650,7 @@
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.55);
+  background: var(--gc-overlay-bg);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -504,16 +663,16 @@
   width: 100%;
   max-width: 560px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(16, 16, 20, 0.88);
-  box-shadow: 0 18px 60px rgba(0,0,0,0.45);
+  border: 1px solid var(--gc-modal-border);
+  background: var(--gc-modal-bg);
+  box-shadow: var(--gc-modal-shadow);
   backdrop-filter: blur(10px);
   padding: 14px;
 }
 
 .modalTitle {
   margin: 0 0 10px;
-  color: rgba(193, 169, 255, 0.95);
+  color: var(--gc-modal-title);
   font-weight: 950;
   letter-spacing: 0.2px;
 }
@@ -524,18 +683,18 @@
   resize: vertical;
 
   border-radius: 14px;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(10, 10, 12, 0.80);
+  border: 1px solid var(--gc-modal-textarea-border);
+  background: var(--gc-modal-textarea-bg);
 
-  color: rgba(255,255,255,0.92);
+  color: var(--gc-modal-textarea-text);
   padding: 12px;
 
   outline: none;
 }
 
 .modalTextarea:focus {
-  border-color: rgba(138,107,255,0.55);
-  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+  border-color: var(--gc-modal-focus-border);
+  box-shadow: var(--gc-modal-focus-ring);
 }
 
 
@@ -590,8 +749,8 @@
   object-fit: cover;
   display: block;
 
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 10px 25px rgba(0,0,0,0.24);
+  border: 1px solid var(--gc-avatar-border);
+  box-shadow: var(--gc-avatar-shadow);
 
   transition: transform 160ms var(--ease), border-color 160ms var(--ease);
 }
@@ -602,7 +761,7 @@
   font-size: 1.05rem;
   font-weight: 950;
   letter-spacing: 0.15px;
-  color: rgba(255,255,255,0.92);
+  color: var(--gc-heading);
 
   overflow: hidden;
   text-overflow: ellipsis;
@@ -621,8 +780,8 @@
 
 
 .connectionItemOpen {
-  border-color: rgba(138, 107, 255, 0.22);
-  background: rgba(18, 18, 22, 0.72);
+  border-color: var(--gc-connection-open-border);
+  background: var(--gc-connection-open-bg);
 }
 
 .connectionHeroBtn {
@@ -642,12 +801,12 @@
 }
 
 .connectionHeroBtn:hover {
-  background: rgba(255,255,255,0.03);
+  background: var(--gc-connection-hover-bg);
 }
 
 .connectionHeroBtn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+  box-shadow: var(--gc-btn-focus-ring);
 }
 
 /* Chevron */
@@ -659,8 +818,8 @@
   align-items: center;
   justify-content: center;
 
-  background: rgba(255,255,255,0.06);
-  color: rgba(255,255,255,0.78);
+  background: var(--gc-chip-bg);
+  color: var(--gc-chev-text);
 
   transform: rotate(0deg);
   transition: transform 180ms var(--ease), background 180ms var(--ease);
@@ -668,7 +827,7 @@
 
 .chevOpen {
   transform: rotate(180deg);
-  background: rgba(255,255,255,0.10);
+  background: var(--gc-chip-bg-hover);
 }
 
 /* Keep identifiers only: name + avatar; email is optional and muted */
@@ -681,7 +840,7 @@
 ========================= */
 .connectionActionsWrap {
   width: 100%;
-  border-top: 1px solid rgba(255,255,255,0.06);
+  border-top: 1px solid var(--gc-panel-border);
 
   max-height: 0;
   overflow: hidden;
@@ -712,9 +871,9 @@
   font-size: 0.92rem;
 
   cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.06);
-  color: rgba(255,255,255,0.88);
+  border: 1px solid var(--gc-chip-border);
+  background: var(--gc-chip-bg);
+  color: var(--gc-chip-text);
 
   display: inline-flex;
   align-items: center;
@@ -728,19 +887,19 @@
 
 .actionBtn:hover {
   transform: translateY(-1px);
-  background: rgba(255,255,255,0.10);
+  background: var(--gc-chip-bg-hover);
 }
 
 .actionBtn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(138,107,255,0.18);
+  box-shadow: var(--gc-btn-focus-ring);
 }
 
 /* Primary message button: smaller + less shouty than before */
 .actionPrimary {
-  border-color: rgba(138,107,255,0.22);
-  background: rgba(138,107,255,0.14);
-  color: rgba(193, 169, 255, 0.95);
+  border-color: var(--gc-action-primary-border);
+  background: var(--gc-action-primary-bg);
+  color: var(--gc-action-primary-text);
 }
 
 .actionPrimary:hover {
@@ -749,18 +908,18 @@
 
 /* Danger remove button */
 .actionDanger {
-  border-color: rgba(255, 90, 90, 0.22);
-  background: rgba(255, 90, 90, 0.10);
-  color: rgba(255, 190, 190, 0.95);
+  border-color: var(--gc-action-danger-border);
+  background: var(--gc-action-danger-bg);
+  color: var(--gc-action-danger-text);
 }
 
 .actionDanger:hover {
-  background: rgba(255, 90, 90, 0.14);
+  background: var(--gc-action-danger-bg-hover);
 }
 
 /* Secondary view profile */
 .actionSecondary {
-  background: rgba(10,10,12,0.55);
+  background: var(--gc-action-secondary-bg);
 }
 
 /* Mobile: make actions full width for easy tapping */
