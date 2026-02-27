@@ -2,15 +2,70 @@
 
 /* Page canvas */
 .paymentsPage {
+  --payments-text: rgba(255, 255, 255, 0.94);
+  --payments-text-strong: rgba(255, 255, 255, 0.98);
+  --payments-text-muted: rgba(255, 255, 255, 0.78);
+  --payments-text-faint: rgba(255, 255, 255, 0.62);
+  --payments-shell-bg: rgba(51, 51, 51, 0.38);
+  --payments-shell-border: rgba(30, 144, 255, 0.22);
+  --payments-shell-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --payments-card-bg: rgba(0, 0, 0, 0.35);
+  --payments-card-border: rgba(30, 144, 255, 0.22);
+  --payments-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --payments-card-hover-border: rgba(0, 191, 255, 0.45);
+  --payments-card-hover-shadow: 0 18px 55px rgba(0, 0, 0, 0.5);
+  --payments-card-selected-border: rgba(0, 191, 255, 0.65);
+  --payments-card-selected-ring: rgba(0, 191, 255, 0.2);
+  --payments-card-selected-shadow: 0 18px 55px rgba(0, 0, 0, 0.55);
+  --payments-card-highlight-top: rgba(0, 191, 255, 0.1);
+  --payments-card-highlight-bottom: rgba(0, 0, 0, 0.35);
+  --payments-chip-bg: rgba(52, 211, 153, 0.1);
+  --payments-chip-border: rgba(52, 211, 153, 0.35);
+  --payments-chip-text: rgba(255, 255, 255, 0.92);
+  --payments-check-color: rgba(52, 211, 153, 0.95);
+  --payments-hint-border: rgba(255, 255, 255, 0.08);
+
   min-height: 100vh;
   background:
     radial-gradient(1200px 500px at 18% -10%, rgba(138, 107, 255, 0.22), transparent 60%),
     radial-gradient(900px 380px at 88% 0%, rgba(63, 125, 194, 0.18), transparent 55%),
     radial-gradient(700px 400px at 55% 120%, rgba(138, 107, 255, 0.1), transparent 55%),
     rgba(10, 10, 12, 0.92);
-  color: var(--white);
+  color: var(--payments-text);
   padding-top: calc(var(--top-bar-height) + var(--spacing-lg));
   overflow-x: hidden;
+}
+
+[data-theme="light"] .paymentsPage,
+.light-theme .paymentsPage {
+  --payments-text: var(--color-text);
+  --payments-text-strong: color-mix(in srgb, var(--color-text) 92%, #000 8%);
+  --payments-text-muted: color-mix(in srgb, var(--color-text-secondary) 78%, var(--color-text) 22%);
+  --payments-text-faint: color-mix(in srgb, var(--color-text-secondary) 88%, #000 12%);
+  --payments-shell-bg: color-mix(in srgb, var(--color-surface) 88%, #fff 12%);
+  --payments-shell-border: color-mix(in srgb, var(--color-border) 74%, #1e90ff 26%);
+  --payments-shell-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+  --payments-card-bg: color-mix(in srgb, var(--color-background) 86%, #eef4ff 14%);
+  --payments-card-border: color-mix(in srgb, var(--color-border) 78%, #1e90ff 22%);
+  --payments-card-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
+  --payments-card-hover-border: color-mix(in srgb, #00bfff 58%, var(--color-border) 42%);
+  --payments-card-hover-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+  --payments-card-selected-border: color-mix(in srgb, #00bfff 70%, #0d6efd 30%);
+  --payments-card-selected-ring: rgba(13, 110, 253, 0.18);
+  --payments-card-selected-shadow: 0 16px 42px rgba(13, 110, 253, 0.18);
+  --payments-card-highlight-top: rgba(13, 110, 253, 0.1);
+  --payments-card-highlight-bottom: rgba(255, 255, 255, 0.74);
+  --payments-chip-bg: rgba(34, 197, 94, 0.12);
+  --payments-chip-border: rgba(34, 197, 94, 0.3);
+  --payments-chip-text: color-mix(in srgb, var(--color-text) 80%, #14532d 20%);
+  --payments-check-color: rgba(34, 197, 94, 0.92);
+  --payments-hint-border: color-mix(in srgb, var(--color-border) 74%, #fff 26%);
+
+  background:
+    radial-gradient(1100px 460px at 15% -12%, rgba(0, 191, 255, 0.13), transparent 62%),
+    radial-gradient(780px 360px at 84% 0%, rgba(13, 110, 253, 0.1), transparent 58%),
+    radial-gradient(640px 340px at 50% 112%, rgba(79, 70, 229, 0.08), transparent 58%),
+    linear-gradient(180deg, #f6f9ff 0%, #eef3fb 100%);
 }
 
 /* Center wrapper */
@@ -26,9 +81,9 @@
   max-width: 980px;
   border-radius: 22px;
   padding: 26px 22px 22px;
-  background: rgba(51, 51, 51, 0.38);
-  border: 1px solid rgba(30, 144, 255, 0.22);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  background: var(--payments-shell-bg);
+  border: 1px solid var(--payments-shell-border);
+  box-shadow: var(--payments-shell-shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -55,12 +110,12 @@
   margin: 0 0 8px;
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   letter-spacing: -0.02em;
-  color: rgba(255, 255, 255, 0.98);
+  color: var(--payments-text-strong);
 }
 
 .paymentsSubtitle {
   margin: 0;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--payments-text-muted);
   line-height: 1.6;
 }
 
@@ -79,13 +134,13 @@
   text-align: left;
   cursor: pointer;
 
-  border: 1px solid rgba(30, 144, 255, 0.22);
+  border: 1px solid var(--payments-card-border);
   border-radius: 18px;
   padding: 18px 18px 16px;
 
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(0, 0, 0, 0.35);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  color: var(--payments-text);
+  background: var(--payments-card-bg);
+  box-shadow: var(--payments-card-shadow);
   backdrop-filter: blur(10px);
 
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease,
@@ -96,23 +151,23 @@
 
 .tierCard:hover {
   transform: translateY(-3px);
-  border-color: rgba(0, 191, 255, 0.45);
-  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.5);
+  border-color: var(--payments-card-hover-border);
+  box-shadow: var(--payments-card-hover-shadow);
 }
 
 /* Pro highlight */
 .tierCard.isHighlight {
   background: linear-gradient(
     180deg,
-    rgba(0, 191, 255, 0.10),
-    rgba(0, 0, 0, 0.35) 65%
+    var(--payments-card-highlight-top),
+    var(--payments-card-highlight-bottom) 65%
   );
 }
 
 /* Selected */
 .tierCard.isSelected {
-  border-color: rgba(0, 191, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(0, 191, 255, 0.20), 0 18px 55px rgba(0, 0, 0, 0.55);
+  border-color: var(--payments-card-selected-border);
+  box-shadow: 0 0 0 3px var(--payments-card-selected-ring), var(--payments-card-selected-shadow);
 }
 
 .tierCard:focus-visible {
@@ -133,7 +188,7 @@
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.96);
+  color: var(--payments-text-strong);
 }
 
 /* Current chip */
@@ -141,9 +196,9 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  background: rgba(52, 211, 153, 0.10);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--payments-chip-border);
+  background: var(--payments-chip-bg);
+  color: var(--payments-chip-text);
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -151,7 +206,7 @@
 /* Blurb */
 .tierBlurb {
   margin: 0 0 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--payments-text-muted);
   font-size: 0.92rem;
   line-height: 1.45;
 }
@@ -168,11 +223,11 @@
   font-size: 2rem;
   font-weight: 900;
   letter-spacing: -0.02em;
-  color: rgba(255, 255, 255, 0.98);
+  color: var(--payments-text-strong);
 }
 
 .tierPer {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--payments-text-faint);
 }
 
 /* Bullets */
@@ -188,7 +243,7 @@
   gap: 10px;
   align-items: start;
   margin: 10px 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--payments-text);
   font-size: 0.95rem;
 }
 
@@ -196,7 +251,7 @@
   width: 16px;
   height: 16px;
   margin-top: 2px;
-  color: rgba(52, 211, 153, 0.95);
+  color: var(--payments-check-color);
 }
 
 .tierBulletText {
@@ -207,8 +262,8 @@
 .tierHint {
   margin-top: 10px;
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.6);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--payments-text-faint);
+  border-top: 1px solid var(--payments-hint-border);
   padding-top: 10px;
 }
 
