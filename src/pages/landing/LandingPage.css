@@ -3,14 +3,6 @@
    Fully integrated GhostCache CTA (full-button glass gradients)
    ========================= */
 
-/* Reset basics (keep this file from “owning” the whole app) */
-html, body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  overflow-x: hidden;
-}
-
 /* Landing root */
 .landing-page {
   min-height: 100vh;
@@ -22,6 +14,9 @@ html, body {
 
 /* ✅ KEY FIX: landing route removes global top bar offset + matches background */
 body.landing-body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
   padding-top: 0 !important;                 /* overrides index.css body padding-top */
   background: var(--landing-bg) !important;  /* ensures no “different shade” strip */
   color: var(--landing-text);
@@ -34,10 +29,15 @@ body.landing-body {
   align-items: center;
   justify-content: center;
   text-align: center;
+  gap: 14px;
 
   min-height: 100vh;
+  max-width: 980px;
+  margin: 0 auto;
   padding-top: var(--landing-home-pad-y);
   padding-bottom: var(--landing-home-pad-y);
+  padding-left: 20px;
+  padding-right: 20px;
 
   animation: fadeIn 1s ease-in-out;
 }
@@ -49,10 +49,10 @@ body.landing-body {
 
 /* Logo Styling */
 .ghcache-logo {
-  max-width: 300px;
+  max-width: 240px;
   width: 100%;
   height: auto;
-  margin-bottom: 20px;
+  margin-bottom: 8px;
   display: block;
   background-color: transparent;
 }
@@ -60,6 +60,78 @@ body.landing-body {
 @media (max-width: 1024px) { .ghcache-logo { max-width: 250px; } }
 @media (max-width: 768px)  { .ghcache-logo { max-width: 200px; } }
 @media (max-width: 600px)  { .ghcache-logo { max-width: 150px; } }
+
+.hero-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 860px;
+}
+
+.hero-kicker {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hero-title {
+  margin: 0;
+  max-width: 840px;
+  font-size: clamp(1.95rem, 4.8vw, 3.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.hero-subtitle {
+  margin: 0;
+  max-width: 760px;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.hero-proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.hero-proof span {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hero-cta-group {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-text-link {
+  display: inline-flex;
+  margin-top: 6px;
+  color: rgba(255,255,255,0.88);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255,255,255,0.28);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-text-link:hover {
+  color: var(--landing-accent-blue);
+  border-bottom-color: var(--landing-accent-blue);
+}
 
 /* ==========================================================
    GhostCache CTA Buttons (full-button color + premium glass)
@@ -563,8 +635,8 @@ textarea.form-control { resize: vertical; }
 
 @media (max-width: 768px) {
   .btn.animated-button {
-    width: 80%;
-    max-width: 300px;
+    width: 100%;
+    max-width: 360px;
     margin: 10px auto;
     padding: 12px 18px;
     font-size: 0.9rem;
@@ -581,6 +653,10 @@ textarea.form-control { resize: vertical; }
     right: 10px;
     bottom: 10px;
   }
+
+  .hero-subtitle {
+    max-width: 34ch;
+  }
 }
 
 @media (max-width: 600px) {
@@ -595,4 +671,34 @@ textarea.form-control { resize: vertical; }
   opacity: 1 !important;
   transform: none !important;
   pointer-events: auto !important;
+}
+
+.mobile-sticky-cta {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-sticky-cta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 1100;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(8, 9, 12, 0.88);
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(8px);
+  }
+
+  .mobile-sticky-cta .btn.animated-button {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 11px 12px;
+    font-size: 0.9rem;
+  }
 }
