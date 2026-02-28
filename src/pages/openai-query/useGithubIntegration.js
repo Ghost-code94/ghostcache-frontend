@@ -5,7 +5,12 @@ import { notify } from '../../ui/toast';
 function normalizeRepo(raw) {
   const v = String(raw || '').trim();
   if (!v) return '';
-  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(v) ? v : '';
+  const direct = v.replace(/\.git$/i, '');
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(direct)) return direct;
+
+  const m = direct.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/.*)?$/i);
+  if (m) return `${m[1]}/${m[2]}`;
+  return '';
 }
 
 function normalizeBranch(raw) {
@@ -65,7 +70,7 @@ export function useGithubIntegration() {
   const saveRepoSettings = useCallback(async () => {
     const normalizedRepo = normalizeRepo(repo);
     if (!normalizedRepo) {
-      notify.warn('github-repo-invalid', 'Use repo format owner/repo.');
+      notify.warn('github-repo-invalid', 'Use owner/repo or a full github.com URL.');
       return;
     }
 
