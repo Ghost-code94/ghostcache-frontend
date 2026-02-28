@@ -113,7 +113,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
         </div>
       )}
 
-      {agentEnabled && <AgentTimeline steps={steps} />}
+      {agentEnabled && <AgentTimeline steps={steps} isLoading={isLoading} />}
     </div>
   );
 }
