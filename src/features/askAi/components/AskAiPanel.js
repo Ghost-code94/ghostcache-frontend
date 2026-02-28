@@ -1,9 +1,18 @@
 // src/features/askAi/components/AskAiPanel.jsx
 import React from 'react';
 import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
+import { useAgentThread } from '../hooks/useAgentThread';
+import AgentTimeline from './AgentTimeline';
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
-  // Drive the hook with the selected map and drawing-mode from the parent
+  const agentEnabled =
+    String(process.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
+
+  const legacy = useOpenAiQuery({ selectedMapName, isDrawingMode });
+  const agent = useAgentThread({ selectedMapName, isDrawingMode });
+
+  const active = agentEnabled ? agent : legacy;
+
   const {
     question,
     answer,
@@ -12,7 +21,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     isSavingApiKey,
     error,
     isApiSettingsOpen,
-    // internal toggle is still available from the hook, but we rely on the parent toggling now
+    steps = [],
     setQuestion,
     setApiKey,
     toggleApiSettings,
@@ -20,7 +29,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     handleCopy,
     handleQuery,
     handleSaveApiKey,
-  } = useOpenAiQuery({ selectedMapName, isDrawingMode });
+  } = active;
 
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
@@ -103,6 +112,8 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           <p>{answer}</p>
         </div>
       )}
+
+      {agentEnabled && <AgentTimeline steps={steps} />}
     </div>
   );
 }
