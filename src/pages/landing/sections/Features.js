@@ -11,10 +11,10 @@ const FEATURE_CATEGORIES = [
 
 export default function Features() {
   const [active, setActive] = useState('all');
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState('next');
 
   useEffect(() => {
-    // If AOS is present, refresh once this section is mounted.
-    // (Safe even if AOS is already initialized elsewhere.)
     try {
       AOS.refreshHard();
     } catch {}
@@ -80,15 +80,45 @@ export default function Features() {
     []
   );
 
-  const visible = active === 'all' ? features : features.filter((f) => f.category === active);
+  const visible = useMemo(
+    () => (active === 'all' ? features : features.filter((f) => f.category === active)),
+    [active, features]
+  );
+
+  useEffect(() => {
+    setIndex(0);
+  }, [active]);
+
+  useEffect(() => {
+    if (visible.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setDirection('next');
+      setIndex((prev) => (prev + 1) % visible.length);
+    }, 5200);
+    return () => clearInterval(timer);
+  }, [visible.length]);
+
+  const current = visible[index] || visible[0];
+
+  const goPrev = () => {
+    if (visible.length <= 1) return;
+    setDirection('prev');
+    setIndex((prev) => (prev - 1 + visible.length) % visible.length);
+  };
+
+  const goNext = () => {
+    if (visible.length <= 1) return;
+    setDirection('next');
+    setIndex((prev) => (prev + 1) % visible.length);
+  };
 
   return (
     <section id="features" className="features-section" data-aos="fade-up">
       <div className="features-header">
         <h2 className="features-title">Features</h2>
         <p className="features-subtitle">
-          Everything needed to move from private planning to coordinated execution.
-          <span className="features-count">{visible.length} shown</span>
+          One capability at a time, so the value lands clearly.
+          <span className="features-count">{visible.length} in view</span>
         </p>
       </div>
 
@@ -107,29 +137,52 @@ export default function Features() {
         ))}
       </div>
 
-      <div className="features-grid">
-        {visible.map((f) => (
-          <article key={f.key} className="feature-card">
-            <div className="feature-top">
-              <span className="feature-tag">
-                <span aria-hidden="true">{f.icon}</span>
-                {f.tag}
-              </span>
-              <h3 className="feature-name">{f.title}</h3>
-              <p className="feature-desc">{f.desc}</p>
-            </div>
+      {current && (
+        <div className="feature-viewport">
+          <button className="feature-nav feature-nav--prev" type="button" onClick={goPrev} aria-label="Previous feature">
+            ←
+          </button>
+
+          <article
+            key={`${active}-${current.key}-${index}`}
+            className={`feature-spotlight ${direction === 'next' ? 'slide-in-right' : 'slide-in-left'}`}
+          >
+            <span className="feature-tag">
+              <span aria-hidden="true">{current.icon}</span>
+              {current.tag}
+            </span>
+
+            <h3 className="feature-name">{current.title}</h3>
+            <p className="feature-desc">{current.desc}</p>
 
             <ul className="feature-bullets">
-              {f.bullets.map((b, i) => (
+              {current.bullets.map((b, i) => (
                 <li key={i}>
-                  <span className="check" aria-hidden="true">
-                    ✓
-                  </span>
+                  <span className="check" aria-hidden="true">✓</span>
                   <span>{b}</span>
                 </li>
               ))}
             </ul>
           </article>
+
+          <button className="feature-nav feature-nav--next" type="button" onClick={goNext} aria-label="Next feature">
+            →
+          </button>
+        </div>
+      )}
+
+      <div className="feature-dots" aria-label="Feature position indicators">
+        {visible.map((f, i) => (
+          <button
+            key={f.key}
+            type="button"
+            className={`feature-dot ${i === index ? 'active' : ''}`}
+            onClick={() => {
+              setDirection(i > index ? 'next' : 'prev');
+              setIndex(i);
+            }}
+            aria-label={`Show feature ${i + 1}`}
+          />
         ))}
       </div>
 
