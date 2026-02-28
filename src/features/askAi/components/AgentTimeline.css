@@ -111,6 +111,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.agent-timeline__item-head::-webkit-details-marker {
+  display: none;
 }
 
 .agent-timeline__icon {
@@ -141,6 +147,7 @@
   margin-top: 4px;
   font-size: 0.85rem;
   color: rgba(220, 230, 250, 0.88);
+  padding-left: 32px;
 }
 
 @keyframes gcPulse {

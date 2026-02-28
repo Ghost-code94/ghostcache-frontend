@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './OpenAiQuery.css';
 
 import { useOpenAiQuery } from './useOpenAiQuery';
+import { useGithubIntegration } from './useGithubIntegration';
+import { notify } from '../../ui/toast';
 
 import CollapsibleSection from './components/CollapsibleSection';
 import ApiSettingsPanel from './components/ApiSettingsPanel';
@@ -16,12 +18,34 @@ export default function OpenAiQueryPage() {
   // TEMP: replace with your real maps source
   const maps = useMemo(() => ['Open Me', 'Work Notes', 'Ideas'], []);
   const [selectedMapName, setSelectedMapName] = useState(maps[0] || '');
+  const gh = useGithubIntegration();
 
   // ✅ Wire mapName + drawing mode into hook (premium behavior)
   const s = useOpenAiQuery({
     selectedMapName,
     isDrawingMode: undefined, // keep hook as source of truth for now
+    githubRepo: gh.repo,
+    githubBranch: gh.branch,
+    githubConnected: gh.connected,
   });
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const connected = url.searchParams.get('github_connected');
+    const errored = url.searchParams.get('github_error');
+    if (!connected && !errored) return;
+
+    if (connected === '1') {
+      notify.success('github-connected', 'GitHub connected successfully.');
+      gh.refreshStatus();
+    } else if (errored === '1') {
+      notify.error('github-connect-error', 'GitHub connection failed.');
+    }
+
+    url.searchParams.delete('github_connected');
+    url.searchParams.delete('github_error');
+    nav(`${url.pathname}${url.search}${url.hash}`, { replace: true });
+  }, [nav, gh.refreshStatus]);
 
   return (
     <div className="openai-query-container gc-premium">
@@ -97,10 +121,77 @@ export default function OpenAiQueryPage() {
         />
       </CollapsibleSection>
 
+      <CollapsibleSection
+        title="GitHub Code Mode"
+        subtitle={gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'Connect GitHub to edit code with Codex'}
+        defaultOpen={false}
+        rightSlot={
+          <span className={`gc-pill ${gh.connected ? 'on' : ''}`}>
+            {gh.connected ? 'GitHub: ON' : 'GitHub: OFF'}
+          </span>
+        }
+      >
+        <div className="gc-grid">
+          <div className="gc-field">
+            <label className="gc-label" htmlFor="github-repo">Repository</label>
+            <input
+              id="github-repo"
+              className="gc-input"
+              placeholder="owner/repo"
+              value={gh.repo}
+              onChange={(e) => gh.setRepo(e.target.value)}
+            />
+            <div className="gc-help">
+              Target repo for Codex edits when you ask code-change prompts.
+            </div>
+          </div>
+          <div className="gc-field">
+            <label className="gc-label" htmlFor="github-branch">Branch</label>
+            <input
+              id="github-branch"
+              className="gc-input"
+              placeholder="main"
+              value={gh.branch}
+              onChange={(e) => gh.setBranch(e.target.value)}
+            />
+            <div className="gc-help">
+              Codex will clone this branch for each request.
+            </div>
+          </div>
+        </div>
+
+        <div className="button-group" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={gh.connect}
+            disabled={gh.isConnecting || gh.isLoadingStatus}
+          >
+            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={gh.saveRepoSettings}
+            disabled={!gh.connected || gh.isSavingRepo}
+          >
+            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={gh.disconnect}
+            disabled={!gh.connected || gh.isDisconnecting}
+          >
+            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+          </button>
+        </div>
+      </CollapsibleSection>
+
       {/* Collapsible: Ask AI */}
       <CollapsibleSection
         title="Ask AI"
-        subtitle="Ask anything. Get crisp answers."
+        subtitle="Ask anything. For code edits, prompt with file-level change requests."
         defaultOpen={true}
       >
         <QueryCard
