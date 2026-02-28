@@ -32,7 +32,12 @@ export default function LandingPage() {
   }, []);
 
   useEffect(() => {
-    AOS.init({ duration: 1000, easing: 'ease-in-out' });
+    AOS.init({
+      duration: 650,
+      easing: 'ease-out-cubic',
+      once: true,
+      disable: () => window.innerWidth < 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
   }, []);
 
   return (
@@ -49,7 +54,7 @@ export default function LandingPage() {
           onClick={onGoogleClick}
           size={40}
           isLoading={googleBusy}
-          variant="icon"
+          variant="full"
         />
 
         {/* 🔐 Legal links */}
@@ -65,6 +70,23 @@ export default function LandingPage() {
       </section>
 
       <Features />
+
+      <div className="mobile-sticky-cta" aria-hidden="false">
+        <button
+          className="btn btn-primary animated-button"
+          onClick={() => state.setShowCreateAccount(true)}
+          aria-label="Open Create Account Modal"
+        >
+          Start free
+        </button>
+        <button
+          className="btn btn-secondary animated-button"
+          onClick={() => state.setShowLogin(true)}
+          aria-label="Open Login Modal"
+        >
+          Log in
+        </button>
+      </div>
 
       <CreateAccountModal
         isOpen={state.showCreateAccount}

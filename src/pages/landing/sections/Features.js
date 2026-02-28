@@ -27,8 +27,8 @@ export default function Features() {
         title: 'End-to-End Encrypted Messages',
         category: 'security',
         icon: '🔐',
-        desc: 'Your data stays yours. Keys live client-side, Cloud backup available.',
-        bullets: ['Client-side key storage', 'Secure sharing patterns', 'Zero-trust friendly'],
+        desc: 'Share sensitive context with confidence while keeping message content private by design.',
+        bullets: ['Client-side key storage', 'Zero-trust friendly', 'Encrypted collaboration flows'],
         tag: 'Security',
       },
       {
@@ -36,8 +36,8 @@ export default function Features() {
         title: 'Patented Session Management System',
         category: 'speed',
         icon: '⚡️',
-        desc: 'Low-latency reads and resilient session handling with CSRF protections.',
-        bullets: ['Fast session lookups', 'Secure orchestration of services', 'Graceful fallbacks'],
+        desc: 'Keep users in flow with low-latency auth and resilient session behavior under load.',
+        bullets: ['Fast session lookups', 'Resilient auth orchestration', 'Built-in CSRF protections'],
         tag: 'Performance',
       },
       {
@@ -45,8 +45,8 @@ export default function Features() {
         title: 'Media Uploads + Blob Storage',
         category: 'speed',
         icon: '🗂️',
-        desc: 'Upload, stream, and retrieve files without the stress.',
-        bullets: ['Secure uploads', 'Storage abstraction'],
+        desc: 'Capture and retrieve important artifacts quickly without introducing storage complexity.',
+        bullets: ['Secure uploads', 'Storage abstraction', 'Production-ready retrieval path'],
         tag: 'Storage',
       },
       {
@@ -54,8 +54,8 @@ export default function Features() {
         title: 'Real-time Chat via WebSockets',
         category: 'collab',
         icon: '💬',
-        desc: 'Instant updates for messages, activity, and live interactions.',
-        bullets: ['WebSocket chat', 'Live updates', 'Map collaborations'],
+        desc: 'Collaborate live with updates that appear instantly across users and sessions.',
+        bullets: ['WebSocket chat', 'Live activity updates', 'Map collaboration channels'],
         tag: 'Realtime',
       },
       {
@@ -63,8 +63,8 @@ export default function Features() {
         title: 'AI Integrations',
         category: 'ai',
         icon: '🧠',
-        desc: 'Turn prompts into live map updates, create structure, refine nodes, and auto-organize entire boards in seconds.',
-        bullets: ['Prompt → map updates', 'Create/edit/connect nodes', 'One-click tidy & layout'],
+        desc: 'Convert prompts into concrete actions: update maps, organize structure, and trigger assisted workflows.',
+        bullets: ['Prompt → map updates', 'Create/edit/connect nodes', 'One-click tidy + layout'],
         tag: 'AI',
       },
       {
@@ -72,8 +72,8 @@ export default function Features() {
         title: 'Observability Built In',
         category: 'security',
         icon: '📈',
-        desc: 'Track what matters: uptime, latency, and behavior patterns.',
-        bullets: ['OpenTelemetry-ready', 'Observability agent integration', 'Actionable tracing'],
+        desc: 'Detect issues early with telemetry and traces that make performance and reliability visible.',
+        bullets: ['OpenTelemetry-ready', 'Observability integrations', 'Actionable tracing'],
         tag: 'Ops',
       },
     ],
@@ -87,7 +87,7 @@ export default function Features() {
       <div className="features-header">
         <h2 className="features-title">Features</h2>
         <p className="features-subtitle">
-          A quick tour of the “capabilities cabinet”.
+          Everything needed to move from private planning to coordinated execution.
           <span className="features-count">{visible.length} shown</span>
         </p>
       </div>
@@ -109,7 +109,7 @@ export default function Features() {
 
       <div className="features-grid">
         {visible.map((f) => (
-          <article key={f.key} className="feature-card" data-aos="zoom-in">
+          <article key={f.key} className="feature-card">
             <div className="feature-top">
               <span className="feature-tag">
                 <span aria-hidden="true">{f.icon}</span>
@@ -133,7 +133,7 @@ export default function Features() {
         ))}
       </div>
 
-      <div className="features-cta" data-aos="fade-up">
+      <div className="features-cta">
         <p className="features-cta-text">Want the full tour? Create an account and explore.</p>
         <a className="features-cta-link" href="#home">
           Back to top ↑
