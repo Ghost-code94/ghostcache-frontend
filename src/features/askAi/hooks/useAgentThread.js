@@ -137,6 +137,7 @@ export function useAgentThread(options = {}) {
         body: JSON.stringify({
           content: trimmed,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
+          mode: effectiveDrawingMode ? 'draw' : 'chat',
           stream: true,
         }),
         signal: controller.signal,
