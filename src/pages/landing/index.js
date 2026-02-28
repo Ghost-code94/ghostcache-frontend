@@ -8,6 +8,8 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import { useLandingAuth } from './useLandingAuth';
 import Hero from './sections/Hero';
+import SleekNav from './sections/SleekNav';
+import ProductPreviewStrip from './sections/ProductPreviewStrip';
 import CTAButtons from './sections/CTAButtons';
 import GoogleSignInButton from './components/GoogleSignInButton';
 import CreateAccountModal from './modals/CreateAccountModal';
@@ -42,6 +44,11 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
+      <SleekNav
+        onOpenCreate={() => state.setShowCreateAccount(true)}
+        onOpenLogin={() => state.setShowLogin(true)}
+      />
+
       <section id="home" className="home-container" data-aos="fade-in">
         <Hero />
 
@@ -56,6 +63,8 @@ export default function LandingPage() {
           isLoading={googleBusy}
           variant="full"
         />
+
+        <ProductPreviewStrip />
 
         {/* 🔐 Legal links */}
         <div
