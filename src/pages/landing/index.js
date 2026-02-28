@@ -80,23 +80,6 @@ export default function LandingPage() {
 
       <Features />
 
-      <div className="mobile-sticky-cta" aria-hidden="false">
-        <button
-          className="btn btn-primary animated-button"
-          onClick={() => state.setShowCreateAccount(true)}
-          aria-label="Open Create Account Modal"
-        >
-          Start free
-        </button>
-        <button
-          className="btn btn-secondary animated-button"
-          onClick={() => state.setShowLogin(true)}
-          aria-label="Open Login Modal"
-        >
-          Log in
-        </button>
-      </div>
-
       <CreateAccountModal
         isOpen={state.showCreateAccount}
         onClose={() => state.setShowCreateAccount(false)}
