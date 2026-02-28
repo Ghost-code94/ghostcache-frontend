@@ -28,6 +28,9 @@ export function useAgentThread(options = {}) {
   const {
     selectedMapName,
     isDrawingMode: externalDrawingMode,
+    githubRepo,
+    githubBranch,
+    githubConnected,
   } = options;
 
   const [question, setQuestion] = useState('');
@@ -138,6 +141,8 @@ export function useAgentThread(options = {}) {
           content: trimmed,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
           mode: effectiveDrawingMode ? 'draw' : 'chat',
+          ...(githubConnected && githubRepo ? { githubRepo } : {}),
+          ...(githubConnected && githubBranch ? { githubBranch } : {}),
           stream: true,
         }),
         signal: controller.signal,
@@ -227,7 +232,7 @@ export function useAgentThread(options = {}) {
     } finally {
       setIsLoading(false);
     }
-  }, [question, selectedMapName, effectiveDrawingMode, ensureThread]);
+  }, [question, selectedMapName, effectiveDrawingMode, ensureThread, githubConnected, githubRepo, githubBranch]);
 
   const handleSaveApiKey = useCallback(async (event) => {
     event?.preventDefault?.();

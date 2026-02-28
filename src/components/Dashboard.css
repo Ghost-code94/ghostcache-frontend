@@ -228,6 +228,46 @@
 
 .map-picker__select:focus { outline: none; border-color: rgba(138,107,255,0.6); }
 
+.gc-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 820px) {
+  .gc-grid {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
+  }
+}
+
+.gc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gc-label {
+  color: rgba(255,255,255,0.78);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.gc-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(10,10,12,0.9);
+  color: rgba(255,255,255,0.92);
+  outline: none;
+}
+
+.gc-input:focus {
+  border-color: rgba(138,107,255,0.6);
+  box-shadow: 0 0 0 4px rgba(138,107,255,0.16);
+}
+
 /* Drawing toggle */
 .drawing-toggle {
   display: inline-flex;

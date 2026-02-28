@@ -187,7 +187,22 @@
   outline: none;
 }
 
+.gc-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gc-border);
+  background: rgba(10, 10, 12, 0.9);
+  color: rgba(255,255,255,0.92);
+  outline: none;
+}
+
 .gc-select:focus {
+  border-color: rgba(138,107,255,0.55);
+  box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
+}
+
+.gc-input:focus {
   border-color: rgba(138,107,255,0.55);
   box-shadow: 0 0 0 3px rgba(138,107,255,0.16);
 }

@@ -54,14 +54,14 @@ export default function AgentTimeline({ steps = [], isLoading = false }) {
 
       <div className="agent-timeline__list">
         {sorted.map((s) => (
-          <div key={s.id || `${s.event}-${s.at}`} className="agent-timeline__item">
-            <div className="agent-timeline__item-head">
+          <details key={s.id || `${s.event}-${s.at}`} className="agent-timeline__item" open>
+            <summary className="agent-timeline__item-head">
               <span className="agent-timeline__icon">{eventIcon(s?.event)}</span>
               <span className="agent-timeline__event">{eventLabel(s?.event)}</span>
               <span className="agent-timeline__time">{formatTime(s?.at)}</span>
-            </div>
+            </summary>
             {s?.detail && <div className="agent-timeline__detail">{s.detail}</div>}
-          </div>
+          </details>
         ))}
       </div>
     </div>

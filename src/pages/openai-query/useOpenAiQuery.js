@@ -20,6 +20,9 @@ export function useOpenAiQuery(options = {}) {
     selectedMapId, // legacy/back-compat only (ignored in request body)
     selectedMapName, // single source of truth from dropdown
     isDrawingMode: externalDrawingMode,
+    githubRepo,
+    githubBranch,
+    githubConnected,
   } = options;
 
   const [question, setQuestion] = useState('');
@@ -86,7 +89,7 @@ export function useOpenAiQuery(options = {}) {
       setAnswer('');
 
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${trimmed}` : trimmed;
-      const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}`;
+      const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}|${githubRepo ?? ''}|${githubBranch ?? ''}`;
 
       const cached = queryCache.current[cacheKey];
       if (cached) {
@@ -100,6 +103,8 @@ export function useOpenAiQuery(options = {}) {
         const body = {
           question: effectiveQuestion,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
+          ...(githubConnected && githubRepo ? { githubRepo } : {}),
+          ...(githubConnected && githubBranch ? { githubBranch } : {}),
         };
 
         const response = await apiFetch('chat', {
@@ -136,7 +141,7 @@ export function useOpenAiQuery(options = {}) {
         setIsLoading(false);
       }
     },
-    [question, selectedMapName, selectedMapId, effectiveDrawingMode]
+    [question, selectedMapName, selectedMapId, effectiveDrawingMode, githubConnected, githubRepo, githubBranch]
   );
 
   const handleSaveApiKey = useCallback(
