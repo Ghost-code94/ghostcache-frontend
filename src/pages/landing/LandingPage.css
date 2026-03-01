@@ -884,11 +884,6 @@ textarea.form-control { resize: vertical; }
     overflow: hidden;
   }
 
-  #home,
-  #features {
-    display: none;
-  }
-
   .sleek-nav {
     margin: 10px 12px;
     border-radius: 16px;
@@ -896,6 +891,18 @@ textarea.form-control { resize: vertical; }
     grid-template-columns: 1fr auto;
     row-gap: 10px;
     padding: 10px 12px;
+  }
+
+  #home {
+    min-height: calc(100dvh - 108px);
+    padding: 8px 12px 10px;
+    gap: 8px;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  #features {
+    display: none;
   }
 
   .sleek-nav__links {
@@ -946,16 +953,32 @@ textarea.form-control { resize: vertical; }
 
   .hero-subtitle {
     max-width: 34ch;
+    font-size: 0.92rem;
+    line-height: 1.42;
   }
 
   .hero-copy-glass {
-    padding: 14px 14px 16px;
+    padding: 12px 12px 14px;
     border-radius: 18px;
   }
 
   .preview-strip {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    display: none;
+  }
+
+  .hero-proof {
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .hero-proof span {
+    font-size: 0.76rem;
+    padding: 5px 9px;
+  }
+
+  .legal-links {
+    margin-top: 10px;
+    font-size: 0.84rem;
   }
 
   .feature-viewport {
