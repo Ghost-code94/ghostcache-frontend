@@ -20,6 +20,17 @@ function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function payloadPreview(payload) {
+  if (!payload || typeof payload !== 'object') return '';
+  try {
+    const raw = JSON.stringify(payload);
+    if (!raw) return '';
+    return raw.length > 280 ? `${raw.slice(0, 280)}…` : raw;
+  } catch {
+    return '';
+  }
+}
+
 export default function AgentTimeline({ steps = [], isLoading = false }) {
   if (!Array.isArray(steps) || steps.length === 0) return null;
 
@@ -53,14 +64,19 @@ export default function AgentTimeline({ steps = [], isLoading = false }) {
       </div>
 
       <div className="agent-timeline__list">
-        {sorted.map((s) => (
-          <details key={s.id || `${s.event}-${s.at}`} className="agent-timeline__item" open>
+        {sorted.map((s, idx) => (
+          <details
+            key={s.id || `${s.event}-${s.at}`}
+            className={`agent-timeline__item event-${String(s?.event || '').replace(/\./g, '-')}`}
+            open={isLoading ? idx >= sorted.length - 2 : idx === sorted.length - 1}
+          >
             <summary className="agent-timeline__item-head">
               <span className="agent-timeline__icon">{eventIcon(s?.event)}</span>
               <span className="agent-timeline__event">{eventLabel(s?.event)}</span>
               <span className="agent-timeline__time">{formatTime(s?.at)}</span>
             </summary>
             {s?.detail && <div className="agent-timeline__detail">{s.detail}</div>}
+            {payloadPreview(s?.payload) && <pre className="agent-timeline__payload">{payloadPreview(s?.payload)}</pre>}
           </details>
         ))}
       </div>

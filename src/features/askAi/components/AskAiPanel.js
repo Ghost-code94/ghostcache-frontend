@@ -1,5 +1,5 @@
 // src/features/askAi/components/AskAiPanel.jsx
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
 import { useAgentThread } from '../hooks/useAgentThread';
 import AgentTimeline from './AgentTimeline';
@@ -47,9 +47,38 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     handleSaveApiKey,
   } = active;
 
+  const sortedSteps = useMemo(
+    () => (Array.isArray(steps) ? [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)) : []),
+    [steps]
+  );
+  const latestEvent = sortedSteps.length ? sortedSteps[sortedSteps.length - 1]?.event || '' : '';
+  const hasToolCall = sortedSteps.some((s) => s?.event === 'tool.call');
+  const hasToolResult = sortedSteps.some((s) => s?.event === 'tool.result');
+  const hasAssistantDone = sortedSteps.some((s) => s?.event === 'assistant.done');
+  const stepCount = sortedSteps.length;
+
+  const phaseLabel = useMemo(() => {
+    if (!isLoading) return latestEvent ? 'Run complete' : 'Ready';
+    if (latestEvent === 'thread.started') return 'Initializing run';
+    if (latestEvent === 'tool.call' || latestEvent === 'tool.result') return 'Executing tools';
+    if (latestEvent === 'assistant.done') return 'Finalizing answer';
+    return 'Thinking';
+  }, [isLoading, latestEvent]);
+
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
-      <h2>Ask Ai</h2>
+      <div className="askai-title-row">
+        <h2>Ask AI</h2>
+        <span className={`askai-run-pill ${isLoading ? 'live' : 'idle'}`}>{phaseLabel}</span>
+      </div>
+
+      <div className="askai-stage-strip" aria-live="polite">
+        <div className={`askai-stage ${stepCount > 0 ? 'done' : ''}`}>Queued</div>
+        <div className={`askai-stage ${hasToolCall ? 'done' : isLoading ? 'live' : ''}`}>Plan</div>
+        <div className={`askai-stage ${hasToolResult ? 'done' : isLoading && hasToolCall ? 'live' : ''}`}>Tool Run</div>
+        <div className={`askai-stage ${hasAssistantDone ? 'done' : isLoading ? 'live' : ''}`}>Response</div>
+        <div className="askai-stage-count">{stepCount} steps</div>
+      </div>
 
       {/* Optional: API key settings collapsible */}
       <div className="api-settings-toggle" style={{ marginBottom: 8 }}>
@@ -130,7 +159,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       </CollapsibleSection>
 
       {/* Ask form */}
-      <form onSubmit={handleQuery}>
+      <form onSubmit={handleQuery} className="askai-composer-card">
         <textarea
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -158,13 +187,13 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       </form>
 
       {error && (
-        <div className="error" role="alert" style={{ marginTop: 12 }}>
+        <div className="error askai-error-card" role="alert" style={{ marginTop: 12 }}>
           <p>{error}</p>
         </div>
       )}
 
       {answer && (
-        <div className="ai-answer answer" style={{ marginTop: 16 }}>
+        <div className="ai-answer answer askai-answer-card" style={{ marginTop: 16 }}>
           <h3>Answer:</h3>
           <p>{answer}</p>
         </div>

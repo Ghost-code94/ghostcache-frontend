@@ -268,6 +268,105 @@
   box-shadow: 0 0 0 4px rgba(138,107,255,0.16);
 }
 
+.ask-ai-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.askai-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.askai-run-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  border: 1px solid rgba(255,255,255,0.16);
+}
+
+.askai-run-pill.live {
+  color: rgba(194, 244, 255, 0.95);
+  border-color: rgba(101, 212, 255, 0.5);
+  background: rgba(41, 125, 158, 0.28);
+}
+
+.askai-run-pill.idle {
+  color: rgba(221, 229, 255, 0.84);
+  background: rgba(255,255,255,0.06);
+}
+
+.askai-stage-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.askai-stage {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: rgba(226, 236, 255, 0.82);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.askai-stage.live {
+  border-color: rgba(97, 202, 255, 0.45);
+  background: rgba(83, 186, 255, 0.15);
+}
+
+.askai-stage.done {
+  border-color: rgba(98, 234, 166, 0.44);
+  background: rgba(81, 224, 157, 0.15);
+}
+
+.askai-stage-count {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: rgba(220, 233, 255, 0.86);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.askai-composer-card {
+  border-radius: 14px;
+  border: 1px solid rgba(120, 223, 255, 0.22);
+  background: linear-gradient(150deg, rgba(12, 24, 39, 0.9), rgba(7, 12, 22, 0.86));
+  padding: 12px;
+  box-shadow: 0 16px 30px rgba(0,0,0,0.25);
+}
+
+.askai-error-card,
+.askai-answer-card {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  padding: 12px;
+}
+
+.askai-answer-card h3 {
+  margin: 0 0 6px;
+}
+
+@media (max-width: 768px) {
+  .askai-stage-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Drawing toggle */
 .drawing-toggle {
   display: inline-flex;
