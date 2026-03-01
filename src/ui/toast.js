@@ -1,3 +1,4 @@
+import React from 'react';
 import { toast } from 'react-toastify';
 import { UI } from './constants';
 
@@ -48,6 +49,31 @@ export const notify = {
 
   warn: (id, msg, opts = {}) =>
     toast.warn(withIcon('warn', msg), { ...baseOpts(id), ...opts }),
+
+  action: (id, msg, actionLabel, onAction, opts = {}) =>
+    toast.info(
+      ({ closeToast }) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span>{withIcon('info', msg)}</span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: '4px 10px', fontSize: 12, lineHeight: 1.1 }}
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                await onAction?.();
+              } finally {
+                closeToast?.();
+              }
+            }}
+          >
+            {actionLabel}
+          </button>
+        </div>
+      ),
+      { ...baseOpts(id), autoClose: 8000, ...opts }
+    ),
 
   once: (key, level, id, msg, ttlMs = 3000, opts = {}) =>
     toastOnce(key, () => notify[level](id, msg, opts), ttlMs),
