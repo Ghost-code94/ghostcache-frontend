@@ -163,7 +163,7 @@ export function useInbox() {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
   }, []);
 
-  const labelFor = (u) => u?.name || u?.email || `User ${u?.userId || ''}`;
+  const labelFor = (u) => u?.username || u?.name || `User ${u?.userId || ''}`;
 
   // --- Generate/publish key on demand (button) ---
   const handleGenerateKey = useCallback(async () => {

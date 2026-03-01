@@ -4,11 +4,11 @@ export function groupMessagesByPartner(mergedMessages, user) {
       let partnerId, partnerName, partnerAvatarUrl;
       if (msg.senderId === user.id) {
         partnerId = msg.receiverId;
-        partnerName = msg.recipientName || msg.recipientEmail || 'Unknown';
+        partnerName = msg.recipientName || 'Unknown';
         partnerAvatarUrl = msg.recipientAvatarUrl;
       } else {
         partnerId = msg.senderId;
-        partnerName = msg.senderName || msg.senderEmail || 'Unknown';
+        partnerName = msg.senderName || 'Unknown';
         partnerAvatarUrl = msg.senderAvatarUrl;
       }
       if (!partnerId) continue;
