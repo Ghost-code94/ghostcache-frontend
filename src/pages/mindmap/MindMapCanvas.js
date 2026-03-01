@@ -9,11 +9,13 @@ const NEAR_THRESHOLD   = 140;    // px (screen space) to consider "near"
 const RUBBER_STIFFNESS = 0.25;   // 0..1 blend for control points
 
 // Touch-friendly gesture thresholds
-const DRAG_START_PX   = 6;       // start dragging after this move
+const DRAG_START_PX   = 6;       // start dragging node after this move
+const CANVAS_DRAG_START_PX_TOUCH = 2; // touch pan should start almost immediately
 const TAP_MAX_MOVE    = 6;       // treat as tap if moved less than this
 const TAP_MAX_MS      = 250;     // tap time window
 const DOUBLE_TAP_MS   = 300;     // double-tap detection on canvas (touch)
 const LONG_PRESS_MS   = 450;     // long-press on empty canvas to add node
+const LONG_PRESS_CANCEL_MOVE_PX_TOUCH = 2; // cancel long-press as soon as finger starts moving
 
 // View (pan/zoom) limits
 const MIN_SCALE = 0.25;
@@ -84,9 +86,28 @@ export default function MindMapCanvas({
 
   const [view, _setView] = useState({ scale: 1, tx: 0, ty: 0 });
   const viewRef = useRef(view);
+  const rafViewRef = useRef({ rafId: null, nextView: null });
   const setView = useCallback((v) => {
     viewRef.current = typeof v === 'function' ? v(viewRef.current) : v;
     _setView(viewRef.current);
+  }, []);
+  const setViewRaf = useCallback((v) => {
+    const next = typeof v === 'function' ? v(viewRef.current) : v;
+    rafViewRef.current.nextView = next;
+    if (rafViewRef.current.rafId != null) return;
+    rafViewRef.current.rafId = window.requestAnimationFrame(() => {
+      rafViewRef.current.rafId = null;
+      const pending = rafViewRef.current.nextView;
+      if (!pending) return;
+      viewRef.current = pending;
+      _setView(pending);
+    });
+  }, []);
+  useEffect(() => () => {
+    if (rafViewRef.current.rafId != null) {
+      window.cancelAnimationFrame(rafViewRef.current.rafId);
+      rafViewRef.current.rafId = null;
+    }
   }, []);
 
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
@@ -543,8 +564,8 @@ export default function MindMapCanvas({
     let s = clampScale(ps.scale0 * (d / Math.max(10, ps.d0)));
     const tx = ps.cx - s * ps.worldAtFocal.x;
     const ty = ps.cy - s * ps.worldAtFocal.y;
-    setView({ scale: s, tx, ty });
-  }, [setView]);
+    setViewRaf({ scale: s, tx, ty });
+  }, [setViewRaf]);
 
   const onCanvasPointerDown = useCallback((e) => {
     if (readOnly) return;
@@ -589,17 +610,27 @@ export default function MindMapCanvas({
     const movedDist = Math.hypot(dx, dy);
     if (g.target === 'pinch') return;
 
-    if (g.target === 'canvas' && movedDist >= DRAG_START_PX) {
+    if (
+      g.pointerType === 'touch' &&
+      g.longPressTimer &&
+      movedDist >= LONG_PRESS_CANCEL_MOVE_PX_TOUCH
+    ) {
+      clearTimeout(g.longPressTimer);
+      g.longPressTimer = null;
+    }
+
+    const panThreshold = g.pointerType === 'touch' ? CANVAS_DRAG_START_PX_TOUCH : DRAG_START_PX;
+    if (g.target === 'canvas' && movedDist >= panThreshold) {
       g.moved = true;
       if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
       const tx = g.panStartTx + dx;
       const ty = g.panStartTy + dy;
-      setView((v) => ({ ...v, tx, ty }));
+      setViewRaf((v) => ({ ...v, tx, ty }));
       if (e.pointerType === 'touch') e.preventDefault();
     }
 
     if (sendCursor) sendCursor({ x: e.clientX, y: e.clientY });
-  }, [readOnly, sendCursor, setView]);
+  }, [readOnly, sendCursor, setViewRaf]);
 
   const onCanvasPointerUp = useCallback((e) => {
     const g = gestureRef.current;
