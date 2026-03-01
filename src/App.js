@@ -5,6 +5,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { UI } from './ui/constants';
+import GlobalAgentCompletionToasts from './components/GlobalAgentCompletionToasts';
 
 import LandingPage from './pages/landing';
 import Dashboard from './components/Dashboard';
@@ -43,6 +44,7 @@ export default function App() {
   return (
     <div>
       <ToastContainer {...UI.toastContainer} />
+      <GlobalAgentCompletionToasts />
 
       <Suspense fallback={<div>Loading…</div>}>
         <Routes>

@@ -1,6 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { apiFetch } from '../../../utils/api';
 import { notify } from '../../../ui/toast';
+import {
+  createAgentRunId,
+  emitAgentRunCompleted,
+  emitAgentRunStarted,
+} from '../agentRunEvents';
 
 function getCookie(name) {
   const parts = document.cookie
@@ -75,23 +80,6 @@ export function useAgentThread(options = {}) {
     }
   }, [answer]);
 
-  const emailResponseToSelf = useCallback(async (questionText, responseText) => {
-    const payload = {
-      question: (questionText || '').trim(),
-      response: (responseText || '').trim(),
-    };
-    if (!payload.response) {
-      notify.warn('agent-email-empty', 'No response to email.');
-      return;
-    }
-
-    await apiFetch('chat/email-response', {
-      method: 'POST',
-      body: payload,
-    });
-    notify.success('agent-email-sent', 'Response emailed to you.');
-  }, []);
-
   const ensureThread = useCallback(async () => {
     if (threadId) return threadId;
 
@@ -130,6 +118,13 @@ export function useAgentThread(options = {}) {
       notify.warn('agent-draw-no-map', msg);
       return;
     }
+    const runId = createAgentRunId();
+    emitAgentRunStarted({
+      runId,
+      source: 'agent-v1',
+      question: trimmed,
+      at: Date.now(),
+    });
 
     setIsLoading(true);
     setError('');
@@ -243,12 +238,13 @@ export function useAgentThread(options = {}) {
       if (!gotAssistant) {
         notify.info('agent-complete', 'Agent run completed.');
       } else {
-        notify.action(
-          'agent-complete-email',
-          'Answer is ready.',
-          'Email Response',
-          () => emailResponseToSelf(trimmed, finalAssistantText)
-        );
+        emitAgentRunCompleted({
+          runId,
+          source: 'agent-v1',
+          question: trimmed,
+          response: finalAssistantText,
+          at: Date.now(),
+        });
       }
     } catch (err) {
       if (err?.name === 'AbortError') return;
@@ -266,7 +262,6 @@ export function useAgentThread(options = {}) {
     githubConnected,
     githubRepo,
     githubBranch,
-    emailResponseToSelf,
   ]);
 
   const handleSaveApiKey = useCallback(async (event) => {

@@ -4,6 +4,11 @@ import { apiFetch } from '../../utils/api';
 
 // ✅ centralized notifier (swap to '../../ui/toast' if that's your real file)
 import { notify } from '../../ui/toast';
+import {
+  createAgentRunId,
+  emitAgentRunCompleted,
+  emitAgentRunStarted,
+} from '../../features/askAi/agentRunEvents';
 
 /**
  * useOpenAiQuery
@@ -65,23 +70,6 @@ export function useOpenAiQuery(options = {}) {
     }
   }, [answer]);
 
-  const emailResponseToSelf = useCallback(async (questionText, responseText) => {
-    const payload = {
-      question: (questionText || '').trim(),
-      response: (responseText || '').trim(),
-    };
-    if (!payload.response) {
-      notify.warn('ai-email-empty', 'No response to email.');
-      return;
-    }
-
-    await apiFetch('chat/email-response', {
-      method: 'POST',
-      body: payload,
-    });
-    notify.success('ai-email-sent', 'Response emailed to you.');
-  }, []);
-
   const handleQuery = useCallback(
     async (event) => {
       event?.preventDefault?.();
@@ -100,6 +88,13 @@ export function useOpenAiQuery(options = {}) {
         notify.warn('ai-draw-no-map', msg);
         return;
       }
+      const runId = createAgentRunId();
+      emitAgentRunStarted({
+        runId,
+        source: 'legacy-chat',
+        question: trimmed,
+        at: Date.now(),
+      });
 
       setIsLoading(true);
       setError('');
@@ -133,12 +128,13 @@ export function useOpenAiQuery(options = {}) {
         if (typeof response?.message === 'string') {
           setAnswer(response.message);
           queryCache.current[cacheKey] = response.message;
-          notify.action(
-            'ai-complete-email',
-            'Answer is ready.',
-            'Email Response',
-            () => emailResponseToSelf(trimmed, response.message)
-          );
+          emitAgentRunCompleted({
+            runId,
+            source: 'legacy-chat',
+            question: trimmed,
+            response: response.message,
+            at: Date.now(),
+          });
           return;
         }
 
@@ -149,12 +145,13 @@ export function useOpenAiQuery(options = {}) {
           setAnswer(msg);
           queryCache.current[cacheKey] = msg;
           notify.success('ai-draw-applied', msg);
-          notify.action(
-            'ai-complete-email',
-            'Answer is ready.',
-            'Email Response',
-            () => emailResponseToSelf(trimmed, msg)
-          );
+          emitAgentRunCompleted({
+            runId,
+            source: 'legacy-chat',
+            question: trimmed,
+            response: msg,
+            at: Date.now(),
+          });
           return;
         }
 
@@ -178,7 +175,6 @@ export function useOpenAiQuery(options = {}) {
       githubConnected,
       githubRepo,
       githubBranch,
-      emailResponseToSelf,
     ]
   );
 
