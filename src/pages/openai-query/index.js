@@ -190,8 +190,7 @@ export default function OpenAiQueryPage() {
 
       {/* Collapsible: Ask AI */}
       <CollapsibleSection
-        title="Ask AI"
-        subtitle="Ask anything. For code edits, prompt with file-level change requests."
+        title="Get crisp answers"
         defaultOpen={true}
       >
         <QueryCard

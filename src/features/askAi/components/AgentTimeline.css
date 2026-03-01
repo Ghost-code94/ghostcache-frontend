@@ -148,6 +148,9 @@
   font-size: 0.87rem;
   font-weight: 700;
   color: rgba(241, 237, 255, 0.95);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 .agent-timeline__time {
