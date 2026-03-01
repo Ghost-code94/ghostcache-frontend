@@ -919,6 +919,7 @@ textarea.form-control { resize: vertical; }
 
   .sleek-nav__actions {
     gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .sleek-nav__google-btn.google-btn--icon {
@@ -929,6 +930,10 @@ textarea.form-control { resize: vertical; }
   .sleek-nav__btn {
     font-size: 0.8rem;
     padding: 7px 10px;
+  }
+
+  .sleek-nav__btn--solid {
+    display: none;
   }
 
   .btn.animated-button {
@@ -967,6 +972,10 @@ textarea.form-control { resize: vertical; }
   }
 
   #home .google-btn--full {
+    display: none;
+  }
+
+  #home .hero-text-link {
     display: none;
   }
 
