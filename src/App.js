@@ -16,6 +16,7 @@ import PrivacyPage from './pages/privacy/privacy';
 import TermsPage from './pages/terms/terms';
 
 const OpenAiQuery         = lazy(() => import('./pages/openai-query'));
+const AgentResponsesPage  = lazy(() => import('./pages/agent-responses'));
 const MindMapPage         = lazy(() => import('./pages/mindmap'));
 const AcceptedConnections = lazy(() => import('./pages/accepted-connections'));
 const PaymentsPage        = lazy(() => import('./components/payments/PaymentsPage'));
@@ -82,6 +83,8 @@ export default function App() {
               <Route path="cancelled" element={<PaymentCancelled />} />
             </Route>
             <Route path="/openai" element={<OpenAiQuery />} />
+            <Route path="/agent-responses" element={<AgentResponsesPage />} />
+            <Route path="/agent-responses/:runId" element={<AgentResponsesPage />} />
           </Route>
 
           {/* Catch-all */}

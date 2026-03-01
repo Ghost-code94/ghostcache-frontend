@@ -50,7 +50,7 @@ export const notify = {
   warn: (id, msg, opts = {}) =>
     toast.warn(withIcon('warn', msg), { ...baseOpts(id), ...opts }),
 
-  action: (id, msg, actionLabel, onAction, opts = {}) =>
+  action: (id, msg, actionLabel, onAction, opts = {}, secondaryAction = null) =>
     toast.info(
       ({ closeToast }) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -70,6 +70,23 @@ export const notify = {
           >
             {actionLabel}
           </button>
+          {secondaryAction?.label ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '4px 10px', fontSize: 12, lineHeight: 1.1 }}
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  await secondaryAction?.onAction?.();
+                } finally {
+                  closeToast?.();
+                }
+              }}
+            >
+              {secondaryAction.label}
+            </button>
+          ) : null}
         </div>
       ),
       { ...baseOpts(id), autoClose: 8000, ...opts }
