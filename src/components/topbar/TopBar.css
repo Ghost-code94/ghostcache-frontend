@@ -392,9 +392,11 @@
     max-height: 80dvh;
     overflow: auto;
   
-    background: var(--color-surface);
+    background: var(--color-background);
     border: 1px solid var(--color-border);
     border-radius: 14px;
+    opacity: 1;
+    backdrop-filter: none;
   
     box-shadow: var(--shadow-elevation-3);
     padding: var(--spacing-lg);
@@ -438,7 +440,7 @@
   }
   
   .gc-topbar__notifItem.is-unread {
-    background: color-mix(in srgb, var(--color-hover) 70%, transparent);
+    background: var(--color-hover);
   }
   
   .gc-topbar__notifMsg {
@@ -514,7 +516,7 @@
     align-items: center;
     gap: 10px;
     border: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-hover) 72%, transparent);
+    background: var(--color-surface);
     border-radius: 12px;
     padding: 10px 12px;
   }
