@@ -35,7 +35,8 @@ export function useLandingAuth() {
   // single Google handler (removed duplicate)
   const handleGoogle = useCallback(() => {
     const apiBase = process.env.REACT_APP_API_URL || '';
-    const next = `${window.location.origin}/dashboard`;
+    const webOrigin = process.env.REACT_APP_WEB_ORIGIN || window.location.origin;
+    const next = `${webOrigin}/dashboard`;
     window.location.href = `${apiBase}/auth/google?next=${encodeURIComponent(next)}`;
   }, []);
 
