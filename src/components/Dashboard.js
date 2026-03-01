@@ -61,6 +61,8 @@ function Dashboard() {
   // Feed state
   const [newPostContent, setNewPostContent] = useState('');
   const [isPosting, setIsPosting] = useState(false);
+  const [postProgress, setPostProgress] = useState(0);
+  const [postPhase, setPostPhase] = useState('');
 
   // Media state
   const [newPostImageFile, setNewPostImageFile] = useState(null);
@@ -197,6 +199,8 @@ function Dashboard() {
     setNewPostVideoPreview,
     user,
     setLiveFeedItems,
+    setPostProgress,
+    setPostPhase,
   });
 
   // Comment toggling (must exist before feedProps/liveFeedProps)
@@ -223,6 +227,8 @@ function Dashboard() {
     newPostImagePreview,
     newPostVideoPreview,
     isPosting,
+    postProgress,
+    postPhase,
     handleFileChange,
     handleRemoveFile,
     handlePostFeedItem,

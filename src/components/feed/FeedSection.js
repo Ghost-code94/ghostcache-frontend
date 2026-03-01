@@ -15,6 +15,8 @@ function FeedSection({
   newPostImagePreview,
   newPostVideoPreview,
   isPosting,
+  postProgress,
+  postPhase,
   handleFileChange,
   handleRemoveFile,
   handlePostFeedItem,
@@ -180,6 +182,21 @@ function FeedSection({
           </p>
         )}
         {successMessage && <p className="success-message">{successMessage}</p>}
+
+        {isPosting && (
+          <div className="feed-composer__progress" aria-live="polite">
+            <div className="feed-composer__progress-track">
+              <div
+                className="feed-composer__progress-fill"
+                style={{ width: `${Math.max(0, Math.min(100, Number(postProgress) || 0))}%` }}
+              />
+            </div>
+            <div className="feed-composer__progress-meta">
+              <span>{postPhase || 'Posting...'}</span>
+              <span>{Math.max(0, Math.min(100, Math.round(Number(postProgress) || 0)))}%</span>
+            </div>
+          </div>
+        )}
 
         <button
           type="button"

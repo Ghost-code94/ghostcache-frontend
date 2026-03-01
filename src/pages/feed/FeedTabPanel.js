@@ -11,6 +11,8 @@ export default function FeedTabPanel({
   newPostImagePreview,
   newPostVideoPreview,
   isPosting,
+  postProgress,
+  postPhase,
   handleFileChange,
   handleRemoveFile,
   handlePostFeedItem,
@@ -33,6 +35,8 @@ export default function FeedTabPanel({
       newPostImagePreview={newPostImagePreview}
       newPostVideoPreview={newPostVideoPreview}
       isPosting={isPosting}
+      postProgress={postProgress}
+      postPhase={postPhase}
       handleFileChange={handleFileChange}
       handleRemoveFile={handleRemoveFile}
       handlePostFeedItem={handlePostFeedItem}
