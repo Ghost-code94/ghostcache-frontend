@@ -894,7 +894,11 @@ textarea.form-control { resize: vertical; }
   }
 
   #home {
-    display: none;
+    min-height: calc(100dvh - 108px);
+    padding: 8px 12px 10px;
+    gap: 8px;
+    justify-content: flex-start;
+    overflow: hidden;
   }
 
   #features {
@@ -925,10 +929,6 @@ textarea.form-control { resize: vertical; }
   .sleek-nav__btn {
     font-size: 0.8rem;
     padding: 7px 10px;
-  }
-
-  .sleek-nav__btn--solid {
-    display: none;
   }
 
   .btn.animated-button {
