@@ -697,6 +697,7 @@ export default function MindMapCanvas({
 
   // ───────────── pinch (capture) ─────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
+  const touchPinchRef = useRef({ active: false, start: null });
 
   const onContainerPointerDownCapture = useCallback((e) => {
     if (readOnly) return;
@@ -741,6 +742,76 @@ export default function MindMapCanvas({
       gestureRef.current.pinchStart = null;
     }
   }, [readOnly]);
+
+  // ───────────── pinch fallback (native touch events) ─────────────
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || readOnly) return;
+
+    const getLocal = (touch) => toLocal(touch.clientX, touch.clientY);
+
+    const onTouchStartNative = (e) => {
+      if (e.touches.length !== 2) return;
+
+      const p1 = getLocal(e.touches[0]);
+      const p2 = getLocal(e.touches[1]);
+      const cx = (p1.x + p2.x) / 2;
+      const cy = (p1.y + p2.y) / 2;
+      const d0 = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const v0 = viewRef.current;
+      const worldAtFocal = localToWorld(cx, cy);
+
+      touchPinchRef.current = {
+        active: true,
+        start: { scale0: v0.scale, d0, cx, cy, worldAtFocal },
+      };
+
+      // Keep gesture state aligned with pointer path to avoid contention.
+      gestureRef.current.target = 'pinch';
+      gestureRef.current.pinchStart = null;
+
+      if (gestureRef.current.longPressTimer) {
+        clearTimeout(gestureRef.current.longPressTimer);
+        gestureRef.current.longPressTimer = null;
+      }
+      e.preventDefault();
+    };
+
+    const onTouchMoveNative = (e) => {
+      const pinch = touchPinchRef.current;
+      if (!pinch.active || e.touches.length !== 2) return;
+
+      const p1 = getLocal(e.touches[0]);
+      const p2 = getLocal(e.touches[1]);
+      const d = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const s = clampScale(pinch.start.scale0 * (d / pinch.start.d0));
+      const tx = pinch.start.cx - s * pinch.start.worldAtFocal.x;
+      const ty = pinch.start.cy - s * pinch.start.worldAtFocal.y;
+
+      setViewRaf({ scale: s, tx, ty });
+      e.preventDefault();
+    };
+
+    const onTouchEndNative = (e) => {
+      if (e.touches.length >= 2) return;
+      touchPinchRef.current = { active: false, start: null };
+      if (gestureRef.current.target === 'pinch') {
+        gestureRef.current.target = 'none';
+        gestureRef.current.pinchStart = null;
+      }
+    };
+
+    el.addEventListener('touchstart', onTouchStartNative, { passive: false });
+    el.addEventListener('touchmove', onTouchMoveNative, { passive: false });
+    el.addEventListener('touchend', onTouchEndNative, { passive: false });
+    el.addEventListener('touchcancel', onTouchEndNative, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', onTouchStartNative);
+      el.removeEventListener('touchmove', onTouchMoveNative);
+      el.removeEventListener('touchend', onTouchEndNative);
+      el.removeEventListener('touchcancel', onTouchEndNative);
+    };
+  }, [localToWorld, readOnly, setViewRaf, toLocal]);
 
   // ───────────── fit/reset helpers ─────────────
   const contentBounds = useMemo(() => {
