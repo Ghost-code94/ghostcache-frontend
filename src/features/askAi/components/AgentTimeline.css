@@ -105,6 +105,20 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
   padding: 10px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.agent-timeline__item.event-tool-call {
+  border-color: rgba(107, 207, 255, 0.4);
+}
+
+.agent-timeline__item.event-tool-result {
+  border-color: rgba(109, 255, 185, 0.38);
+}
+
+.agent-timeline__item.event-thread-error {
+  border-color: rgba(255, 122, 137, 0.45);
+  background: rgba(255, 122, 137, 0.08);
 }
 
 .agent-timeline__item-head {
@@ -148,6 +162,20 @@
   font-size: 0.85rem;
   color: rgba(220, 230, 250, 0.88);
   padding-left: 32px;
+}
+
+.agent-timeline__payload {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(205, 227, 255, 0.92);
+  font-size: 0.77rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 @keyframes gcPulse {
