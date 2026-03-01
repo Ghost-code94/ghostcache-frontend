@@ -14,10 +14,12 @@ export default function useTopBar(onSearchUsers) {
   const [menuActive, setMenuActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsActive, setNotificationsActive] = useState(false);
+  const [agentResponsesActive, setAgentResponsesActive] = useState(false);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
 
   const avatarRef = useRef(null);
   const notificationsRef = useRef(null);
+  const agentResponsesRef = useRef(null);
   const topButtonsRef = useRef(null);
 
   const unreadCount = useMemo(
@@ -62,6 +64,18 @@ export default function useTopBar(onSearchUsers) {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  // Outside-click (agent responses popup)
+  useEffect(() => {
+    function onClickOutside(e) {
+      const trigger = e.target.closest('.gc-topbar__agentBtn');
+      if (agentResponsesRef.current && !agentResponsesRef.current.contains(e.target) && !trigger) {
+        setAgentResponsesActive(false);
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
   // Outside-click (mobile menu)
   useEffect(() => {
     function handleOutsideClick(e) {
@@ -84,6 +98,7 @@ export default function useTopBar(onSearchUsers) {
   const handleConnections = navigateTo('/accepted-connections');
   const handleConnectionRequests = navigateTo('/connection-requests');
   const handleAiCenter = navigateTo('/openai');
+  const handleResponsesCenter = navigateTo('/agent-responses');
   const handlePayments = navigateTo('/payments');
   const handleUploadStory = navigateTo('/upload-story');
   const handleEditProfile = navigateTo('/user-profile');
@@ -110,6 +125,7 @@ export default function useTopBar(onSearchUsers) {
 
   // Notifications
   const toggleNotifications = () => setNotificationsActive(v => !v);
+  const toggleAgentResponses = () => setAgentResponsesActive(v => !v);
   const handleMarkAsRead = (id) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
   };
@@ -126,8 +142,9 @@ export default function useTopBar(onSearchUsers) {
     menuActive, setMenuActive,
     searchQuery, setSearchQuery,
     notificationsActive, setNotificationsActive,
+    agentResponsesActive, setAgentResponsesActive,
     avatarMenuOpen, setAvatarMenuOpen,
-    avatarRef, notificationsRef, topButtonsRef,
+    avatarRef, notificationsRef, agentResponsesRef, topButtonsRef,
 
     // derived
     unreadCount, themeToggleIcon,
@@ -141,12 +158,14 @@ export default function useTopBar(onSearchUsers) {
     handleSearchChange,
     handleSearchSubmit,
     toggleNotifications,
+    toggleAgentResponses,
     handleMarkAsRead,
     handleMarkAllAsRead,
     handleInbox,
     handleConnections,
     handleConnectionRequests,
     handleAiCenter,
+    handleResponsesCenter,
     handlePayments,
     handleUploadStory,
     handleEditProfile,

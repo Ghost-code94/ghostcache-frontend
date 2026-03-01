@@ -10,6 +10,7 @@ export default function MobileMenu({
   onInbox,
   onConnections,
   onRequests,
+  onAiResponses,
   onPayments,
   onLogout,
   showSearch = true, // ✅ NEW/
@@ -41,6 +42,7 @@ export default function MobileMenu({
       <button className="gc-topbar__menuBtn" onClick={onInbox} type="button">Inbox</button>
       <button className="gc-topbar__menuBtn" onClick={onConnections} type="button">Connections</button>
       <button className="gc-topbar__menuBtn" onClick={onRequests} type="button">Connection Requests</button>
+      <button className="gc-topbar__menuBtn" onClick={onAiResponses} type="button">AI Responses</button>
       <button className="gc-topbar__menuBtn" onClick={onPayments} type="button">Subscriptions</button>
       <button className="gc-topbar__menuBtn is-danger" onClick={onLogout} type="button">Logout</button>
     </nav>

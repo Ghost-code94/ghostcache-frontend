@@ -181,6 +181,31 @@
     color: var(--color-primary);
     background: var(--color-surface);
   }
+
+  .gc-topbar__agentBtn {
+    height: 40px;
+    width: 40px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background:
+      radial-gradient(circle at 30% 25%, color-mix(in srgb, #00e5ff 35%, transparent), transparent 60%),
+      linear-gradient(160deg, color-mix(in srgb, #081019 90%, transparent), color-mix(in srgb, #0f1f2d 86%, transparent));
+    color: color-mix(in srgb, #9be9ff 86%, white);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #00d4ff 36%, transparent) inset,
+      0 0 18px color-mix(in srgb, #00d4ff 22%, transparent);
+  }
+
+  .gc-topbar__agentBtn:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #00d4ff 58%, transparent) inset,
+      0 0 22px color-mix(in srgb, #00d4ff 30%, transparent);
+  }
   
   .gc-topbar__badge {
     position: absolute;
@@ -440,6 +465,80 @@
     font-weight: 800;
   }
 
+  .gc-topbar__agentPopup {
+    width: min(620px, 100%);
+  }
+
+  .gc-topbar__agentHero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 30px;
+  }
+
+  .gc-topbar__agentIconWrap {
+    height: 54px;
+    width: 54px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, #00d4ff 48%, var(--color-border));
+    background:
+      radial-gradient(circle at 40% 30%, color-mix(in srgb, #00f0ff 36%, transparent), transparent 62%),
+      linear-gradient(145deg, rgba(7, 17, 28, 0.95), rgba(13, 29, 42, 0.95));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #00d4ff 30%, transparent) inset,
+      0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .gc-topbar__agentIcon {
+    font-size: 1.4rem;
+    color: color-mix(in srgb, #99ebff 92%, white);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, #00d4ff 46%, transparent));
+  }
+
+  .gc-topbar__agentSub {
+    margin: 2px 0 0;
+    color: var(--color-text-secondary);
+  }
+
+  .gc-topbar__agentBody {
+    margin-top: 12px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .gc-topbar__agentRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-hover) 72%, transparent);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .gc-topbar__agentChip {
+    border: 1px solid color-mix(in srgb, #00d4ff 50%, transparent);
+    color: color-mix(in srgb, #8de9ff 90%, white);
+    border-radius: 999px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: color-mix(in srgb, #00d4ff 18%, transparent);
+    min-width: 58px;
+    text-align: center;
+  }
+
+  .gc-topbar__agentActions {
+    margin-top: 14px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
   /* Desktop: show hamburger so users can reach nav items */
   .gc-topbar__hamburger {
     display: inline-flex;
@@ -488,6 +587,7 @@
 
     .gc-topbar__searchBtn,
     .gc-topbar__notifBtn,
+    .gc-topbar__agentBtn,
     .gc-topbar__hamburger,
     .gc-topbar__themeToggle {
       width: 32px;
