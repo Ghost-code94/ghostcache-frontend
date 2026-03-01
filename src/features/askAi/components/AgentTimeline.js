@@ -23,7 +23,19 @@ function formatTime(ts) {
 function payloadPreview(payload) {
   if (!payload || typeof payload !== 'object') return '';
   try {
-    const raw = JSON.stringify(payload);
+    const sanitize = (value) => {
+      if (Array.isArray(value)) return value.map(sanitize);
+      if (!value || typeof value !== 'object') return value;
+
+      return Object.entries(value).reduce((acc, [k, v]) => {
+        const key = String(k).toLowerCase();
+        if (key === 'threadid' || key === 'thread_id') return acc;
+        acc[k] = sanitize(v);
+        return acc;
+      }, {});
+    };
+
+    const raw = JSON.stringify(sanitize(payload));
     if (!raw) return '';
     return raw.length > 280 ? `${raw.slice(0, 280)}…` : raw;
   } catch {
