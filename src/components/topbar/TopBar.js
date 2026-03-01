@@ -1,6 +1,7 @@
 // src/components/topbar/TopBar.jsx
 import React from 'react';
 import PropTypes from 'prop-types';
+import { FaRobot } from 'react-icons/fa';
 import './TopBar.css';
 
 import useTopBar from './useTopBar';
@@ -10,6 +11,7 @@ import ThemeToggle from './parts/ThemeToggle';
 import SearchForm from './parts/SearchForm';
 import NotificationBell from './parts/NotificationBell';
 import NotificationsPopup from './parts/NotificationsPopup';
+import AgentResponsesPopup from './parts/AgentResponsesPopup';
 import AvatarMenu from './parts/AvatarMenu';
 import MobileMenu from './parts/MobileMenu';
 
@@ -48,6 +50,15 @@ function TopBar({ onSearchUsers, connectionStatus }) {
           onClick={s.toggleNotifications}
         />
 
+        <button
+          type="button"
+          className="gc-topbar__agentBtn"
+          aria-label="Open agent responses"
+          onClick={s.toggleAgentResponses}
+        >
+          <FaRobot />
+        </button>
+
         <AvatarMenu
           user={s.user}
           open={s.avatarMenuOpen}
@@ -78,6 +89,7 @@ function TopBar({ onSearchUsers, connectionStatus }) {
           onInbox={() => s.handleButtonClick(s.handleInbox)}
           onConnections={() => s.handleButtonClick(s.handleConnections)}
           onRequests={() => s.handleButtonClick(s.handleConnectionRequests)}
+          onAiResponses={() => s.handleButtonClick(s.handleResponsesCenter)}
           onPayments={() => s.handleButtonClick(s.handlePayments)}
           onLogout={() => s.handleButtonClick(s.handleLogout)}
           showSearch={isMobile}
@@ -90,6 +102,17 @@ function TopBar({ onSearchUsers, connectionStatus }) {
             onClose={() => s.setNotificationsActive(false)}
             onMarkRead={s.handleMarkAsRead}
             onMarkAll={s.handleMarkAllAsRead}
+          />
+        )}
+
+        {s.agentResponsesActive && (
+          <AgentResponsesPopup
+            innerRef={s.agentResponsesRef}
+            onClose={() => s.setAgentResponsesActive(false)}
+            onOpenPage={() => {
+              s.setAgentResponsesActive(false);
+              s.handleResponsesCenter();
+            }}
           />
         )}
       </div>
