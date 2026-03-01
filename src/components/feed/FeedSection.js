@@ -5,6 +5,7 @@ import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
 import FeedItem from './FeedItem';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
+import './FeedSections.css';
 
 function FeedSection({
   feedItems,
