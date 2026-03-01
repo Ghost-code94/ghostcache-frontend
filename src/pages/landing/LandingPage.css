@@ -966,6 +966,10 @@ textarea.form-control { resize: vertical; }
     display: none;
   }
 
+  #home .google-btn--full {
+    display: none;
+  }
+
   .hero-proof {
     gap: 6px;
     margin-top: 4px;
