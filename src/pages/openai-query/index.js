@@ -134,15 +134,28 @@ export default function OpenAiQueryPage() {
         <div className="gc-grid">
           <div className="gc-field">
             <label className="gc-label" htmlFor="github-repo">Repository</label>
-            <input
+            <select
               id="github-repo"
               className="gc-input"
-              placeholder="owner/repo"
               value={gh.repo}
-              onChange={(e) => gh.setRepo(e.target.value)}
-            />
+              onChange={(e) => gh.selectRepo(e.target.value)}
+              disabled={!gh.connected || gh.isLoadingRepos}
+            >
+              <option value="">
+                {!gh.connected
+                  ? 'Connect GitHub first'
+                  : gh.isLoadingRepos
+                    ? 'Loading repositories...'
+                    : 'Select a repository'}
+              </option>
+              {gh.repos.map((r) => (
+                <option key={r.fullName} value={r.fullName}>
+                  {r.fullName}{r.privateRepo ? ' (private)' : ''}
+                </option>
+              ))}
+            </select>
             <div className="gc-help">
-              Target repo for Codex edits when you ask code-change prompts.
+              Choose a repository from your connected GitHub account.
             </div>
           </div>
           <div className="gc-field">

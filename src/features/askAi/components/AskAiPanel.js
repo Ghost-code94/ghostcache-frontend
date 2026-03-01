@@ -126,13 +126,29 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
         <div className="gc-grid">
           <div className="gc-field">
             <label className="gc-label" htmlFor="askai-github-repo">Repository</label>
-            <input
+            <select
               id="askai-github-repo"
               className="gc-input"
-              placeholder="owner/repo"
               value={gh.repo}
-              onChange={(e) => gh.setRepo(e.target.value)}
-            />
+              onChange={(e) => gh.selectRepo(e.target.value)}
+              disabled={!gh.connected || gh.isLoadingRepos}
+            >
+              <option value="">
+                {!gh.connected
+                  ? 'Connect GitHub first'
+                  : gh.isLoadingRepos
+                    ? 'Loading repositories...'
+                    : 'Select a repository'}
+              </option>
+              {gh.repos.map((r) => (
+                <option key={r.fullName} value={r.fullName}>
+                  {r.fullName}{r.privateRepo ? ' (private)' : ''}
+                </option>
+              ))}
+            </select>
+            <div className="gc-help">
+              Choose a repository from your connected GitHub account.
+            </div>
           </div>
           <div className="gc-field">
             <label className="gc-label" htmlFor="askai-github-branch">Branch</label>

@@ -21,6 +21,7 @@ function normalizeBranch(raw) {
 
 export function useGithubIntegration() {
   const [isLoadingStatus, setIsLoadingStatus] = useState(false);
+  const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isSavingRepo, setIsSavingRepo] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
@@ -29,22 +30,54 @@ export function useGithubIntegration() {
   const [login, setLogin] = useState('');
   const [repo, setRepo] = useState('');
   const [branch, setBranch] = useState('main');
+  const [repos, setRepos] = useState([]);
+
+  const refreshRepos = useCallback(async () => {
+    setIsLoadingRepos(true);
+    try {
+      const list = await apiFetch('integrations/github/repos', { method: 'GET' });
+      const normalized = Array.isArray(list)
+        ? list
+            .map((r) => ({
+              fullName: String(r?.fullName || '').trim(),
+              name: String(r?.name || '').trim(),
+              defaultBranch: String(r?.defaultBranch || '').trim() || 'main',
+              privateRepo: Boolean(r?.privateRepo),
+            }))
+            .filter((r) => r.fullName)
+        : [];
+      setRepos(normalized);
+    } catch (err) {
+      setRepos([]);
+      const msg = err?.message || 'Failed to load GitHub repositories.';
+      notify.error('github-repos-failed', msg);
+    } finally {
+      setIsLoadingRepos(false);
+    }
+  }, []);
 
   const refreshStatus = useCallback(async () => {
     setIsLoadingStatus(true);
     try {
       const status = await apiFetch('integrations/github/status', { method: 'GET' });
-      setConnected(Boolean(status?.connected));
+      const isConnected = Boolean(status?.connected);
+      setConnected(isConnected);
       setLogin(String(status?.login || ''));
       setRepo(String(status?.repo || ''));
       setBranch(String(status?.branch || 'main'));
+      if (isConnected) {
+        await refreshRepos();
+      } else {
+        setRepos([]);
+      }
     } catch (err) {
+      setRepos([]);
       const msg = err?.message || 'Failed to load GitHub integration status.';
       notify.error('github-status-failed', msg);
     } finally {
       setIsLoadingStatus(false);
     }
-  }, []);
+  }, [refreshRepos]);
 
   useEffect(() => {
     refreshStatus();
@@ -95,6 +128,15 @@ export function useGithubIntegration() {
     }
   }, [repo, branch]);
 
+  const selectRepo = useCallback((nextRepo) => {
+    const normalizedRepo = normalizeRepo(nextRepo);
+    setRepo(normalizedRepo);
+    const match = repos.find((r) => r.fullName === normalizedRepo);
+    if (match?.defaultBranch) {
+      setBranch(match.defaultBranch);
+    }
+  }, [repos]);
+
   const disconnect = useCallback(async () => {
     setIsDisconnecting(true);
     try {
@@ -103,6 +145,7 @@ export function useGithubIntegration() {
       setLogin('');
       setRepo('');
       setBranch('main');
+      setRepos([]);
       notify.success('github-disconnected', 'GitHub disconnected.');
     } catch (err) {
       const msg = err?.message || 'Failed to disconnect GitHub.';
@@ -114,6 +157,7 @@ export function useGithubIntegration() {
 
   return {
     isLoadingStatus,
+    isLoadingRepos,
     isConnecting,
     isSavingRepo,
     isDisconnecting,
@@ -121,11 +165,14 @@ export function useGithubIntegration() {
     login,
     repo,
     branch,
+    repos,
     setRepo,
     setBranch,
+    selectRepo,
     connect,
     disconnect,
     saveRepoSettings,
     refreshStatus,
+    refreshRepos,
   };
 }
