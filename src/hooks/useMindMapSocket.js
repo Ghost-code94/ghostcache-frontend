@@ -250,13 +250,14 @@ export function useMindMapSocket(mapId) {
 
           case 'ack': {
             const a = msg.payload || {};
-            const rec = a.opId ? pendingOps.current.get(a.opId) : null;
+            const ackOpId = a.opId || msg.opId;
+            const rec = ackOpId ? pendingOps.current.get(ackOpId) : null;
             const kind = a.kind || rec?.kind;
 
             if (rec && a.ok === false) {
               // failure -> rollback
               rec.rollback?.();
-              pendingOps.current.delete(a.opId);
+              if (ackOpId) pendingOps.current.delete(ackOpId);
               break;
             }
 
@@ -266,13 +267,29 @@ export function useMindMapSocket(mapId) {
               setNodes(prev => prev.map(n => n.id === a.clientTempId ? { ...n, id: a.serverId, _pending: false } : n));
               // update edges that reference the temp node id
               setEdges(prev => replaceIdsInEdges(prev, a.clientTempId, a.serverId));
-            } else if (kind === 'edge.add' && a.clientTempId && Number.isInteger(a.serverId)) {
-              setEdges(prev => prev.map(e => e.id === a.clientTempId ? { ...e, id: a.serverId, _pending: false } : e));
+            } else if (kind === 'edge.add') {
+              if (a.clientTempId && Number.isInteger(a.serverId)) {
+                setEdges(prev => prev.map(e => e.id === a.clientTempId ? { ...e, id: a.serverId, _pending: false } : e));
+              } else if (a.edge?.id != null && rec?.clientTempId) {
+                setEdges(prev => prev.map(e => e.id === rec.clientTempId ? { ...a.edge, _pending: false } : e));
+              }
+            } else if (kind === 'edge.exists') {
+              if (rec?.clientTempId) {
+                setEdges(prev => prev.filter(e => e.id !== rec.clientTempId));
+              }
+              if (a.edge?.id != null) {
+                setEdges(prev => {
+                  const dup = prev.some(e => e.id === a.edge.id);
+                  return dup ? prev : [...prev, { ...a.edge, _pending: false }];
+                });
+              }
             } else if (kind === 'node.update' && rec?.id != null) {
               setNodes(prev => prev.map(n => n.id === rec.id ? { ...n, _pending: false } : n));
+            } else if (kind === 'edge.delete' && rec?.id != null) {
+              setEdges(prev => prev.filter(e => e.id !== rec.id));
             } // node.delete needs no change (already removed)
 
-            if (a.opId) pendingOps.current.delete(a.opId);
+            if (ackOpId) pendingOps.current.delete(ackOpId);
             break;
           }
 
