@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
-export default function SleekNav({ onOpenCreate, onOpenLogin }) {
+export default function SleekNav({ onOpenCreate, onOpenLogin, onGoogleClick, googleBusy }) {
   return (
     <nav className="sleek-nav" aria-label="Landing navigation">
       <a className="sleek-nav__brand" href="#home" aria-label="Ghostcache home">
@@ -16,6 +17,14 @@ export default function SleekNav({ onOpenCreate, onOpenLogin }) {
       </div>
 
       <div className="sleek-nav__actions">
+        <GoogleSignInButton
+          onClick={onGoogleClick}
+          isLoading={googleBusy}
+          variant="icon"
+          size={32}
+          label="Continue with Google"
+          className="sleek-nav__google-btn"
+        />
         <button type="button" className="sleek-nav__btn sleek-nav__btn--ghost" onClick={onOpenLogin}>
           Log in
         </button>

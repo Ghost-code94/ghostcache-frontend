@@ -47,6 +47,8 @@ export default function LandingPage() {
       <SleekNav
         onOpenCreate={() => state.setShowCreateAccount(true)}
         onOpenLogin={() => state.setShowLogin(true)}
+        onGoogleClick={onGoogleClick}
+        googleBusy={googleBusy}
       />
 
       <section id="home" className="home-container" data-aos="fade-in">

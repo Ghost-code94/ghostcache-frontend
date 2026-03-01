@@ -75,6 +75,10 @@ body.landing-body {
   gap: 8px;
 }
 
+.sleek-nav__google-btn.google-btn {
+  flex: 0 0 auto;
+}
+
 .sleek-nav__btn {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -870,8 +874,23 @@ textarea.form-control { resize: vertical; }
 }
 
 @media (max-width: 768px) {
+  body.landing-body {
+    overflow: hidden;
+  }
+
+  .landing-page {
+    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #home,
+  #features {
+    display: none;
+  }
+
   .sleek-nav {
-    margin: 10px 12px 0;
+    margin: 10px 12px;
     border-radius: 16px;
     display: grid;
     grid-template-columns: 1fr auto;
@@ -893,6 +912,11 @@ textarea.form-control { resize: vertical; }
 
   .sleek-nav__actions {
     gap: 6px;
+  }
+
+  .sleek-nav__google-btn.google-btn--icon {
+    width: 30px !important;
+    height: 30px !important;
   }
 
   .sleek-nav__btn {
