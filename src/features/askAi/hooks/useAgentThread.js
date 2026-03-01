@@ -75,6 +75,23 @@ export function useAgentThread(options = {}) {
     }
   }, [answer]);
 
+  const emailResponseToSelf = useCallback(async (questionText, responseText) => {
+    const payload = {
+      question: (questionText || '').trim(),
+      response: (responseText || '').trim(),
+    };
+    if (!payload.response) {
+      notify.warn('agent-email-empty', 'No response to email.');
+      return;
+    }
+
+    await apiFetch('chat/email-response', {
+      method: 'POST',
+      body: payload,
+    });
+    notify.success('agent-email-sent', 'Response emailed to you.');
+  }, []);
+
   const ensureThread = useCallback(async () => {
     if (threadId) return threadId;
 
@@ -157,6 +174,7 @@ export function useAgentThread(options = {}) {
       const decoder = new TextDecoder();
       let buffer = '';
       let gotAssistant = false;
+      let finalAssistantText = '';
 
       const pushStep = (eventName, payload) => {
         setSteps((prev) => [
@@ -182,7 +200,8 @@ export function useAgentThread(options = {}) {
         pushStep(eventName, payload);
 
         if (eventName === 'assistant.done' && payload?.assistant) {
-          setAnswer(String(payload.assistant));
+          finalAssistantText = String(payload.assistant);
+          setAnswer(finalAssistantText);
           gotAssistant = true;
         }
 
@@ -223,6 +242,13 @@ export function useAgentThread(options = {}) {
 
       if (!gotAssistant) {
         notify.info('agent-complete', 'Agent run completed.');
+      } else {
+        notify.action(
+          'agent-complete-email',
+          'Answer is ready.',
+          'Email Response',
+          () => emailResponseToSelf(trimmed, finalAssistantText)
+        );
       }
     } catch (err) {
       if (err?.name === 'AbortError') return;
@@ -232,7 +258,16 @@ export function useAgentThread(options = {}) {
     } finally {
       setIsLoading(false);
     }
-  }, [question, selectedMapName, effectiveDrawingMode, ensureThread, githubConnected, githubRepo, githubBranch]);
+  }, [
+    question,
+    selectedMapName,
+    effectiveDrawingMode,
+    ensureThread,
+    githubConnected,
+    githubRepo,
+    githubBranch,
+    emailResponseToSelf,
+  ]);
 
   const handleSaveApiKey = useCallback(async (event) => {
     event?.preventDefault?.();

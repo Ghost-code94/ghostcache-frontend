@@ -65,6 +65,23 @@ export function useOpenAiQuery(options = {}) {
     }
   }, [answer]);
 
+  const emailResponseToSelf = useCallback(async (questionText, responseText) => {
+    const payload = {
+      question: (questionText || '').trim(),
+      response: (responseText || '').trim(),
+    };
+    if (!payload.response) {
+      notify.warn('ai-email-empty', 'No response to email.');
+      return;
+    }
+
+    await apiFetch('chat/email-response', {
+      method: 'POST',
+      body: payload,
+    });
+    notify.success('ai-email-sent', 'Response emailed to you.');
+  }, []);
+
   const handleQuery = useCallback(
     async (event) => {
       event?.preventDefault?.();
@@ -116,6 +133,12 @@ export function useOpenAiQuery(options = {}) {
         if (typeof response?.message === 'string') {
           setAnswer(response.message);
           queryCache.current[cacheKey] = response.message;
+          notify.action(
+            'ai-complete-email',
+            'Answer is ready.',
+            'Email Response',
+            () => emailResponseToSelf(trimmed, response.message)
+          );
           return;
         }
 
@@ -126,6 +149,12 @@ export function useOpenAiQuery(options = {}) {
           setAnswer(msg);
           queryCache.current[cacheKey] = msg;
           notify.success('ai-draw-applied', msg);
+          notify.action(
+            'ai-complete-email',
+            'Answer is ready.',
+            'Email Response',
+            () => emailResponseToSelf(trimmed, msg)
+          );
           return;
         }
 
@@ -141,7 +170,16 @@ export function useOpenAiQuery(options = {}) {
         setIsLoading(false);
       }
     },
-    [question, selectedMapName, selectedMapId, effectiveDrawingMode, githubConnected, githubRepo, githubBranch]
+    [
+      question,
+      selectedMapName,
+      selectedMapId,
+      effectiveDrawingMode,
+      githubConnected,
+      githubRepo,
+      githubBranch,
+      emailResponseToSelf,
+    ]
   );
 
   const handleSaveApiKey = useCallback(
