@@ -68,7 +68,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
       <div className="askai-title-row">
-        <h2>Ask AI</h2>
+        <h2>Get crisp answers</h2>
         <span className={`askai-run-pill ${isLoading ? 'live' : 'idle'}`}>{phaseLabel}</span>
       </div>
 

@@ -385,8 +385,7 @@ function Dashboard() {
                   </CollapsibleSection>
 
                   <CollapsibleSection
-                    title="Ask AI"
-                    subtitle="Ask anything. Get crisp answers."
+                    title="Get crisp answers"
                     defaultOpen={true}
                     className="askai-collapsible"
                   >
