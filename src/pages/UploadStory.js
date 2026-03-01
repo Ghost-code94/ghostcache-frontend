@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "../utils/api";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
 import "./UploadStory.css";
 
@@ -11,6 +10,7 @@ export default function UploadStory() {
   const [error, setError] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [uploadPhase, setUploadPhase] = useState("idle"); // idle | uploading | processing | done
   const [facing, setFacing] = useState(() => localStorage.getItem("cam-facing") || "environment");
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -147,6 +147,97 @@ export default function UploadStory() {
     return { file, sharp };
   };
   const setPreviewFromFile = (file) => { destroyPreview(); setCaptured(file); setPreviewURL(URL.createObjectURL(file)); };
+  const getCookie = (name) => {
+    const parts = document.cookie
+      .split(";")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    const match = parts.find((p) => p.startsWith(`${name}=`));
+    if (!match) return undefined;
+    const raw = match.slice(name.length + 1);
+    try {
+      return decodeURIComponent(raw.replace(/\+/g, "%20"));
+    } catch {
+      return raw;
+    }
+  };
+  const joinUrl = (base, path) => {
+    const b = (base || "").replace(/\/+$/, "");
+    const p = String(path || "").replace(/^\/+/, "");
+    return `${b}/${p}`;
+  };
+  const uploadStoryWithProgress = (file) =>
+    new Promise((resolve, reject) => {
+      const apiUrl = process.env.REACT_APP_API_URL;
+      const url = joinUrl(apiUrl, "stories");
+      const xhr = new XMLHttpRequest();
+      const form = new FormData();
+      form.append("file", file, file.name);
+
+      let processingTimer = null;
+      const startProcessingRamp = () => {
+        if (processingTimer) return;
+        setUploadPhase("processing");
+        setProgress((p) => Math.max(p, 90));
+        processingTimer = setInterval(() => {
+          setProgress((p) => (p < 98 ? p + 1 : p));
+        }, 350);
+      };
+      const stopProcessingRamp = () => {
+        if (processingTimer) {
+          clearInterval(processingTimer);
+          processingTimer = null;
+        }
+      };
+
+      xhr.open("POST", url, true);
+      xhr.withCredentials = true;
+      xhr.responseType = "text";
+      xhr.setRequestHeader("Accept", "application/json, text/plain;q=0.5");
+      const csrf = getCookie("csrf_token");
+      if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
+
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable || !e.total) return;
+        setUploadPhase("uploading");
+        const pct = Math.max(1, Math.min(90, Math.round((e.loaded / e.total) * 90)));
+        setProgress(pct);
+      };
+      xhr.upload.onloadend = () => {
+        startProcessingRamp();
+      };
+
+      xhr.onerror = () => {
+        stopProcessingRamp();
+        reject(new Error("Network error while uploading story."));
+      };
+      xhr.onabort = () => {
+        stopProcessingRamp();
+        reject(new Error("Story upload was aborted."));
+      };
+      xhr.onload = () => {
+        stopProcessingRamp();
+        const raw = xhr.responseText || "";
+        let payload = {};
+        try { payload = raw ? JSON.parse(raw) : {}; } catch {}
+
+        if (xhr.status < 200 || xhr.status >= 300) {
+          const msg =
+            payload?.message ||
+            payload?.error ||
+            xhr.statusText ||
+            "Failed to upload story.";
+          reject(new Error(msg));
+          return;
+        }
+
+        setUploadPhase("done");
+        setProgress(100);
+        resolve(payload);
+      };
+
+      xhr.send(form);
+    });
   const takePhoto = async () => {
     if (capturing || !ready) return;
     setCapturing(true);
@@ -164,12 +255,19 @@ export default function UploadStory() {
   const handleFileSelect = e => { const file = e.target.files?.[0]; if (!file) return; destroyPreview(); setCaptured(file); setPreviewURL(URL.createObjectURL(file)); setError(null); };
   const handleSubmit = async () => {
     if (!captured) return;
-    const form = new FormData(); form.append("file", captured, captured.name);
+    setProgress(1);
+    setUploadPhase("uploading");
     setUploading(true);
     try {
-      await apiFetch("stories", { method: "POST", body: form, onUploadProgress: e => { if (!e.total) return; setProgress(Math.round((e.loaded/e.total)*100)); } });
-      navigate("/dashboard");
-    } catch (e) { alert(e.message); } finally { setUploading(false); setProgress(0); }
+      await uploadStoryWithProgress(captured);
+      setTimeout(() => navigate("/dashboard"), 180);
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setUploading(false);
+      setProgress(0);
+      setUploadPhase("idle");
+    }
   };
 
   /* cleanup preview on unmount */
@@ -281,6 +379,9 @@ export default function UploadStory() {
           <div className="progress-bar">
             <div className="progress-bar-inner" style={{ width: `${progress}%` }} />
           </div>
+          <span className="progress-phase">
+            {uploadPhase === "uploading" ? "Uploading..." : uploadPhase === "processing" ? "Processing..." : "Finalizing..."}
+          </span>
           <span className="progress-text">{progress}%</span>
         </div>
       )}
