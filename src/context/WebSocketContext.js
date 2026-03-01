@@ -38,13 +38,28 @@ export const WebSocketProvider = ({ children }) => {
   /* auth ----------------------------------------------------------------- */
   const { user, setUser } = useContext(AuthContext);
   const [currentUserId, setCurrentUserId] = useState(null);
+  const normalizeChatPayload = useCallback((payload = {}) => {
+    const sender =
+      payload.senderName ||
+      payload.sender ||
+      payload.senderEmail ||
+      'someone';
+    return {
+      id: payload.id || Date.now(),
+      sender,
+      senderId: payload.senderId ?? null,
+      content: payload.content || '',
+      timestamp: payload.timestamp || new Date().toISOString(),
+    };
+  }, []);
 
   /* ───────────────────────── WS message handler ──────────────────────── */
   const handleWebSocketMessage = useCallback(
     (data) => {
       switch (data.type) {
-        case 'direct_message': {
-          const p = data.payload || {};
+        case 'direct_message':
+        case 'new_message': {
+          const p = normalizeChatPayload(data.payload || {});
           setNotifications((prev) => [
             {
               id: p.id,
@@ -55,27 +70,10 @@ export const WebSocketProvider = ({ children }) => {
             ...prev,
           ]);
           notify.info('ws-dm', `New Message from ${p.sender || 'someone'}`);
-          break;
-        }
-
-        case 'new_message': {
-          const msg = data.payload || {};
-          setNotifications((prev) => [
-            {
-              id: msg.id || Date.now(),
-              message: `${msg.senderEmail} says: ${msg.content}`,
-              timestamp: new Date(msg.timestamp).toLocaleString(),
-              read: false,
-            },
-            ...prev,
-          ]);
-
-          notify.info('ws-new-msg', `New message from ${msg.senderEmail || 'someone'}`);
-
-          if (msg.senderId) {
+          if (p.senderId) {
             setBlinkingUsers((prev) => {
               const s = new Set(prev);
-              s.add(msg.senderId);
+              s.add(p.senderId);
               return s;
             });
           }
@@ -198,7 +196,7 @@ export const WebSocketProvider = ({ children }) => {
           console.warn('WebSocketContext: Unhandled message:', data.type);
       }
     },
-    [setUser, currentUserId]
+    [normalizeChatPayload, setUser, currentUserId]
   );
 
   /* ───────────────────────── initial fetch helpers ───────────────────── */
