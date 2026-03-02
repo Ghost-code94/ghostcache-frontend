@@ -16,7 +16,39 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache npm cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node20-npm-${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node20-npm-
+
+      - name: Install deps (exact lockfile)
+        run: npm ci --no-audit --no-fund --legacy-peer-deps
+
+      - name: Run tests
+        run: npm test -- --watchAll=false
+        env:
+          CI: 'true'
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     defaults:
       run:
