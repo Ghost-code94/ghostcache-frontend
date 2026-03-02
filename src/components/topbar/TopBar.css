@@ -163,23 +163,76 @@
   .gc-topbar__notifBtn {
     height: 40px;
     width: 40px;
-  
+
     border-radius: 999px;
-    border: 0;
-  
+    border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border));
+
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease,
+      box-shadow 200ms ease,
+      color 160ms ease,
+      background 220ms ease;
+
     position: relative;
-    background: var(--color-hover);
+    overflow: visible;
+    background:
+      radial-gradient(circle at 24% 20%, color-mix(in srgb, var(--color-primary) 24%, transparent), transparent 56%),
+      color-mix(in srgb, var(--color-hover) 88%, var(--color-surface));
     color: var(--color-text);
+    box-shadow:
+      0 6px 14px color-mix(in srgb, var(--color-border) 36%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--color-primary) 10%, transparent) inset;
   }
-  
+
   .gc-topbar__notifBtn:hover {
-    color: var(--color-primary);
-    background: var(--color-surface);
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+    color: color-mix(in srgb, var(--color-primary) 84%, var(--color-text));
+    box-shadow:
+      0 10px 20px color-mix(in srgb, var(--color-primary) 22%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--color-primary) 24%, transparent) inset;
+  }
+
+  .gc-topbar__notifBtn:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 34%, transparent),
+      0 0 0 5px color-mix(in srgb, var(--color-primary) 18%, transparent),
+      0 10px 24px color-mix(in srgb, var(--color-primary) 20%, transparent);
+  }
+
+  .gc-topbar__notifIcon {
+    font-size: 1.05rem;
+    transition: transform 180ms ease;
+  }
+
+  .gc-topbar__notifBtn:hover .gc-topbar__notifIcon {
+    transform: rotate(-10deg) scale(1.05);
+  }
+
+  .gc-topbar__notifBtn--unread {
+    border-color: color-mix(in srgb, var(--color-primary) 72%, var(--color-border));
+    background:
+      radial-gradient(circle at 28% 18%, color-mix(in srgb, var(--color-primary) 50%, transparent), transparent 58%),
+      color-mix(in srgb, var(--color-hover) 76%, var(--color-surface));
+    box-shadow:
+      0 10px 22px color-mix(in srgb, var(--color-primary) 24%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--color-primary) 36%, transparent) inset;
+  }
+
+  .gc-topbar__notifPing {
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: gc-topbar-notif-ping 1.6s ease-out infinite;
   }
 
   .gc-topbar__agentBtn {
@@ -209,21 +262,56 @@
   
   .gc-topbar__badge {
     position: absolute;
-    top: 5px;
-    right: 5px;
-  
+    top: -4px;
+    right: -4px;
+
     min-width: 18px;
     height: 18px;
     padding: 0 6px;
-  
+
     border-radius: 999px;
-    background: var(--color-error);
-    color: var(--color-text);
-  
+    border: 1px solid color-mix(in srgb, var(--color-background) 80%, var(--color-border));
+    background: linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--color-error) 82%, #ff8f7c),
+      color-mix(in srgb, var(--color-error) 92%, #ff4b6e)
+    );
+    color: #fff;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--color-error) 36%, transparent);
+
     font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  @keyframes gc-topbar-notif-ping {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.58;
+    }
+    75% {
+      transform: scale(1.14);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1.2);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gc-topbar__notifBtn,
+    .gc-topbar__notifIcon {
+      transition: none;
+    }
+
+    .gc-topbar__notifPing {
+      animation: none;
+      opacity: 0.35;
+    }
   }
   
   /* =========================
