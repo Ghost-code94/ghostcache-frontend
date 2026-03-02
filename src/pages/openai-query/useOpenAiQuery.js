@@ -44,6 +44,7 @@ export function useOpenAiQuery(options = {}) {
 
   // In-memory response cache
   const queryCache = useRef({});
+  const inFlightRef = useRef(false);
 
   const toggleApiSettings = useCallback(() => {
     setIsApiSettingsOpen((p) => !p);
@@ -73,6 +74,7 @@ export function useOpenAiQuery(options = {}) {
   const handleQuery = useCallback(
     async (event) => {
       event?.preventDefault?.();
+      if (inFlightRef.current) return;
 
       const trimmed = question.trim();
       if (!trimmed) {
@@ -111,6 +113,8 @@ export function useOpenAiQuery(options = {}) {
         return;
       }
 
+      inFlightRef.current = true;
+
       try {
         const body = {
           question: effectiveQuestion,
@@ -122,6 +126,7 @@ export function useOpenAiQuery(options = {}) {
         const response = await apiFetch('chat', {
           method: 'POST',
           body, // apiFetch JSON-stringifies objects
+          csrfRetry: false,
         });
 
         // Normal chat
@@ -164,6 +169,7 @@ export function useOpenAiQuery(options = {}) {
         setError(msg);
         notify.error('ai-query-failed', msg);
       } finally {
+        inFlightRef.current = false;
         setIsLoading(false);
       }
     },

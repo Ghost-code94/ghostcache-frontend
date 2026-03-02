@@ -63,6 +63,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     body: _body,
     json,
     rawText = false,
+    csrfRetry = true,
     signal,
     ...rest
   } = options;
@@ -81,6 +82,16 @@ export const apiFetch = async (endpoint, options = {}) => {
     headers.Accept = rawText
       ? 'text/markdown, text/plain, application/json;q=0.5'
       : 'application/json, text/plain;q=0.5';
+  }
+
+  // Ensure we have a CSRF token before state-changing requests.
+  // This avoids first-request 403s and reduces replay-prone retry flows.
+  if (needsCsrf && !getCookie(CSRF_COOKIE)) {
+    try {
+      await fetch(joinUrl(apiUrl, 'auth/csrf'), { credentials: 'include' });
+    } catch {
+      // ignore and continue; request may still succeed if token already valid server-side
+    }
   }
 
   // Attach CSRF header to state-changing requests if cookie is present
@@ -120,7 +131,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   // Execute request with one-time CSRF refresh retry on 403
   let response = await fetch(url, config);
 
-  if (response.status === 403) {
+  if (csrfRetry && response.status === 403) {
     try {
       // Attempt to refresh CSRF token
       await fetch(joinUrl(apiUrl, 'auth/csrf'), { credentials: 'include' });
