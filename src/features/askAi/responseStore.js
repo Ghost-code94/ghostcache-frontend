@@ -52,3 +52,12 @@ export function getAgentResponseById(runId) {
   return readAll().find((x) => String(x?.runId || '') === id) || null;
 }
 
+export function deleteAgentResponseById(runId) {
+  const id = String(runId || '').trim();
+  if (!id) return false;
+  const prev = readAll();
+  const next = prev.filter((x) => String(x?.runId || '') !== id);
+  if (next.length === prev.length) return false;
+  writeAll(next);
+  return true;
+}

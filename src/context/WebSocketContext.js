@@ -38,6 +38,13 @@ export const WebSocketProvider = ({ children }) => {
   /* auth ----------------------------------------------------------------- */
   const { user, setUser } = useContext(AuthContext);
   const [currentUserId, setCurrentUserId] = useState(null);
+
+  const normalizeTimestamp = useCallback((value) => {
+    if (!value) return new Date().toLocaleString();
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+  }, []);
+
   const normalizeChatPayload = useCallback((payload = {}) => {
     const sender =
       payload.senderName ||
@@ -64,7 +71,7 @@ export const WebSocketProvider = ({ children }) => {
             {
               id: p.id,
               message: `${p.sender} sent you a message: ${p.content}`,
-              timestamp: new Date(p.timestamp).toLocaleString(),
+              timestamp: normalizeTimestamp(p.timestamp),
               read: false,
             },
             ...prev,
@@ -99,7 +106,7 @@ export const WebSocketProvider = ({ children }) => {
             {
               id: Date.now(),
               message: `New connection request from ${p.requesterEmail}`,
-              timestamp: new Date().toLocaleString(),
+              timestamp: normalizeTimestamp(p.timestamp || new Date().toISOString()),
               read: false,
             },
             ...prev,
@@ -114,7 +121,7 @@ export const WebSocketProvider = ({ children }) => {
             {
               id: Date.now(),
               message: `Your connection with ${p.removerEmail} was removed`,
-              timestamp: new Date().toLocaleString(),
+              timestamp: normalizeTimestamp(p.timestamp || new Date().toISOString()),
               read: false,
             },
             ...prev,
@@ -155,7 +162,7 @@ export const WebSocketProvider = ({ children }) => {
             {
               id: data.payload?.id,
               message: `${displayName} commented: ${content}`,
-              timestamp: new Date(timestamp).toLocaleString(),
+              timestamp: normalizeTimestamp(timestamp),
               read: false,
             },
             ...prev,
@@ -171,7 +178,7 @@ export const WebSocketProvider = ({ children }) => {
               id: p.id,
               title: p.title,
               message: p.message,
-              timestamp: new Date(p.timestamp).toLocaleString(),
+              timestamp: normalizeTimestamp(p.timestamp),
               read: p.read,
             },
             ...prev,
@@ -196,22 +203,26 @@ export const WebSocketProvider = ({ children }) => {
           console.warn('WebSocketContext: Unhandled message:', data.type);
       }
     },
-    [normalizeChatPayload, setUser, currentUserId]
+    [normalizeChatPayload, normalizeTimestamp, setUser, currentUserId]
   );
+
+  const refreshNotifications = useCallback(async () => {
+    const n = await apiFetch('notifications');
+    setNotifications(
+      (n || []).map((notif) => ({
+        id: notif.id,
+        title: notif.title,
+        message: notif.message,
+        timestamp: normalizeTimestamp(notif.timestamp),
+        read: !!notif.read,
+      }))
+    );
+  }, [normalizeTimestamp]);
 
   /* ───────────────────────── initial fetch helpers ───────────────────── */
   const fetchInitialData = useCallback(async () => {
     try {
-      const n = await apiFetch('notifications');
-      setNotifications(
-        (n || []).map((notif) => ({
-          id: notif.id,
-          title: notif.title,
-          message: notif.message,
-          timestamp: new Date(notif.timestamp).toLocaleString(),
-          read: notif.read,
-        }))
-      );
+      await refreshNotifications();
 
       setActivities(await apiFetch('activities'));
 
@@ -231,7 +242,7 @@ export const WebSocketProvider = ({ children }) => {
       // apiFetch already toasts infra errors; this is a UX-level “we didn’t hydrate”
       notify.error('ws-init-failed', 'Failed to load initial data.');
     }
-  }, []);
+  }, [refreshNotifications]);
 
   /* ───────────────────── establish / maintain WebSocket ──────────────── */
   const establishWebSocketConnection = useCallback(() => {
@@ -245,6 +256,8 @@ export const WebSocketProvider = ({ children }) => {
       messageQueueRef.current.forEach((m) => socket.send(JSON.stringify(m)));
       messageQueueRef.current = [];
       setError(null);
+      // Pull missed notifications that arrived while this client was offline.
+      refreshNotifications().catch(() => {});
       // Optional: only if you want a “heartbeat” toast (usually I’d keep this off)
       // notify.info('ws-connected', 'Real-time connection established.');
     };
@@ -268,7 +281,7 @@ export const WebSocketProvider = ({ children }) => {
         notify.error('ws-reconnect-failed', 'Unable to maintain real-time connection.');
       }
     };
-  }, [currentUserId, handleWebSocketMessage, websocketUrl]);
+  }, [currentUserId, handleWebSocketMessage, websocketUrl, refreshNotifications]);
 
   /* ───────────────────── sync currentUserId from auth ────────────────── */
   useEffect(() => {
@@ -302,6 +315,17 @@ export const WebSocketProvider = ({ children }) => {
       clearTimeout(reconnectTimer.current);
     };
   }, [currentUserId, establishWebSocketConnection, fetchInitialData]);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNotifications().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [currentUserId, refreshNotifications]);
 
   /* ───────────────────── helpers for outgoing messages ───────────────── */
   const sendMessage = useCallback((msg) => {
