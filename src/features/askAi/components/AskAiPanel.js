@@ -64,8 +64,6 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     if (latestEvent === 'assistant.done') return 'Finalizing answer';
     return 'Thinking';
   }, [isLoading, latestEvent]);
-  const hasTimelineEntries = Array.isArray(steps) && steps.length > 0;
-  const showTimelineRail = agentEnabled;
 
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
@@ -176,63 +174,48 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
         </div>
       </CollapsibleSection>
 
-      <div className={`askai-split ${showTimelineRail ? 'has-rail' : ''}`}>
-        <div className="askai-split__main">
-          {/* Ask form */}
-          <form onSubmit={handleQuery} className="askai-composer-card">
-            <textarea
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={
-                isDrawingMode
-                  ? 'Describe what to draw (e.g., "add a node called Marketing with children SEO, Ads")…'
-                  : 'Type your question here…'
-              }
-              rows={5}
-              className="query-textarea"
-              aria-label="Ask Ai input"
-            />
+      {/* Ask form */}
+      <form onSubmit={handleQuery} className="askai-composer-card">
+        <textarea
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder={
+            isDrawingMode
+              ? 'Describe what to draw (e.g., "add a node called Marketing with children SEO, Ads")…'
+              : 'Type your question here…'
+          }
+          rows={5}
+          className="query-textarea"
+          aria-label="Ask Ai input"
+        />
 
-            <div className="button-group" style={{ marginTop: 8 }}>
-              <button type="submit" className="btn btn-primary" disabled={isLoading}>
-                {isLoading ? 'Working…' : 'Ask'}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleClear} disabled={isLoading}>
-                Clear
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleCopy} disabled={!answer}>
-                Copy
-              </button>
-            </div>
-          </form>
-
-          {error && (
-            <div className="error askai-error-card" role="alert" style={{ marginTop: 12 }}>
-              <p>{error}</p>
-            </div>
-          )}
-
-          {answer && (
-            <div className="ai-answer answer askai-answer-card" style={{ marginTop: 16 }}>
-              <h3>Answer:</h3>
-              <p>{answer}</p>
-            </div>
-          )}
+        <div className="button-group" style={{ marginTop: 8 }}>
+          <button type="submit" className="btn btn-primary" disabled={isLoading}>
+            {isLoading ? 'Working…' : 'Ask'}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handleClear} disabled={isLoading}>
+            Clear
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handleCopy} disabled={!answer}>
+            Copy
+          </button>
         </div>
+      </form>
 
-        {showTimelineRail && (
-          <aside className="askai-split__rail" aria-label="Agent timeline">
-            {hasTimelineEntries ? (
-              <AgentTimeline steps={steps} isLoading={isLoading} />
-            ) : (
-              <div className="card askai-rail-placeholder">
-                <h3>Agent Timeline</h3>
-                <p>Timeline events will appear here while your request runs.</p>
-              </div>
-            )}
-          </aside>
-        )}
-      </div>
+      {error && (
+        <div className="error askai-error-card" role="alert" style={{ marginTop: 12 }}>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {answer && (
+        <div className="ai-answer answer askai-answer-card" style={{ marginTop: 16 }}>
+          <h3>Answer:</h3>
+          <p>{answer}</p>
+        </div>
+      )}
+
+      {agentEnabled && <AgentTimeline steps={steps} isLoading={isLoading} />}
     </div>
   );
 }
