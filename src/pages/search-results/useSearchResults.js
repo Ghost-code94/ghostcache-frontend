@@ -148,13 +148,13 @@ export function useSearchResults() {
   }, []);
 
   const handleSendMessage = useCallback(async () => {
-    if (!message.trim() || !selectedUser?.email) return;
+    if (!message.trim() || !selectedUser?.id) return;
 
     try {
       await apiFetch('messages/send', {
         method: 'POST',
         body: {
-          recipientEmail: selectedUser.email,
+          recipientId: Number(selectedUser.id),
           content: message.trim(),
         },
         // optional if you add this to apiFetch:

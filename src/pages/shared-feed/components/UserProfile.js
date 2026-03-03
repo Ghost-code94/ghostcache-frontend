@@ -12,7 +12,7 @@ export default function UserProfile({ userInfo, displayName, cacheBustValues, bu
       />
       <div className="user-details">
         <h2 className="shared-user-name">{displayName}</h2>
-        <p className="shared-user-meta">{userInfo.email}</p>
+        {userInfo.email ? <p className="shared-user-meta">{userInfo.email}</p> : null}
         <p className="shared-user-bio">{userInfo.bio}</p>
       </div>
     </div>
