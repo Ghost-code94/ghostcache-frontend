@@ -44,8 +44,6 @@ function payloadPreview(payload) {
 }
 
 export default function AgentTimeline({ steps = [], isLoading = false }) {
-  if (!Array.isArray(steps) || steps.length === 0) return null;
-
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!isLoading) return undefined;
@@ -53,8 +51,9 @@ export default function AgentTimeline({ steps = [], isLoading = false }) {
     return () => window.clearInterval(id);
   }, [isLoading]);
 
+  const hasSteps = Array.isArray(steps) && steps.length > 0;
   const sorted = useMemo(
-    () => [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)),
+    () => (Array.isArray(steps) ? [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)) : []),
     [steps]
   );
   const grouped = useMemo(() => {
@@ -75,6 +74,8 @@ export default function AgentTimeline({ steps = [], isLoading = false }) {
   const lastAt = Number(latest?.at || startedAt || Date.now());
   const elapsedSec = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
   const idleSec = Math.max(0, Math.floor((now - lastAt) / 1000));
+
+  if (!hasSteps) return null;
 
   return (
     <div className="card agent-timeline" aria-live="polite">
