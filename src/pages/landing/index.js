@@ -34,6 +34,19 @@ export default function LandingPage() {
   }, []);
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return undefined;
+
+    const { style } = document.documentElement;
+    const previousScrollBehavior = style.scrollBehavior;
+    style.scrollBehavior = 'smooth';
+
+    return () => {
+      style.scrollBehavior = previousScrollBehavior;
+    };
+  }, []);
+
+  useEffect(() => {
     AOS.init({
       duration: 650,
       easing: 'ease-out-cubic',
