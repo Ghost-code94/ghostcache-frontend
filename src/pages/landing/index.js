@@ -44,6 +44,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
+      <a href="#home" className="skip-link">Skip to main content</a>
       <SleekNav
         onOpenCreate={() => state.setShowCreateAccount(true)}
         onOpenLogin={() => state.setShowLogin(true)}
@@ -51,7 +52,7 @@ export default function LandingPage() {
         googleBusy={googleBusy}
       />
 
-      <section id="home" className="home-container" data-aos="fade-in">
+      <section id="home" className="home-container" data-aos="fade-in" tabIndex="-1">
         <Hero />
 
         <CTAButtons

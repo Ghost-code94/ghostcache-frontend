@@ -13,11 +13,20 @@ export default function Features() {
   const [active, setActive] = useState('all');
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState('next');
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     try {
       AOS.refreshHard();
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotionPreference = () => setReduceMotion(media.matches);
+    syncMotionPreference();
+    media.addEventListener('change', syncMotionPreference);
+    return () => media.removeEventListener('change', syncMotionPreference);
   }, []);
 
   const features = useMemo(
@@ -91,12 +100,15 @@ export default function Features() {
 
   useEffect(() => {
     if (visible.length <= 1) return undefined;
+    if (reduceMotion) return undefined;
+
     const timer = setInterval(() => {
+      if (document.hidden) return;
       setDirection('next');
       setIndex((prev) => (prev + 1) % visible.length);
     }, 5200);
     return () => clearInterval(timer);
-  }, [visible.length]);
+  }, [reduceMotion, visible.length]);
 
   const current = visible[index] || visible[0];
 

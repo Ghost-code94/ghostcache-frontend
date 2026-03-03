@@ -7,12 +7,30 @@
 .landing-page {
   min-height: 100vh;
   font-family: var(--landing-font);
+  scroll-behavior: smooth;
   background:
     radial-gradient(1200px 420px at 10% -5%, rgba(255, 255, 255, 0.1), transparent 60%),
     radial-gradient(900px 360px at 92% 8%, rgba(74, 168, 255, 0.16), transparent 65%),
     var(--landing-bg);
   color: var(--landing-text);
   overflow-x: hidden;
+}
+
+.skip-link {
+  position: absolute;
+  left: 14px;
+  top: -48px;
+  z-index: 1400;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.skip-link:focus {
+  top: 14px;
 }
 
 /* ✅ KEY FIX: landing route removes global top bar offset + matches background */
@@ -23,6 +41,7 @@ body.landing-body {
   padding-top: 0 !important;                 /* overrides index.css body padding-top */
   background: var(--landing-bg) !important;  /* ensures no “different shade” strip */
   color: var(--landing-text);
+  scroll-behavior: smooth;
 }
 
 .sleek-nav {
@@ -130,6 +149,7 @@ body.landing-body {
   padding-right: 20px;
 
   animation: fadeIn 1s ease-in-out;
+  scroll-margin-top: 90px;
 }
 
 @keyframes fadeIn {
@@ -568,6 +588,7 @@ textarea.form-control { resize: vertical; }
   max-width: 1100px;
   margin: 0 auto;
   position: relative;
+  scroll-margin-top: 90px;
 }
 
 /* Keep section content above glows */
@@ -875,13 +896,14 @@ textarea.form-control { resize: vertical; }
 
 @media (max-width: 768px) {
   body.landing-body {
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .landing-page {
     min-height: 100dvh;
-    height: 100dvh;
-    overflow: hidden;
+    height: auto;
+    overflow-x: hidden;
   }
 
   .sleek-nav {
@@ -894,15 +916,11 @@ textarea.form-control { resize: vertical; }
   }
 
   #home {
-    min-height: calc(100dvh - 108px);
+    min-height: calc(100dvh - 120px);
     padding: 8px 12px 10px;
     gap: 8px;
     justify-content: flex-start;
-    overflow: hidden;
-  }
-
-  #features {
-    display: none;
+    overflow: visible;
   }
 
   .sleek-nav__links {
