@@ -4,6 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
 import { ThemeContext } from '../../context/ThemeContext';
+import {
+  clearCompletedAgentJobs,
+  deleteAgentJob,
+  getAgentJobs,
+  markAgentJobViewed,
+  markAllCompletedJobsViewed,
+  subscribeAgentJobs,
+} from '../../features/askAi/jobCenterStore';
 
 export default function useTopBar(onSearchUsers) {
   const navigate = useNavigate();
@@ -16,6 +24,7 @@ export default function useTopBar(onSearchUsers) {
   const [notificationsActive, setNotificationsActive] = useState(false);
   const [agentResponsesActive, setAgentResponsesActive] = useState(false);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [agentJobs, setAgentJobs] = useState(() => getAgentJobs());
 
   const avatarRef = useRef(null);
   const notificationsRef = useRef(null);
@@ -25,6 +34,14 @@ export default function useTopBar(onSearchUsers) {
   const unreadCount = useMemo(
     () => notifications.filter(n => !n.read).length,
     [notifications]
+  );
+  const activeAgentRuns = useMemo(
+    () => agentJobs.filter((j) => j?.status === 'running'),
+    [agentJobs]
+  );
+  const pendingAgentAlerts = useMemo(
+    () => agentJobs.filter((j) => (j?.status === 'completed' || j?.status === 'failed') && !j?.viewed).length,
+    [agentJobs]
   );
 
   const themeToggleIcon = theme === 'light' ? '🌙' : '☀️';
@@ -50,6 +67,8 @@ export default function useTopBar(onSearchUsers) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => subscribeAgentJobs(setAgentJobs), []);
   
 
   // Outside-click (notifications)
@@ -126,6 +145,24 @@ export default function useTopBar(onSearchUsers) {
   // Notifications
   const toggleNotifications = () => setNotificationsActive(v => !v);
   const toggleAgentResponses = () => setAgentResponsesActive(v => !v);
+  const handleOpenAgentRun = (runId, navigateToResponse = true) => {
+    const id = String(runId || '').trim();
+    if (!id) return;
+    markAgentJobViewed(id);
+    if (navigateToResponse) {
+      navigate(`/agent-responses/${encodeURIComponent(id)}`);
+      setAgentResponsesActive(false);
+    }
+  };
+  const handleDismissAgentRun = (runId) => {
+    deleteAgentJob(runId);
+  };
+  const handleClearCompletedRuns = () => {
+    clearCompletedAgentJobs();
+  };
+  const handleMarkAllAgentViewed = () => {
+    markAllCompletedJobsViewed();
+  };
   const handleMarkAsRead = (id) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
   };
@@ -147,7 +184,7 @@ export default function useTopBar(onSearchUsers) {
     avatarRef, notificationsRef, agentResponsesRef, topButtonsRef,
 
     // derived
-    unreadCount, themeToggleIcon,
+    unreadCount, themeToggleIcon, agentJobs, activeAgentRuns, pendingAgentAlerts,
 
     // navigation helper
     navigateTo,
@@ -161,6 +198,10 @@ export default function useTopBar(onSearchUsers) {
     toggleAgentResponses,
     handleMarkAsRead,
     handleMarkAllAsRead,
+    handleOpenAgentRun,
+    handleDismissAgentRun,
+    handleClearCompletedRuns,
+    handleMarkAllAgentViewed,
     handleInbox,
     handleConnections,
     handleConnectionRequests,

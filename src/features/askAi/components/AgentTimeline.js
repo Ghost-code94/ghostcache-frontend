@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './AgentTimeline.css';
 
 function eventIcon(eventName = '') {
@@ -46,9 +46,35 @@ function payloadPreview(payload) {
 export default function AgentTimeline({ steps = [], isLoading = false }) {
   if (!Array.isArray(steps) || steps.length === 0) return null;
 
-  const sorted = [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0));
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isLoading) return undefined;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [isLoading]);
+
+  const sorted = useMemo(
+    () => [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)),
+    [steps]
+  );
+  const grouped = useMemo(() => {
+    return sorted.reduce((acc, s) => {
+      const prev = acc[acc.length - 1];
+      if (prev && prev.event === s?.event) {
+        prev.count += 1;
+        prev.last = s;
+        return acc;
+      }
+      acc.push({ event: s?.event, first: s, last: s, count: 1 });
+      return acc;
+    }, []);
+  }, [sorted]);
   const latest = sorted[sorted.length - 1];
   const isDone = !isLoading && (latest?.event === 'thread.done' || latest?.event === 'assistant.done');
+  const startedAt = Number(sorted[0]?.at || 0);
+  const lastAt = Number(latest?.at || startedAt || Date.now());
+  const elapsedSec = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+  const idleSec = Math.max(0, Math.floor((now - lastAt) / 1000));
 
   return (
     <div className="card agent-timeline" aria-live="polite">
@@ -70,25 +96,30 @@ export default function AgentTimeline({ steps = [], isLoading = false }) {
           )}
         </div>
       </div>
+      <div className="agent-timeline__meta">
+        <span>Elapsed {elapsedSec}s</span>
+        {isLoading && <span>{idleSec >= 12 ? 'Still processing…' : `Last update ${idleSec}s ago`}</span>}
+      </div>
 
       <div className="agent-timeline__rail" aria-hidden="true">
         <div className={`agent-timeline__progress ${isLoading ? 'live' : ''}`} />
       </div>
 
       <div className="agent-timeline__list">
-        {sorted.map((s, idx) => (
+        {grouped.map((g, idx) => (
           <details
-            key={s.id || `${s.event}-${s.at}`}
-            className={`agent-timeline__item event-${String(s?.event || '').replace(/\./g, '-')}`}
-            open={isLoading ? idx >= sorted.length - 2 : idx === sorted.length - 1}
+            key={g.last?.id || `${g.event}-${g.last?.at}`}
+            className={`agent-timeline__item event-${String(g?.event || '').replace(/\./g, '-')}`}
+            open={isLoading ? idx >= grouped.length - 2 : idx === grouped.length - 1}
           >
             <summary className="agent-timeline__item-head">
-              <span className="agent-timeline__icon">{eventIcon(s?.event)}</span>
-              <span className="agent-timeline__event">{eventLabel(s?.event)}</span>
-              <span className="agent-timeline__time">{formatTime(s?.at)}</span>
+              <span className="agent-timeline__icon">{eventIcon(g?.event)}</span>
+              <span className="agent-timeline__event">{eventLabel(g?.event)}</span>
+              {g.count > 1 && <span className="agent-timeline__count">x{g.count}</span>}
+              <span className="agent-timeline__time">{formatTime(g.last?.at)}</span>
             </summary>
-            {s?.detail && <div className="agent-timeline__detail">{s.detail}</div>}
-            {payloadPreview(s?.payload) && <pre className="agent-timeline__payload">{payloadPreview(s?.payload)}</pre>}
+            {g.last?.detail && <div className="agent-timeline__detail">{g.last.detail}</div>}
+            {payloadPreview(g.last?.payload) && <pre className="agent-timeline__payload">{payloadPreview(g.last?.payload)}</pre>}
           </details>
         ))}
       </div>

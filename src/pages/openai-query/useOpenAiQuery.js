@@ -7,6 +7,8 @@ import { notify } from '../../ui/toast';
 import {
   createAgentRunId,
   emitAgentRunCompleted,
+  emitAgentRunFailed,
+  emitAgentRunProgress,
   emitAgentRunStarted,
 } from '../../features/askAi/agentRunEvents';
 
@@ -101,6 +103,14 @@ export function useOpenAiQuery(options = {}) {
       setIsLoading(true);
       setError('');
       setAnswer('');
+      emitAgentRunProgress({
+        runId,
+        source: 'legacy-chat',
+        question: trimmed,
+        event: 'thread.started',
+        detail: 'Sending request',
+        at: Date.now(),
+      });
 
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${trimmed}` : trimmed;
       const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}|${githubRepo ?? ''}|${githubBranch ?? ''}`;
@@ -110,6 +120,13 @@ export function useOpenAiQuery(options = {}) {
         setAnswer(cached);
         setIsLoading(false);
         notify.info('ai-cache-hit', 'Loaded from cache.');
+        emitAgentRunCompleted({
+          runId,
+          source: 'legacy-chat',
+          question: trimmed,
+          response: cached,
+          at: Date.now(),
+        });
         return;
       }
 
@@ -127,6 +144,14 @@ export function useOpenAiQuery(options = {}) {
           method: 'POST',
           body, // apiFetch JSON-stringifies objects
           csrfRetry: false,
+        });
+        emitAgentRunProgress({
+          runId,
+          source: 'legacy-chat',
+          question: trimmed,
+          event: 'assistant.done',
+          detail: 'Response received',
+          at: Date.now(),
         });
 
         // Normal chat
@@ -163,11 +188,25 @@ export function useOpenAiQuery(options = {}) {
         const msg = 'No answer received.';
         setError(msg);
         notify.error('ai-no-answer', msg);
+        emitAgentRunFailed({
+          runId,
+          source: 'legacy-chat',
+          question: trimmed,
+          error: msg,
+          at: Date.now(),
+        });
       } catch (err) {
         // apiFetch already toasts infra classes; this is for UX-level feedback
         const msg = err?.message || 'Failed to query AI.';
         setError(msg);
         notify.error('ai-query-failed', msg);
+        emitAgentRunFailed({
+          runId,
+          source: 'legacy-chat',
+          question: trimmed,
+          error: msg,
+          at: Date.now(),
+        });
       } finally {
         inFlightRef.current = false;
         setIsLoading(false);
