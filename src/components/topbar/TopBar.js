@@ -58,7 +58,7 @@ function TopBar({ onSearchUsers, connectionStatus }) {
         >
           <FaRobot />
           {(s.pendingAgentAlerts > 0 || s.activeAgentRuns.length > 0) && (
-            <span className="gc-topbar__badge">
+            <span className="gc-topbar__agentBadge">
               {s.pendingAgentAlerts > 0 ? s.pendingAgentAlerts : s.activeAgentRuns.length}
             </span>
           )}

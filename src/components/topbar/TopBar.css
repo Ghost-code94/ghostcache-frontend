@@ -185,6 +185,7 @@
   .gc-topbar__agentBtn {
     height: 40px;
     width: 40px;
+    position: relative;
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
     background:
@@ -224,6 +225,26 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .gc-topbar__agentBadge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-error);
+    color: var(--color-text);
+    font-size: var(--font-size-xs);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--color-background) 78%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, #06111b 75%, transparent);
+    z-index: 1;
+    pointer-events: none;
   }
   
   /* =========================
