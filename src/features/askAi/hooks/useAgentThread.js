@@ -4,6 +4,8 @@ import { notify } from '../../../ui/toast';
 import {
   createAgentRunId,
   emitAgentRunCompleted,
+  emitAgentRunFailed,
+  emitAgentRunProgress,
   emitAgentRunStarted,
 } from '../agentRunEvents';
 
@@ -50,6 +52,7 @@ export function useAgentThread(options = {}) {
   const [internalDrawingMode, setInternalDrawingMode] = useState(false);
 
   const abortRef = useRef(null);
+  const stepCountRef = useRef(0);
 
   const effectiveDrawingMode =
     typeof externalDrawingMode === 'boolean' ? externalDrawingMode : internalDrawingMode;
@@ -130,9 +133,19 @@ export function useAgentThread(options = {}) {
     setError('');
     setAnswer('');
     setSteps([]);
+    stepCountRef.current = 0;
 
     try {
       const id = await ensureThread();
+      emitAgentRunProgress({
+        runId,
+        source: 'agent-v1',
+        question: trimmed,
+        threadId: id,
+        event: 'thread.started',
+        detail: 'Thread ready',
+        at: Date.now(),
+      });
       const apiUrl = process.env.REACT_APP_API_URL;
       const url = joinUrl(apiUrl, `agent/threads/${id}/messages`);
       const csrf = getCookie('csrf_token');
@@ -172,14 +185,15 @@ export function useAgentThread(options = {}) {
       let finalAssistantText = '';
 
       const pushStep = (eventName, payload) => {
+        stepCountRef.current += 1;
         setSteps((prev) => [
           ...prev,
           {
             id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-            event: eventName,
-            detail: payload?.detail || payload?.message || eventName,
-            payload,
-            at: Date.now(),
+          event: eventName,
+          detail: payload?.detail || payload?.message || eventName,
+          payload,
+          at: Date.now(),
           },
         ]);
       };
@@ -193,6 +207,16 @@ export function useAgentThread(options = {}) {
         }
 
         pushStep(eventName, payload);
+        emitAgentRunProgress({
+          runId,
+          source: 'agent-v1',
+          question: trimmed,
+          threadId: id,
+          event: eventName,
+          detail: payload?.detail || payload?.message || eventName,
+          stepsCount: stepCountRef.current,
+          at: Date.now(),
+        });
 
         if (eventName === 'assistant.done' && payload?.assistant) {
           finalAssistantText = String(payload.assistant);
@@ -204,6 +228,14 @@ export function useAgentThread(options = {}) {
           const msg = payload?.error || 'Agent turn failed.';
           setError(msg);
           notify.error('agent-turn-failed', msg);
+          emitAgentRunFailed({
+            runId,
+            source: 'agent-v1',
+            question: trimmed,
+            threadId: id,
+            error: msg,
+            at: Date.now(),
+          });
         }
       };
 
@@ -242,6 +274,7 @@ export function useAgentThread(options = {}) {
           runId,
           source: 'agent-v1',
           question: trimmed,
+          threadId: id,
           response: finalAssistantText,
           at: Date.now(),
         });
@@ -251,6 +284,14 @@ export function useAgentThread(options = {}) {
       const msg = err?.message || 'Failed to query agent.';
       setError(msg);
       notify.error('agent-query-failed', msg);
+      emitAgentRunFailed({
+        runId,
+        source: 'agent-v1',
+        question: trimmed,
+        threadId,
+        error: msg,
+        at: Date.now(),
+      });
     } finally {
       setIsLoading(false);
     }

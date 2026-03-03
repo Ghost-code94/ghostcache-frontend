@@ -57,6 +57,11 @@ function TopBar({ onSearchUsers, connectionStatus }) {
           onClick={s.toggleAgentResponses}
         >
           <FaRobot />
+          {(s.pendingAgentAlerts > 0 || s.activeAgentRuns.length > 0) && (
+            <span className="gc-topbar__badge">
+              {s.pendingAgentAlerts > 0 ? s.pendingAgentAlerts : s.activeAgentRuns.length}
+            </span>
+          )}
         </button>
 
         <AvatarMenu
@@ -108,11 +113,22 @@ function TopBar({ onSearchUsers, connectionStatus }) {
         {s.agentResponsesActive && (
           <AgentResponsesPopup
             innerRef={s.agentResponsesRef}
+            jobs={s.agentJobs}
+            activeCount={s.activeAgentRuns.length}
+            pendingCount={s.pendingAgentAlerts}
             onClose={() => s.setAgentResponsesActive(false)}
             onOpenPage={() => {
               s.setAgentResponsesActive(false);
               s.handleResponsesCenter();
             }}
+            onOpenAskAi={() => {
+              s.setAgentResponsesActive(false);
+              s.handleAiCenter();
+            }}
+            onOpenJob={s.handleOpenAgentRun}
+            onDismissJob={s.handleDismissAgentRun}
+            onClearCompleted={s.handleClearCompletedRuns}
+            onMarkAllViewed={s.handleMarkAllAgentViewed}
           />
         )}
       </div>

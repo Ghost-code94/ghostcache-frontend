@@ -658,6 +658,100 @@
     margin-top: 14px;
     display: flex;
     justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .gc-topbar__jobSection {
+    margin-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .gc-topbar__jobSection h3 {
+    margin: 0;
+    font-size: 0.92rem;
+    letter-spacing: 0.2px;
+    color: color-mix(in srgb, #ccefff 82%, white);
+  }
+
+  .gc-topbar__agentEmpty {
+    margin: 0;
+    border: 1px dashed var(--color-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .gc-topbar__jobCard {
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, #0c1118 92%, var(--color-surface));
+    padding: 10px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .gc-topbar__jobCard.running {
+    border-color: color-mix(in srgb, #46d8ff 42%, var(--color-border));
+    box-shadow: 0 0 0 1px color-mix(in srgb, #46d8ff 20%, transparent) inset;
+  }
+
+  .gc-topbar__jobCard.done {
+    border-color: color-mix(in srgb, #6dffb9 38%, var(--color-border));
+  }
+
+  .gc-topbar__jobCard.failed {
+    border-color: color-mix(in srgb, #ff7a89 45%, var(--color-border));
+  }
+
+  .gc-topbar__jobTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .gc-topbar__jobPhase {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    border-radius: 999px;
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, #00d4ff 42%, var(--color-border));
+    color: color-mix(in srgb, #b8f5ff 90%, white);
+    background: color-mix(in srgb, #00d4ff 14%, transparent);
+  }
+
+  .gc-topbar__jobQuestion {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--color-text);
+    word-break: break-word;
+  }
+
+  .gc-topbar__jobMeta {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+  }
+
+  .gc-topbar__jobError {
+    margin: 0;
+    color: color-mix(in srgb, #ff9daa 90%, white);
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .gc-topbar__jobActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   /* Desktop: show hamburger so users can reach nav items */

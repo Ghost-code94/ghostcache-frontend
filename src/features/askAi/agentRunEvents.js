@@ -1,4 +1,6 @@
 const EVENT_AGENT_RUN_STARTED = 'ghostcache:agent-run-started';
+const EVENT_AGENT_RUN_PROGRESS = 'ghostcache:agent-run-progress';
+const EVENT_AGENT_RUN_FAILED = 'ghostcache:agent-run-failed';
 const EVENT_AGENT_RUN_COMPLETED = 'ghostcache:agent-run-completed';
 
 export function createAgentRunId() {
@@ -15,12 +17,21 @@ export function emitAgentRunStarted(detail) {
   emit(EVENT_AGENT_RUN_STARTED, detail);
 }
 
+export function emitAgentRunProgress(detail) {
+  emit(EVENT_AGENT_RUN_PROGRESS, detail);
+}
+
+export function emitAgentRunFailed(detail) {
+  emit(EVENT_AGENT_RUN_FAILED, detail);
+}
+
 export function emitAgentRunCompleted(detail) {
   emit(EVENT_AGENT_RUN_COMPLETED, detail);
 }
 
 export const AgentRunEvents = {
   started: EVENT_AGENT_RUN_STARTED,
+  progress: EVENT_AGENT_RUN_PROGRESS,
+  failed: EVENT_AGENT_RUN_FAILED,
   completed: EVENT_AGENT_RUN_COMPLETED,
 };
-
