@@ -19,6 +19,8 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY .babelrc ./
+COPY vite.config.mjs ./
+COPY index.html ./
 # Keep devDependencies for the build toolchain (vite, plugins, etc.).
 RUN npm ci --legacy-peer-deps --include=dev
 # RUN npm i @github/webauthn-json
@@ -36,9 +38,9 @@ WORKDIR /app
 
 RUN npm install -g serve
 
-COPY --from=build /app/build  ./build
+COPY --from=build /app/dist   ./dist
 COPY --from=build /app/public ./public
 
 EXPOSE 3000
-CMD ["serve", "-s", "build", "-l", "3000"]
+CMD ["serve", "-s", "dist", "-l", "3000"]
     
