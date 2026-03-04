@@ -20,7 +20,7 @@
 
     COPY package.json package-lock.json ./
     COPY .babelrc ./
-    RUN npm ci --legacy-peer-deps
+    RUN npm ci --legacy-peer-deps --include=dev
     # RUN npm i @github/webauthn-json
 
     
