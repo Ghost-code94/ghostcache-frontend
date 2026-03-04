@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Expect REACT_APP_WEBSOCKET_URL to be something like: wss://your-host/ws
 // We'll derive the per-map url as `${WS_BASE}/maps/${mapId}?clientId=${...}`
-const WS_BASE = process.env.REACT_APP_WEBSOCKET_URL;
+const WS_BASE = import.meta.env.REACT_APP_WEBSOCKET_URL;
 
 export function useMindMapSocket(mapId) {
   const [status, setStatus] = useState('idle');        // idle | connecting | open | closed

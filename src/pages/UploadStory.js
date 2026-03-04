@@ -168,7 +168,7 @@ export default function UploadStory() {
   };
   const uploadStoryWithProgress = (file) =>
     new Promise((resolve, reject) => {
-      const apiUrl = process.env.REACT_APP_API_URL;
+      const apiUrl = import.meta.env.REACT_APP_API_URL;
       const url = joinUrl(apiUrl, "stories");
       const xhr = new XMLHttpRequest();
       const form = new FormData();

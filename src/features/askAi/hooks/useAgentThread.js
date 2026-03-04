@@ -146,7 +146,7 @@ export function useAgentThread(options = {}) {
         detail: 'Thread ready',
         at: Date.now(),
       });
-      const apiUrl = process.env.REACT_APP_API_URL;
+      const apiUrl = import.meta.env.REACT_APP_API_URL;
       const url = joinUrl(apiUrl, `agent/threads/${id}/messages`);
       const csrf = getCookie('csrf_token');
 

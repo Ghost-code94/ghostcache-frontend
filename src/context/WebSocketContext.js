@@ -17,7 +17,7 @@ import { notify } from '../ui/toast';
 export const WebSocketContext = createContext(null);
 
 export const WebSocketProvider = ({ children }) => {
-  const websocketUrl = process.env.REACT_APP_WEBSOCKET_URL;
+  const websocketUrl = import.meta.env.REACT_APP_WEBSOCKET_URL;
 
   /* persistent refs ------------------------------------------------------ */
   const wsRef = useRef(null);

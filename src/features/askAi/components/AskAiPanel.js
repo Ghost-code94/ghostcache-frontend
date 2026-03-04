@@ -8,7 +8,7 @@ import { useGithubIntegration } from '../../../pages/openai-query/useGithubInteg
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
-    String(process.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
+    String(import.meta.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
 
   const gh = useGithubIntegration();
 
