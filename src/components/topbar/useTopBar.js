@@ -12,6 +12,8 @@ import {
   markAllCompletedJobsViewed,
   subscribeAgentJobs,
 } from '../../features/askAi/jobCenterStore';
+import { apiFetch } from '../../utils/api';
+import { notify } from '../../ui/toast';
 
 export default function useTopBar(onSearchUsers) {
   const navigate = useNavigate();
@@ -163,11 +165,21 @@ export default function useTopBar(onSearchUsers) {
   const handleMarkAllAgentViewed = () => {
     markAllCompletedJobsViewed();
   };
-  const handleMarkAsRead = (id) => {
+  const handleMarkAsRead = async (id) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
+    try {
+      await apiFetch(`notifications/${encodeURIComponent(id)}/read`, { method: 'POST' });
+    } catch (e) {
+      notify.error('notif-mark-read-failed', 'Failed to persist notification read state.');
+    }
   };
-  const handleMarkAllAsRead = () => {
+  const handleMarkAllAsRead = async () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    try {
+      await apiFetch('notifications/read-all', { method: 'POST' });
+    } catch (e) {
+      notify.error('notif-mark-all-failed', 'Failed to persist read-all for notifications.');
+    }
   };
 
   return {
