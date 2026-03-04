@@ -1,7 +1,6 @@
 # ---------- Stage 1 : build ----------
-    FROM node:20-alpine AS build
-    ENV NODE_ENV=production
-    WORKDIR /app
+FROM node:20-alpine AS build
+WORKDIR /app
     
     # 🚩 Accept build-time values and expose them to CRA build
     ARG REACT_APP_API_URL
@@ -18,28 +17,28 @@
     
     
 
-    COPY package.json package-lock.json ./
-    COPY .babelrc ./
-    RUN npm ci --legacy-peer-deps
-    # RUN npm i @github/webauthn-json
+COPY package.json package-lock.json ./
+COPY .babelrc ./
+# Keep devDependencies for the build toolchain (vite, plugins, etc.).
+RUN npm ci --legacy-peer-deps --include=dev
+# RUN npm i @github/webauthn-json
 
-    
-    COPY public ./public
-    COPY src    ./src
-    
-    # CRA picks up REACT_APP_* from env here
-    RUN npm run build
-    
-    # ---------- Stage 2 : runtime ----------
-    FROM node:20-alpine AS production
-    ENV NODE_ENV=production
-    WORKDIR /app
-    
-    RUN npm install -g serve
-    
-    COPY --from=build /app/build  ./build
-    COPY --from=build /app/public ./public
-    
-    EXPOSE 3000
-    CMD ["serve", "-s", "build", "-l", "3000"]
+COPY public ./public
+COPY src    ./src
+
+# Vite builds in production mode by default, but set explicitly for clarity.
+RUN NODE_ENV=production npm run build
+
+# ---------- Stage 2 : runtime ----------
+FROM node:20-alpine AS production
+ENV NODE_ENV=production
+WORKDIR /app
+
+RUN npm install -g serve
+
+COPY --from=build /app/build  ./build
+COPY --from=build /app/public ./public
+
+EXPOSE 3000
+CMD ["serve", "-s", "build", "-l", "3000"]
     
