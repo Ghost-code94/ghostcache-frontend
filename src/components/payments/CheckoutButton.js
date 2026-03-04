@@ -44,7 +44,7 @@ export default function CheckoutButton({ tier = 'pro' }) {
       const pk =
         stripePk ||
         (typeof window !== 'undefined' && window.__STRIPE_PUBLISHABLE_KEY__) ||
-        process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY;
+        import.meta.env.REACT_APP_STRIPE_PUBLISHABLE_KEY;
 
       if (!pk) throw new Error('Missing Stripe publishable key');
 

@@ -16,7 +16,7 @@ import { apiFetch } from '../utils/api';
 // Public key location in IDB
 const IDB_PUB = 'e2ee:pub';
 
-const MODE = (process.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
+const MODE = (import.meta.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 let cachedPrivateKey = null; // Uint8Array in-memory only
 
 // WebCrypto PBKDF2 + AES-GCM fallback (if libsodium Argon2id not available) — now in IDB

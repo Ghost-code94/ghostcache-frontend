@@ -68,7 +68,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     ...rest
   } = options;
 
-  const apiUrl = process.env.REACT_APP_API_URL;
+  const apiUrl = import.meta.env.REACT_APP_API_URL;
   const url = joinUrl(apiUrl, endpoint);
 
   const method = (_method || 'GET').toUpperCase();
