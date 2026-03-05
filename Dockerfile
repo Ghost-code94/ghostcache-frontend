@@ -30,6 +30,7 @@ COPY src    ./src
 
 # Vite builds in production mode by default, but set explicitly for clarity.
 RUN NODE_ENV=production npm run build
+RUN /bin/sh -c 'set -eu; js="$(ls -1 /app/build/assets/index-*.js | head -n1 || true)"; if [ -n "${js:-}" ]; then cp "$js" /app/build/assets/index.js; fi; css="$(ls -1 /app/build/assets/index-*.css | head -n1 || true)"; if [ -n "${css:-}" ]; then cp "$css" /app/build/assets/index.css; fi'
 
 # ---------- Stage 2 : runtime ----------
 FROM node:20-alpine AS production
