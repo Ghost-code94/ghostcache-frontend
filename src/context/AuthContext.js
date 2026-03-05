@@ -1,6 +1,6 @@
 // src/context/AuthContext.js
 
-import React, { createContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../utils/api'; // Make sure this has credentials: 'include' if using cookies
 
@@ -30,11 +30,13 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null); 
   const [loading, setLoading] = useState(true); 
   const [authKnown, setAuthKnown] = useState(false);
+  const authCheckSeq = useRef(0);
   const navigate = useNavigate();
 
   // Check auth status & fetch user info
   const checkAuth = async ({ strict = false } = {}) => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const requestSeq = ++authCheckSeq.current;
     setLoading(true);
     try {
       let lastError = null;
@@ -42,12 +44,14 @@ export const AuthProvider = ({ children }) => {
         try {
           const data = await apiFetch('user-info', { method: 'GET' });
           const normalizedUser = normalizeUser(data);
+          if (requestSeq !== authCheckSeq.current) return normalizedUser;
           setUser(normalizedUser);
           setAuthKnown(true);
           return normalizedUser;
         } catch (error) {
           lastError = error;
           if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
+            if (requestSeq !== authCheckSeq.current) return null;
             setUser(null);
             setAuthKnown(true);
             return null;
@@ -61,10 +65,12 @@ export const AuthProvider = ({ children }) => {
         // Preserve known auth state on transient backend failures.
         return user;
       }
+      if (requestSeq !== authCheckSeq.current) return null;
       setUser(null);
       throw lastError || new Error('Failed to fetch auth state');
     } catch (error) {
       if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
+        if (requestSeq !== authCheckSeq.current) return null;
         setUser(null);
         setAuthKnown(true);
         return null;
@@ -72,7 +78,9 @@ export const AuthProvider = ({ children }) => {
       if (!strict && user) return user;
       throw error;
     } finally {
-      setLoading(false);
+      if (requestSeq === authCheckSeq.current) {
+        setLoading(false);
+      }
     }
   };
 
