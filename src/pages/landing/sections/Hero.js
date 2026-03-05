@@ -8,17 +8,17 @@ export default function Hero() {
       <p className="hero-kicker">Private Collaboration + Agentic AI</p>
       <div className="hero-copy-glass">
         <h1 className="hero-title">
-          Turn ideas into execution in minutes.
+          Ghostcache AI acts on your plan in real time.
         </h1>
         <p className="hero-subtitle">
-          Ghostcache combines encrypted collaboration, real-time mind maps, and AI actions so your team can move from
-          planning to execution without context switching.
+          Ghostcache can update your live mind map, execute next steps, and keep collaborators synced instantly.
+          Your maps, messages, and AI actions are protected with end-to-end encryption, so only your team can read them.
         </p>
       </div>
 
       <div className="hero-proof" aria-label="Trust indicators">
-        <span>End-to-end encrypted</span>
-        <span>Realtime collaboration</span>
+        <span>Agent-updated live maps</span>
+        <span>End-to-end encrypted collaboration</span>
       </div>
     </header>
   );
