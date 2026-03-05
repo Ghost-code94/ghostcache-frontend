@@ -29,6 +29,7 @@ const normalizeUser = (data) => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null); 
   const [loading, setLoading] = useState(true); 
+  const [authKnown, setAuthKnown] = useState(false);
   const navigate = useNavigate();
 
   // Check auth status & fetch user info
@@ -42,11 +43,13 @@ export const AuthProvider = ({ children }) => {
           const data = await apiFetch('user-info', { method: 'GET' });
           const normalizedUser = normalizeUser(data);
           setUser(normalizedUser);
+          setAuthKnown(true);
           return normalizedUser;
         } catch (error) {
           lastError = error;
           if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
             setUser(null);
+            setAuthKnown(true);
             return null;
           }
           const transient = !error?.status || error.status >= 500;
@@ -63,6 +66,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
         setUser(null);
+        setAuthKnown(true);
         return null;
       }
       if (!strict && user) return user;
@@ -75,7 +79,8 @@ export const AuthProvider = ({ children }) => {
   // On mount, check authentication
   useEffect(() => {
     checkAuth({ strict: false }).catch(() => {
-      setUser(null);
+      // Keep auth unknown on transient startup failures; retry in background.
+      setLoading(false);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -154,12 +159,13 @@ export const AuthProvider = ({ children }) => {
       user,
       setUser,
       loading,
+      authKnown,
       login,
       logout,
       signup,
       resendVerificationEmail,
     }),
-    [user, loading]
+    [user, loading, authKnown]
   );
 
   return (
