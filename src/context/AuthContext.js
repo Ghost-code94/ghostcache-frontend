@@ -168,6 +168,7 @@ export const AuthProvider = ({ children }) => {
       setUser,
       loading,
       authKnown,
+      refreshAuth: checkAuth,
       login,
       logout,
       signup,
