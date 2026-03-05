@@ -40,7 +40,7 @@ function Dashboard() {
   } = useContext(WebSocketContext);
 
   // Auth
-  const { user } = useContext(AuthContext);
+  const { user, loading } = useContext(AuthContext);
 
   // UI state
   const [showNotificationsPopup, setShowNotificationsPopup] = useState(false);
@@ -84,6 +84,7 @@ function Dashboard() {
 
   // Ensure user ID is set
   useEffect(() => {
+    if (loading) return;
     if (!user) {
       navigate('/login');
       return;
@@ -102,7 +103,7 @@ function Dashboard() {
     } else {
       setCurrentUserId(uid);
     }
-  }, [user, navigate, setCurrentUserId]);
+  }, [user, loading, navigate, setCurrentUserId]);
 
   // Fetch ACCEPTED connections
   useEffect(() => {

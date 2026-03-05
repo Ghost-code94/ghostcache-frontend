@@ -33,19 +33,35 @@ export const AuthProvider = ({ children }) => {
 
   // Check auth status & fetch user info
   const checkAuth = async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    setLoading(true);
     try {
-      const data = await apiFetch('user-info', { method: 'GET' });
-      const normalizedUser = normalizeUser(data);
-      setUser(normalizedUser);
-    } catch (error) {
-      // Gracefully handle a 401
-      // (Depending on your apiFetch, error.status might be undefined. 
-      //  If so, check error.message.includes('401') instead)
-      if (error.status === 401 || error.errorCode === 'UNAUTHORIZED') {
-        setUser(null);
-      } else {
-        setUser(null);
+      let lastError = null;
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        try {
+          const data = await apiFetch('user-info', { method: 'GET' });
+          const normalizedUser = normalizeUser(data);
+          setUser(normalizedUser);
+          return normalizedUser;
+        } catch (error) {
+          lastError = error;
+          if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
+            setUser(null);
+            return null;
+          }
+          const transient = !error?.status || error.status >= 500;
+          if (!transient || attempt === 3) break;
+          await sleep(250 * attempt);
+        }
       }
+      setUser(null);
+      throw lastError || new Error('Failed to fetch auth state');
+    } catch (error) {
+      if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
+        setUser(null);
+        return null;
+      }
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -53,19 +69,24 @@ export const AuthProvider = ({ children }) => {
 
   // On mount, check authentication
   useEffect(() => {
-    checkAuth();
+    checkAuth().catch(() => {
+      setUser(null);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Log in
   const login = async (credentials) => {
     try {
-      const data = await apiFetch('login', {
+      await apiFetch('login', {
         method: 'POST',
         body: credentials,
       });
       // Now that login is successful, re-check auth
-      await checkAuth();
+      const authedUser = await checkAuth();
+      if (!authedUser) {
+        return { success: false, error: 'Unable to establish session. Please try again.' };
+      }
       navigate('/dashboard');
       return { success: true };
     } catch (error) {
@@ -79,12 +100,15 @@ export const AuthProvider = ({ children }) => {
   // Sign up
   const signup = async (formData) => {
     try {
-      const data = await apiFetch('create_account', {
+      await apiFetch('create_account', {
         method: 'POST',
         body: formData,
       });
       // Optionally re-check auth
-      await checkAuth();
+      const authedUser = await checkAuth();
+      if (!authedUser) {
+        return { success: false, error: 'Unable to establish session. Please try again.' };
+      }
       navigate('/dashboard');
       return { success: true };
     } catch (error) {
