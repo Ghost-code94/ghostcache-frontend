@@ -38,6 +38,12 @@ function joinUrl(base, path) {
   return `${b}/${p}`;
 }
 
+function csrfBootstrapPath(apiBase) {
+  const normalized = String(apiBase || '').replace(/\/+$/, '');
+  if (!normalized) return 'api/auth/csrf';
+  return /\/api$/i.test(normalized) ? 'auth/csrf' : 'api/auth/csrf';
+}
+
 /**
  * apiFetch(endpoint, options)
  *
@@ -64,12 +70,14 @@ export const apiFetch = async (endpoint, options = {}) => {
     json,
     rawText = false,
     csrfRetry = true,
+    authRetry = true,
     signal,
     ...rest
   } = options;
 
   const apiUrl = import.meta.env.REACT_APP_API_URL;
   const url = joinUrl(apiUrl, endpoint);
+  const csrfPath = csrfBootstrapPath(apiUrl);
 
   const method = (_method || 'GET').toUpperCase();
   const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method);
@@ -88,7 +96,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   // This avoids first-request 403s and reduces replay-prone retry flows.
   if (needsCsrf && !getCookie(CSRF_COOKIE)) {
     try {
-      await fetch(joinUrl(apiUrl, 'api/auth/csrf'), { credentials: 'include' });
+      await fetch(joinUrl(apiUrl, csrfPath), { credentials: 'include' });
     } catch {
       // ignore and continue; request may still succeed if token already valid server-side
     }
@@ -131,10 +139,17 @@ export const apiFetch = async (endpoint, options = {}) => {
   // Execute request with one-time CSRF refresh retry on 403
   let response = await fetch(url, config);
 
+  // Some session backends can momentarily fail under load; a single retry avoids
+  // redirect churn from transient 401s while preserving hard 401 behavior.
+  if (authRetry && response.status === 401 && method === 'GET') {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    response = await fetch(url, config);
+  }
+
   if (csrfRetry && response.status === 403) {
     try {
       // Attempt to refresh CSRF token
-      await fetch(joinUrl(apiUrl, 'api/auth/csrf'), { credentials: 'include' });
+      await fetch(joinUrl(apiUrl, csrfPath), { credentials: 'include' });
       const refreshed = getCookie(CSRF_COOKIE);
       if (needsCsrf && refreshed) {
         const retryHeaders = { ...headers, [CSRF_HEADER]: refreshed };
