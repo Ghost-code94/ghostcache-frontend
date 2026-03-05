@@ -3,7 +3,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Expect REACT_APP_WEBSOCKET_URL to be something like: wss://your-host/ws
 // We'll derive the per-map url as `${WS_BASE}/maps/${mapId}?clientId=${...}`
-const WS_BASE = import.meta.env.REACT_APP_WEBSOCKET_URL;
+function resolveWebSocketBase(raw) {
+  const fallbackOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+
+  try {
+    const value = String(raw || '').trim();
+    const u = new URL(value || '/ws', fallbackOrigin);
+    if (u.protocol === 'http:') u.protocol = 'ws:';
+    if (u.protocol === 'https:') u.protocol = 'wss:';
+    if (!u.pathname || u.pathname === '/' || /\/dashboard\/?$/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    if (!/\/ws(\/|$)/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    u.search = '';
+    u.hash = '';
+    return u.toString().replace(/\/$/, '');
+  } catch {
+    return 'ws://localhost/ws';
+  }
+}
+
+const WS_BASE = resolveWebSocketBase(import.meta.env.REACT_APP_WEBSOCKET_URL);
 
 export function useMindMapSocket(mapId) {
   const [status, setStatus] = useState('idle');        // idle | connecting | open | closed

@@ -16,8 +16,31 @@ import { notify } from '../ui/toast';
 
 export const WebSocketContext = createContext(null);
 
+function resolveWebSocketBase(raw) {
+  const fallbackOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+
+  try {
+    const value = String(raw || '').trim();
+    const u = new URL(value || '/ws', fallbackOrigin);
+    if (u.protocol === 'http:') u.protocol = 'ws:';
+    if (u.protocol === 'https:') u.protocol = 'wss:';
+    if (!u.pathname || u.pathname === '/' || /\/dashboard\/?$/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    if (!/\/ws(\/|$)/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    u.search = '';
+    u.hash = '';
+    return u.toString().replace(/\/$/, '');
+  } catch {
+    return 'ws://localhost/ws';
+  }
+}
+
 export const WebSocketProvider = ({ children }) => {
-  const websocketUrl = import.meta.env.REACT_APP_WEBSOCKET_URL;
+  const websocketUrl = resolveWebSocketBase(import.meta.env.REACT_APP_WEBSOCKET_URL);
 
   /* persistent refs ------------------------------------------------------ */
   const wsRef = useRef(null);
