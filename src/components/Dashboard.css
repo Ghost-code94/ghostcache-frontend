@@ -353,6 +353,24 @@
   box-shadow: 0 16px 30px rgba(0,0,0,0.25);
 }
 
+.askai-composer-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.askai-mic-btn {
+  min-width: 110px;
+  border-color: rgba(120, 223, 255, 0.34);
+}
+
+.askai-mic-btn.recording {
+  color: #ffd8de;
+  border-color: rgba(255, 103, 139, 0.56);
+  background: rgba(176, 22, 67, 0.35);
+}
+
 .askai-error-card,
 .askai-answer-card {
   border-radius: 12px;

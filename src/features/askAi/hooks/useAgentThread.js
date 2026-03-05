@@ -104,10 +104,11 @@ export function useAgentThread(options = {}) {
     return id;
   }, [threadId, effectiveDrawingMode, selectedMapName]);
 
-  const handleQuery = useCallback(async (event) => {
+  const handleQuery = useCallback(async (event, overrideQuestion) => {
     event?.preventDefault?.();
 
-    const trimmed = question.trim();
+    const sourceQuestion = typeof overrideQuestion === 'string' ? overrideQuestion : question;
+    const trimmed = sourceQuestion.trim();
     if (!trimmed) {
       const msg = 'Please enter a question.';
       setError(msg);
@@ -305,6 +306,11 @@ export function useAgentThread(options = {}) {
     githubBranch,
   ]);
 
+  const submitQuestion = useCallback(
+    async (nextQuestion) => handleQuery(undefined, nextQuestion),
+    [handleQuery]
+  );
+
   const handleSaveApiKey = useCallback(async (event) => {
     event?.preventDefault?.();
 
@@ -360,6 +366,7 @@ export function useAgentThread(options = {}) {
     handleClear,
     handleCopy,
     handleQuery,
+    submitQuestion,
     handleSaveApiKey,
   };
 }

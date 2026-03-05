@@ -1,10 +1,12 @@
 // src/features/askAi/components/AskAiPanel.jsx
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
 import { useAgentThread } from '../hooks/useAgentThread';
 import AgentTimeline from './AgentTimeline';
 import CollapsibleSection from '../../../pages/openai-query/components/CollapsibleSection';
 import { useGithubIntegration } from '../../../pages/openai-query/useGithubIntegration';
+import { apiFetch } from '../../../utils/api';
+import { notify } from '../../../ui/toast';
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
@@ -44,8 +46,111 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     handleClear,
     handleCopy,
     handleQuery,
+    submitQuestion,
     handleSaveApiKey,
   } = active;
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const mediaRecorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const chunksRef = useRef([]);
+
+  const canRecord =
+    typeof window !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof window.MediaRecorder !== 'undefined';
+
+  useEffect(() => {
+    return () => {
+      try {
+        mediaRecorderRef.current?.stop?.();
+      } catch (_) {
+      }
+      streamRef.current?.getTracks?.().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
+  const handleStopRecording = () => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder || recorder.state === 'inactive') return;
+    recorder.stop();
+    setIsRecording(false);
+  };
+
+  const handleStartRecording = async () => {
+    if (!canRecord || isLoading || isTranscribing) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      chunksRef.current = [];
+
+      const mimeCandidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+      ];
+      const supportedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported?.(m));
+      const recorder = supportedMime
+        ? new MediaRecorder(stream, { mimeType: supportedMime })
+        : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event?.data?.size > 0) chunksRef.current.push(event.data);
+      };
+
+      recorder.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        chunksRef.current = [];
+
+        if (!blob.size) {
+          notify.warn('askai-voice-empty', 'No audio captured. Please try again.');
+          return;
+        }
+
+        setIsTranscribing(true);
+        try {
+          const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
+          const form = new FormData();
+          form.append('audio', blob, `ask-ai-voice.${ext}`);
+          const res = await apiFetch('chat/transcribe', {
+            method: 'POST',
+            body: form,
+            csrfRetry: false,
+          });
+          const transcript = String(res?.text || '').trim();
+          if (!transcript) {
+            notify.warn('askai-voice-no-text', 'Could not transcribe audio. Please try again.');
+            return;
+          }
+
+          setQuestion(transcript);
+          await submitQuestion?.(transcript);
+          notify.success('askai-voice-ok', 'Voice prompt sent.');
+        } catch (err) {
+          notify.error(
+            'askai-voice-failed',
+            err?.message || 'Voice transcription failed. Please try again.'
+          );
+        } finally {
+          setIsTranscribing(false);
+        }
+      };
+
+      recorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      notify.error(
+        'askai-mic-permission',
+        err?.message || 'Microphone access denied. Allow microphone to use voice input.'
+      );
+    }
+  };
 
   const sortedSteps = useMemo(
     () => (Array.isArray(steps) ? [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)) : []),
@@ -189,7 +294,17 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           aria-label="Ask Ai input"
         />
 
-        <div className="button-group" style={{ marginTop: 8 }}>
+        <div className="askai-composer-actions" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className={`btn btn-secondary askai-mic-btn ${isRecording ? 'recording' : ''}`}
+            onClick={isRecording ? handleStopRecording : handleStartRecording}
+            disabled={!canRecord || isLoading || isTranscribing}
+            title={canRecord ? 'Record voice prompt' : 'Voice recording is not supported in this browser'}
+            aria-label={isRecording ? 'Stop recording' : 'Start voice recording'}
+          >
+            {isTranscribing ? 'Transcribing…' : isRecording ? 'Stop Mic' : 'Use Mic'}
+          </button>
           <button type="submit" className="btn btn-primary" disabled={isLoading}>
             {isLoading ? 'Working…' : 'Ask'}
           </button>
