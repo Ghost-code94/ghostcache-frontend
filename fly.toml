@@ -3,11 +3,7 @@ app = "ghostcache-frontend"
 primary_region = "dfw"
 
 [build]
-  [build.args]
-    REACT_APP_API_URL = "https://dev.ghostcache.app/api"
-    REACT_APP_WEBSOCKET_URL = "wss://dev.ghostcache.app/ws"
-    REACT_APP_E2EE_MODE = "on"
-    REACT_APP_AGENT_V1 = "true"
+image = "registry.fly.io/ghostcache-frontend:latest"
 
 [http_service]
   internal_port = 3000
