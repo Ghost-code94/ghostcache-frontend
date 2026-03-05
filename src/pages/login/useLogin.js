@@ -14,6 +14,7 @@ export function useLogin() {
   const [responseMessage, setResponseMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetInFlight, setResetInFlight] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const navigate = useNavigate();
   const { login: authLogin } = useContext(AuthContext);
@@ -90,13 +91,23 @@ export function useLogin() {
     }
   }, [loginData.email]);
 
+  const handleGoogleLogin = useCallback(() => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    const apiBase = (import.meta.env.REACT_APP_API_URL || `${window.location.origin}/api`).replace(/\/+$/, '');
+    const next = '/dashboard';
+    window.location.href = `${apiBase}/auth/google?next=${encodeURIComponent(next)}`;
+  }, [googleBusy]);
+
   return {
     loginData,
     responseMessage,
     isSubmitting,
     resetInFlight,
+    googleBusy,
     handleChange,
     handleSubmit,
     handlePasswordReset,
+    handleGoogleLogin,
   };
 }

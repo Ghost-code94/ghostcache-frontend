@@ -4,6 +4,7 @@ import './Login.css';
 import { useLogin } from './useLogin';
 import LoginForm from './components/LoginForm';
 import PasswordResetButton from './components/PasswordResetButton';
+import GoogleSignInButton from '../landing/components/GoogleSignInButton';
 
 export default function LoginPage() {
   const state = useLogin();
@@ -32,9 +33,21 @@ export default function LoginPage() {
           {state.isSubmitting ? 'Logging in...' : 'Login'}
         </button>
 
+        <div className="login-divider" aria-hidden="true">
+          <span>or</span>
+        </div>
+
+        <GoogleSignInButton
+          onClick={state.handleGoogleLogin}
+          isLoading={state.googleBusy}
+          disabled={state.isSubmitting || state.googleBusy}
+          variant="full"
+          className="login-google-btn"
+        />
+
         <PasswordResetButton
           onClick={state.handlePasswordReset}
-          disabled={state.isSubmitting || !state.loginData.email}
+          disabled={state.isSubmitting || state.googleBusy || !state.loginData.email}
           busy={state.isSubmitting && state.resetInFlight}
         />
 
