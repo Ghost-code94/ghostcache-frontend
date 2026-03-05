@@ -52,6 +52,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
 
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [micPermission, setMicPermission] = useState('unknown');
   const mediaRecorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
@@ -63,7 +64,19 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     typeof window.MediaRecorder !== 'undefined';
 
   useEffect(() => {
+    let permStatus;
+    (async () => {
+      try {
+        if (!navigator?.permissions?.query) return;
+        permStatus = await navigator.permissions.query({ name: 'microphone' });
+        setMicPermission(permStatus.state || 'unknown');
+        permStatus.onchange = () => setMicPermission(permStatus.state || 'unknown');
+      } catch (_) {
+      }
+    })();
+
     return () => {
+      if (permStatus) permStatus.onchange = null;
       try {
         mediaRecorderRef.current?.stop?.();
       } catch (_) {
@@ -82,8 +95,16 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
 
   const handleStartRecording = async () => {
     if (!canRecord || isLoading || isTranscribing) return;
+    if (micPermission === 'denied') {
+      notify.error(
+        'askai-mic-blocked',
+        'Microphone is blocked. Click the lock icon in your browser, set Microphone to Allow, then retry.'
+      );
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setMicPermission('granted');
       streamRef.current = stream;
       chunksRef.current = [];
 
@@ -145,9 +166,16 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       recorder.start();
       setIsRecording(true);
     } catch (err) {
+      const denied =
+        err?.name === 'NotAllowedError' ||
+        err?.name === 'SecurityError' ||
+        /denied|permission/i.test(String(err?.message || ''));
+      if (denied) setMicPermission('denied');
       notify.error(
         'askai-mic-permission',
-        err?.message || 'Microphone access denied. Allow microphone to use voice input.'
+        denied
+          ? 'Microphone permission denied. Click the lock icon, allow microphone for this site, then click Use Mic again.'
+          : (err?.message || 'Microphone access failed. Please try again.')
       );
     }
   };
@@ -303,7 +331,13 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
             title={canRecord ? 'Record voice prompt' : 'Voice recording is not supported in this browser'}
             aria-label={isRecording ? 'Stop recording' : 'Start voice recording'}
           >
-            {isTranscribing ? 'Transcribing…' : isRecording ? 'Stop Mic' : 'Use Mic'}
+            {isTranscribing
+              ? 'Transcribing…'
+              : isRecording
+                ? 'Stop Mic'
+                : micPermission === 'denied'
+                  ? 'Enable Mic'
+                  : 'Use Mic'}
           </button>
           <button type="submit" className="btn btn-primary" disabled={isLoading}>
             {isLoading ? 'Working…' : 'Ask'}
