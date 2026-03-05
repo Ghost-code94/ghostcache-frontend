@@ -92,14 +92,12 @@ function Dashboard() {
     if (user.id === undefined || user.id === null) {
       console.error('User ID is undefined or null:', user);
       setCurrentUserId(null);
-      navigate('/login');
       return;
     }
     const uid = Number(user.id);
     if (Number.isNaN(uid)) {
       console.error('Invalid user ID format:', user.id);
       setCurrentUserId(null);
-      navigate('/login');
     } else {
       setCurrentUserId(uid);
     }
