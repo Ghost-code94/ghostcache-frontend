@@ -88,7 +88,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   // This avoids first-request 403s and reduces replay-prone retry flows.
   if (needsCsrf && !getCookie(CSRF_COOKIE)) {
     try {
-      await fetch(joinUrl(apiUrl, 'auth/csrf'), { credentials: 'include' });
+      await fetch(joinUrl(apiUrl, 'api/auth/csrf'), { credentials: 'include' });
     } catch {
       // ignore and continue; request may still succeed if token already valid server-side
     }
@@ -134,7 +134,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   if (csrfRetry && response.status === 403) {
     try {
       // Attempt to refresh CSRF token
-      await fetch(joinUrl(apiUrl, 'auth/csrf'), { credentials: 'include' });
+      await fetch(joinUrl(apiUrl, 'api/auth/csrf'), { credentials: 'include' });
       const refreshed = getCookie(CSRF_COOKIE);
       if (needsCsrf && refreshed) {
         const retryHeaders = { ...headers, [CSRF_HEADER]: refreshed };
