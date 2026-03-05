@@ -9,10 +9,10 @@ export const AuthContext = createContext();
 // Utility function to normalize user data
 const normalizeUser = (data) => {
   const userData = data.user || data;
-  if (userData.id && userData.email) {
+  if (userData.id !== undefined && userData.id !== null) {
     return {
       id: userData.id,
-      email: userData.email,
+      email: userData.email || null,
       isEmailVerified: userData.isEmailVerified,
       hasSubscription: userData.hasSubscription,
       stripeCustomerId: userData.stripeCustomerId,
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
 
   // Check auth status & fetch user info
-  const checkAuth = async () => {
+  const checkAuth = async ({ strict = false } = {}) => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     setLoading(true);
     try {
@@ -54,6 +54,10 @@ export const AuthProvider = ({ children }) => {
           await sleep(250 * attempt);
         }
       }
+      if (!strict && user) {
+        // Preserve known auth state on transient backend failures.
+        return user;
+      }
       setUser(null);
       throw lastError || new Error('Failed to fetch auth state');
     } catch (error) {
@@ -61,6 +65,7 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         return null;
       }
+      if (!strict && user) return user;
       throw error;
     } finally {
       setLoading(false);
@@ -69,7 +74,7 @@ export const AuthProvider = ({ children }) => {
 
   // On mount, check authentication
   useEffect(() => {
-    checkAuth().catch(() => {
+    checkAuth({ strict: false }).catch(() => {
       setUser(null);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,7 +88,7 @@ export const AuthProvider = ({ children }) => {
         body: credentials,
       });
       // Now that login is successful, re-check auth
-      const authedUser = await checkAuth();
+      const authedUser = await checkAuth({ strict: true });
       if (!authedUser) {
         return { success: false, error: 'Unable to establish session. Please try again.' };
       }
@@ -105,7 +110,7 @@ export const AuthProvider = ({ children }) => {
         body: formData,
       });
       // Optionally re-check auth
-      const authedUser = await checkAuth();
+      const authedUser = await checkAuth({ strict: true });
       if (!authedUser) {
         return { success: false, error: 'Unable to establish session. Please try again.' };
       }
