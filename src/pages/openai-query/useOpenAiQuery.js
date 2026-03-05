@@ -74,11 +74,12 @@ export function useOpenAiQuery(options = {}) {
   }, [answer]);
 
   const handleQuery = useCallback(
-    async (event) => {
+    async (event, overrideQuestion) => {
       event?.preventDefault?.();
       if (inFlightRef.current) return;
 
-      const trimmed = question.trim();
+      const sourceQuestion = typeof overrideQuestion === 'string' ? overrideQuestion : question;
+      const trimmed = sourceQuestion.trim();
       if (!trimmed) {
         const msg = 'Please enter a question.';
         setError(msg);
@@ -223,6 +224,11 @@ export function useOpenAiQuery(options = {}) {
     ]
   );
 
+  const submitQuestion = useCallback(
+    async (nextQuestion) => handleQuery(undefined, nextQuestion),
+    [handleQuery]
+  );
+
   const handleSaveApiKey = useCallback(
     async (event) => {
       event?.preventDefault?.();
@@ -279,6 +285,7 @@ export function useOpenAiQuery(options = {}) {
     handleClear,
     handleCopy,
     handleQuery,
+    submitQuestion,
     handleSaveApiKey,
   };
 }
