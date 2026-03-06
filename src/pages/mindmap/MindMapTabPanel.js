@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import MindMapCanvas from './MindMapCanvas';
 import MyMapsPicker from './MyMapsPicker';
 import CollaboratorsPanel from './CollaboratorsPanel';
@@ -32,9 +33,7 @@ function Portal({ children, container }) {
   }, [container]);
 
   if (!mounted || !hostRef.current) return null;
-  return window.ReactDOM
-    ? window.ReactDOM.createPortal(children, hostRef.current)
-    : require('react-dom').createPortal(children, hostRef.current);
+  return createPortal(children, hostRef.current);
 }
 
 function useIsDesktop(bp = '(min-width: 1200px)') {
