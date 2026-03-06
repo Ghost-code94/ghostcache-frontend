@@ -87,10 +87,12 @@ export default function Inbox() {
           selectedUser={state.selectedUser}
           replyText={state.replyText}
           isSending={state.isSending}
+          isDecrypting={state.isDecrypting}
+          hasEncryptedInSelected={state.hasEncryptedInSelected}
           onChangeReply={state.setReplyText}
+          onDecrypt={state.handleDecryptSelected}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
-          isDecrypting={state.isDecrypting}
         />
       )}
     </div>

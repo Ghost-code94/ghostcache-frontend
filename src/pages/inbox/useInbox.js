@@ -91,56 +91,19 @@ export function useInbox() {
   }, [inboxMessages, sentMessages]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (encryptedMerged.length === 0) {
-        setMergedMessages([]);
-        return;
+    if (encryptedMerged.length === 0) {
+      setMergedMessages([]);
+      return;
+    }
+    const out = encryptedMerged.map((m) => {
+      if (!isEncryptedMsg(m)) return m;
+      if (m.type === 'sent') return { ...m, content: '[Encrypted message • sent]' };
+      if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
+        return { ...m, content: '[Encrypted to an old key — ask sender to refresh your key]' };
       }
-      const needsUnlock = PREFER_E2EE && encryptedMerged.some(isEncryptedMsg);
-      let mySk = null;
-      if (needsUnlock) {
-        try {
-          setIsDecrypting(true);
-          mySk = await getUnlockedPrivateKey();
-        } catch (e) {
-          console.warn('E2EE unlock skipped:', e);
-          setIsDecrypting(false);
-        }
-      }
-      const out = await Promise.all(
-        encryptedMerged.map(async (m) => {
-          if (!isEncryptedMsg(m)) return m;
-          // don't try to decrypt our own sent copies
-          if (m.type === 'sent') return { ...m, content: '[Encrypted message • sent]' };
-
-          // If the message was addressed to a different key than our active one, say so
-          if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
-            return { ...m, content: '[Encrypted to an old key — ask sender to refresh your key]' };
-          }
-
-          if (!mySk) return m;
-
-          try {
-            const content = await decryptFromSender({
-              ciphertextB64: m.ciphertext,
-              nonceB64: m.nonce,
-              senderEphemeralPubKeyB64: m.senderEphemeralPubKey,
-              myPrivateKeyRaw: mySk
-            });
-            return { ...m, content };
-          } catch (e) {
-            console.warn('Decrypt failed for message', m.id, e);
-            return { ...m, content: '[Unable to decrypt]' };
-          }
-        })
-      );
-      if (!cancelled) {
-        setMergedMessages(out);
-        setIsDecrypting(false);
-      }
-    })();
-    return () => { cancelled = true; };
+      return { ...m, content: '[Encrypted message]' };
+    });
+    setMergedMessages(out);
   }, [encryptedMerged, myActiveKeyId]);
 
   const groupedMessages = useMemo(() => {
@@ -158,6 +121,75 @@ export function useInbox() {
     setSelectedUser(null);
     setReplyText('');
   }, []);
+
+  useEffect(() => {
+    if (!showModal) return;
+    setSelectedUser((prev) => {
+      if (!prev) return prev;
+      const fresh = groupedMessages.find((g) => g.userId === prev.userId);
+      if (!fresh) return prev;
+      const prevSig = prev.messages.map((m) => `${m.id}:${m.content}`).join('|');
+      const freshSig = fresh.messages.map((m) => `${m.id}:${m.content}`).join('|');
+      return prevSig === freshSig ? prev : fresh;
+    });
+  }, [groupedMessages, showModal]);
+
+  const hasEncryptedInSelected = useMemo(() => {
+    if (!selectedUser) return false;
+    return selectedUser.messages.some((m) => isEncryptedMsg(m) && m.type === 'received');
+  }, [selectedUser]);
+
+  const handleDecryptSelected = useCallback(async () => {
+    if (!selectedUser) return;
+    if (!PREFER_E2EE) {
+      notify.info('decrypt-disabled', 'E2EE is disabled in this environment.');
+      return;
+    }
+    setIsDecrypting(true);
+    try {
+      const mySk = await getUnlockedPrivateKey();
+      const targetIds = new Set(selectedUser.messages.map((m) => m.id));
+      const decryptedById = {};
+
+      await Promise.all(
+        encryptedMerged.map(async (m) => {
+          if (!targetIds.has(m.id)) return;
+          if (!isEncryptedMsg(m) || m.type === 'sent') return;
+
+          if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
+            decryptedById[m.id] = '[Encrypted to an old key — ask sender to refresh your key]';
+            return;
+          }
+
+          try {
+            const content = await decryptFromSender({
+              ciphertextB64: m.ciphertext,
+              nonceB64: m.nonce,
+              senderEphemeralPubKeyB64: m.senderEphemeralPubKey,
+              myPrivateKeyRaw: mySk,
+            });
+            decryptedById[m.id] = content;
+          } catch (e) {
+            console.warn('Decrypt failed for message', m.id, e);
+            decryptedById[m.id] = '[Unable to decrypt]';
+          }
+        })
+      );
+
+      setMergedMessages((prev) =>
+        prev.map((m) => (
+          Object.prototype.hasOwnProperty.call(decryptedById, m.id)
+            ? { ...m, content: decryptedById[m.id] }
+            : m
+        ))
+      );
+      notify.success('decrypt-ok', 'Conversation decrypted.');
+    } catch (e) {
+      notify.error('decrypt-failed', e?.message || 'Failed to decrypt conversation.');
+    } finally {
+      setIsDecrypting(false);
+    }
+  }, [selectedUser, encryptedMerged, myActiveKeyId]);
 
   const sendPlaintext = useCallback(async (recipientId, content) => {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
@@ -406,6 +438,7 @@ export function useInbox() {
     isKeyBusy,
     swipeOffsets,
     selfE2EEReady,
+    hasEncryptedInSelected,
     setReplyText,
     handleSelectUser,
     closeModal,
@@ -419,6 +452,7 @@ export function useInbox() {
     // 🌩️ cloud backup actions
     handleExportBackup,
     handleImportBackup,
+    handleDecryptSelected,
     // states (optional to wire buttons)
     isDecrypting,
     isImporting,

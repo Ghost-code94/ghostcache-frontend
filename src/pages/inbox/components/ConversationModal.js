@@ -4,7 +4,10 @@ export default function ConversationModal({
   selectedUser,
   replyText,
   isSending,
+  isDecrypting,
+  hasEncryptedInSelected,
   onChangeReply,
+  onDecrypt,
   onSend,
   onClose,
 }) {
@@ -36,6 +39,15 @@ export default function ConversationModal({
         />
 
         <div className="modal-actions">
+          {hasEncryptedInSelected && (
+            <button
+              className="decrypt-button"
+              onClick={onDecrypt}
+              disabled={isDecrypting || isSending}
+            >
+              {isDecrypting ? 'Decrypting...' : 'Decrypt'}
+            </button>
+          )}
           <button className="send-reply-button" onClick={onSend} disabled={isSending}>
             {isSending ? 'Sending...' : 'Send Reply'}
           </button>

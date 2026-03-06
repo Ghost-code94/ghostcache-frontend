@@ -285,6 +285,7 @@ html {
 
 /* Buttons */
 .reply-button,
+.decrypt-button,
 .close-modal-button,
 .send-reply-button {
   background: var(--color-primary);
@@ -298,6 +299,7 @@ html {
 }
 
 .reply-button:hover,
+.decrypt-button:hover,
 .close-modal-button:hover,
 .send-reply-button:hover {
   background: var(--color-primary-variant);
