@@ -125,10 +125,14 @@ export const WebSocketProvider = ({ children }) => {
 
         case 'connection_request': {
           const p = data.payload || {};
+          const requester =
+            String(p.requesterName || p.requesterUsername || '').trim() ||
+            String(p.requesterEmail || '').trim() ||
+            'someone';
           setNotifications((prev) => [
             {
               id: Date.now(),
-              message: `New connection request from ${p.requesterEmail}`,
+              message: `New connection request from ${requester}`,
               timestamp: normalizeTimestamp(p.timestamp || new Date().toISOString()),
               read: false,
             },
