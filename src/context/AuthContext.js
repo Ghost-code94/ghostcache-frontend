@@ -167,12 +167,15 @@ export const AuthProvider = ({ children }) => {
     const localSignOut = async () => {
       // Cancel in-flight auth checks so stale responses cannot restore user state.
       authCheckSeq.current += 1;
-      await purgeAccountScopedClientStorage();
-      setStorageOwner(null);
       setUser(null);
       setAuthKnown(true);
       setLoading(false);
       navigate('/', { replace: true });
+
+      // Never block logout UX on client storage cleanup.
+      purgeAccountScopedClientStorage()
+        .then(() => setStorageOwner(null))
+        .catch(() => setStorageOwner(null));
     };
 
     try {
