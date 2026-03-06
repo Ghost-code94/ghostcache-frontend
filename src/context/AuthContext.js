@@ -164,17 +164,29 @@ export const AuthProvider = ({ children }) => {
 
   // Log out
   const logout = async () => {
-    try {
-      await apiFetch('logout', {
-        method: 'POST',
-      });
+    const localSignOut = async () => {
+      // Cancel in-flight auth checks so stale responses cannot restore user state.
+      authCheckSeq.current += 1;
       await purgeAccountScopedClientStorage();
       setStorageOwner(null);
       setUser(null);
-      navigate('/');
+      setAuthKnown(true);
+      setLoading(false);
+      navigate('/', { replace: true });
+    };
+
+    try {
+      // Don't block UI indefinitely if network/proxy issues stall logout.
+      await Promise.race([
+        apiFetch('logout', { method: 'POST' }),
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Logout request timed out')), 4000);
+        }),
+      ]);
     } catch (error) {
       console.error('AuthContext: Logout failed:', error.message);
-      // Optionally show a toast or message
+    } finally {
+      await localSignOut();
     }
   };
 
