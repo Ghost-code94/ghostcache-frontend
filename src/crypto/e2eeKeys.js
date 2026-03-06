@@ -10,11 +10,12 @@ import {
   unlockPrivateKeyWithPassphrase       as unlockPrivateKeyWithPassphrase_Sodium,
   hasPassphraseWrappedPrivateKey       as hasPassphraseWrappedPrivateKey_Sodium
 } from './wrappedKeyPassphrase.js';
-import { idbGet, idbSet, requestPersistentQuota } from './persist.js';
+import { idbDel, idbGet, idbSet, requestPersistentQuota } from './persist.js';
 import { apiFetch } from '../utils/api';
 
 // Public key location in IDB
 const IDB_PUB = 'e2ee:pub';
+const E2EE_OWNER_KEY = 'e2ee:ownerUserId';
 
 const MODE = (import.meta.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 let cachedPrivateKey = null; // Uint8Array in-memory only
@@ -30,6 +31,39 @@ const LSK2 = {
 const te = new TextEncoder();
 const toB64 = (u8) => btoa(String.fromCharCode(...u8));
 const fromB64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+const getOwnerUserId = () => {
+  try {
+    const v = localStorage.getItem(E2EE_OWNER_KEY);
+    return v && String(v).trim() ? String(v).trim() : null;
+  } catch {
+    return null;
+  }
+};
+
+const setOwnerUserId = (userId) => {
+  try {
+    if (userId == null || String(userId).trim() === '') localStorage.removeItem(E2EE_OWNER_KEY);
+    else localStorage.setItem(E2EE_OWNER_KEY, String(userId));
+  } catch {
+    // best-effort
+  }
+};
+
+async function clearLocalE2EEMaterial() {
+  lockPrivateKey();
+  await Promise.all([
+    idbDel(IDB_PUB).catch(() => {}),
+    idbDel('e2ee:skpw:box').catch(() => {}),
+    idbDel('e2ee:skpw:nonce').catch(() => {}),
+    idbDel('e2ee:skpw:salt').catch(() => {}),
+    idbDel(LSK2.BOX).catch(() => {}),
+    idbDel(LSK2.IV).catch(() => {}),
+    idbDel(LSK2.SALT).catch(() => {}),
+    idbDel(LSK2.ITER).catch(() => {}),
+  ]);
+  setOwnerUserId(null);
+}
 
 /** One-time migration: move legacy localStorage → IDB (pub key + WebCrypto fallback + sodium sealed box). */
 async function migrateLocalStorageToIDB() {
@@ -165,14 +199,26 @@ export async function ensureMessagingKey(user) {
   await sodium.ready;
   await migrateLocalStorageToIDB();
 
-  const pubB64 = await idbGet(IDB_PUB);
+  const currentUserId = user?.id != null ? String(user.id) : null;
+  const ownerUserId = getOwnerUserId();
   const hasPWS = await hasPassphraseWrappedPrivateKey_Sodium().catch(() => false);
   const hasPWW = await hasPassphraseWrappedPrivateKey_WebCrypto().catch(() => false);
   const hasAnyPriv = hasPWS || hasPWW;
 
+  // Security boundary: local E2EE material is bound to a single account owner.
+  // If owner mismatches (or owner missing with existing key material), force fresh setup.
+  if (currentUserId && ownerUserId && ownerUserId !== currentUserId) {
+    await clearLocalE2EEMaterial();
+  } else if (currentUserId && !ownerUserId && hasAnyPriv) {
+    await clearLocalE2EEMaterial();
+  }
+
+  const pubB64 = await idbGet(IDB_PUB);
+
   // If we already have a local private key and pub, (re)publish idempotently
   if (pubB64 && hasAnyPriv) {
     publishPublicKeyAndVerify(pubB64, user).catch(() => {});
+    if (currentUserId) setOwnerUserId(currentUserId);
     return { publicKeyB64: pubB64 };
   }
 
@@ -200,6 +246,7 @@ export async function ensureMessagingKey(user) {
   // Publish + remember our public key
   await publishPublicKeyAndVerify(newPubB64, user);
   await idbSet(IDB_PUB, newPubB64);
+  if (currentUserId) setOwnerUserId(currentUserId);
   return { publicKeyB64: newPubB64 };
 }
 
