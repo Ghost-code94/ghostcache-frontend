@@ -95,13 +95,6 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
 
   const handleStartRecording = async () => {
     if (!canRecord || isLoading || isTranscribing) return;
-    if (micPermission === 'denied') {
-      notify.error(
-        'askai-mic-blocked',
-        'Microphone is blocked. Click the lock icon in your browser, set Microphone to Allow, then retry.'
-      );
-      return;
-    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setMicPermission('granted');
@@ -174,7 +167,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       notify.error(
         'askai-mic-permission',
         denied
-          ? 'Microphone permission denied. Click the lock icon, allow microphone for this site, then click Use Mic again.'
+          ? 'Microphone permission denied. On Android Chrome: open Chrome Settings > Site settings > Microphone and allow ghostcache.app, then retry.'
           : (err?.message || 'Microphone access failed. Please try again.')
       );
     }
