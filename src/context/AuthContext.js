@@ -3,6 +3,11 @@
 import React, { createContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../utils/api'; // Make sure this has credentials: 'include' if using cookies
+import {
+  getStorageOwner,
+  purgeAccountScopedClientStorage,
+  setStorageOwner,
+} from '../utils/accountStorageIsolation';
 
 export const AuthContext = createContext();
 
@@ -31,6 +36,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true); 
   const [authKnown, setAuthKnown] = useState(false);
   const authCheckSeq = useRef(0);
+  const storageSyncSeq = useRef(0);
   const navigate = useNavigate();
 
   // Check auth status & fetch user info
@@ -93,6 +99,28 @@ export const AuthProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Isolate browser storage per authenticated account.
+  useEffect(() => {
+    if (!authKnown) return;
+    const currentUserId = user?.id != null ? String(user.id) : null;
+    const seq = ++storageSyncSeq.current;
+    (async () => {
+      const owner = getStorageOwner();
+      if (currentUserId) {
+        // First login after this feature ships: clear potentially stale account-scoped keys.
+        if (!owner || owner !== currentUserId) {
+          await purgeAccountScopedClientStorage();
+        }
+        if (seq !== storageSyncSeq.current) return;
+        setStorageOwner(currentUserId);
+      } else if (owner) {
+        await purgeAccountScopedClientStorage();
+        if (seq !== storageSyncSeq.current) return;
+        setStorageOwner(null);
+      }
+    })();
+  }, [authKnown, user?.id]);
+
   // Log in
   const login = async (credentials) => {
     try {
@@ -140,6 +168,8 @@ export const AuthProvider = ({ children }) => {
       await apiFetch('logout', {
         method: 'POST',
       });
+      await purgeAccountScopedClientStorage();
+      setStorageOwner(null);
       setUser(null);
       navigate('/');
     } catch (error) {
