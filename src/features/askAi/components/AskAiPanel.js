@@ -7,6 +7,14 @@ import CollapsibleSection from '../../../pages/openai-query/components/Collapsib
 import { useGithubIntegration } from '../../../pages/openai-query/useGithubIntegration';
 import { apiFetch } from '../../../utils/api';
 import { notify } from '../../../ui/toast';
+import {
+  approveAacRun,
+  cancelAacRun,
+  createAacRun,
+  getAacRun,
+  listAacRunEvents,
+  streamAacRunEvents,
+} from '../api/askAiApi';
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
@@ -56,6 +64,14 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const mediaRecorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
+  const [aacObjective, setAacObjective] = useState('');
+  const [aacTargetEnv, setAacTargetEnv] = useState('dev');
+  const [aacSubmitting, setAacSubmitting] = useState(false);
+  const [aacActionBusy, setAacActionBusy] = useState(false);
+  const [aacError, setAacError] = useState('');
+  const [aacRun, setAacRun] = useState(null);
+  const [aacEvents, setAacEvents] = useState([]);
+  const aacStreamRef = useRef(null);
 
   const canRecord =
     typeof window !== 'undefined' &&
@@ -83,8 +99,108 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       }
       streamRef.current?.getTracks?.().forEach((track) => track.stop());
       streamRef.current = null;
+      try {
+        aacStreamRef.current?.close?.();
+      } catch (_) {
+      }
+      aacStreamRef.current = null;
     };
   }, []);
+
+  const attachAacStream = (runId) => {
+    try {
+      aacStreamRef.current?.close?.();
+    } catch (_) {
+    }
+    aacStreamRef.current = streamAacRunEvents(
+      runId,
+      (evt) => {
+        if (!evt || typeof evt !== 'object') return;
+        setAacEvents((prev) => {
+          const id = Number(evt?.id || 0);
+          if (id && prev.some((p) => Number(p?.id || 0) === id)) return prev;
+          return [...prev, evt];
+        });
+      },
+      () => {
+      }
+    );
+  };
+
+  const reloadAacRun = async (runId) => {
+    const fresh = await getAacRun(runId);
+    setAacRun(fresh || null);
+  };
+
+  const handleCreateAacRun = async () => {
+    const objective = String(aacObjective || '').trim();
+    if (!selectedMapName) {
+      setAacError('Select a map before starting AAC.');
+      return;
+    }
+    if (!objective) {
+      setAacError('Objective is required.');
+      return;
+    }
+    setAacError('');
+    setAacSubmitting(true);
+    try {
+      const created = await createAacRun({
+        mapName: selectedMapName,
+        objective,
+        targetEnv: aacTargetEnv || null,
+        idempotencyKey: `web-${Date.now()}`,
+      });
+      const runId = Number(created?.runId || 0);
+      setAacRun(created || null);
+      const initialEvents = await listAacRunEvents(runId);
+      setAacEvents(Array.isArray(initialEvents) ? initialEvents : []);
+      attachAacStream(runId);
+      notify.success('aac-run-created', `AAC run #${runId} created`);
+    } catch (err) {
+      const msg = err?.message || 'Failed to create AAC run.';
+      setAacError(msg);
+      notify.error('aac-run-create-failed', msg);
+    } finally {
+      setAacSubmitting(false);
+    }
+  };
+
+  const handleApproveAacRun = async () => {
+    const runId = Number(aacRun?.runId || 0);
+    if (!runId) return;
+    setAacActionBusy(true);
+    setAacError('');
+    try {
+      await approveAacRun(runId);
+      await reloadAacRun(runId);
+      notify.success('aac-run-approved', `AAC run #${runId} approved`);
+    } catch (err) {
+      const msg = err?.message || 'Failed to approve AAC run.';
+      setAacError(msg);
+      notify.error('aac-run-approve-failed', msg);
+    } finally {
+      setAacActionBusy(false);
+    }
+  };
+
+  const handleCancelAacRun = async () => {
+    const runId = Number(aacRun?.runId || 0);
+    if (!runId) return;
+    setAacActionBusy(true);
+    setAacError('');
+    try {
+      await cancelAacRun(runId);
+      await reloadAacRun(runId);
+      notify.success('aac-run-cancelled', `AAC run #${runId} cancelled`);
+    } catch (err) {
+      const msg = err?.message || 'Failed to cancel AAC run.';
+      setAacError(msg);
+      notify.error('aac-run-cancel-failed', msg);
+    } finally {
+      setAacActionBusy(false);
+    }
+  };
 
   const handleStopRecording = () => {
     const recorder = mediaRecorderRef.current;
@@ -191,6 +307,18 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     return 'Thinking';
   }, [isLoading, latestEvent]);
 
+  const aacTimelineSteps = useMemo(
+    () =>
+      (Array.isArray(aacEvents) ? aacEvents : []).map((evt) => ({
+        id: `aac-${evt?.id || Math.random().toString(16).slice(2)}`,
+        event: evt?.eventType || 'event',
+        detail: evt?.detail || '',
+        at: evt?.createdAt ? new Date(evt.createdAt).getTime() : Date.now(),
+        payload: evt,
+      })),
+    [aacEvents]
+  );
+
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
       <div className="askai-title-row">
@@ -204,6 +332,75 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
         <div className={`askai-stage ${hasToolResult ? 'done' : isLoading && hasToolCall ? 'live' : ''}`}>Tool Run</div>
         <div className={`askai-stage ${hasAssistantDone ? 'done' : isLoading ? 'live' : ''}`}>Response</div>
         <div className="askai-stage-count">{stepCount} steps</div>
+      </div>
+
+      <div className="card" role="region" aria-label="AAC Runtime" style={{ marginBottom: 10 }}>
+        <h3 style={{ marginTop: 0 }}>Architecture-as-Code Runtime</h3>
+        <div className="gc-grid">
+          <div className="gc-field">
+            <label className="gc-label" htmlFor="aac-objective">Objective</label>
+            <textarea
+              id="aac-objective"
+              className="gc-input"
+              rows={3}
+              value={aacObjective}
+              onChange={(e) => setAacObjective(e.target.value)}
+              placeholder="Describe the change the agent should implement"
+            />
+          </div>
+          <div className="gc-field">
+            <label className="gc-label" htmlFor="aac-target-env">Target env</label>
+            <select
+              id="aac-target-env"
+              className="gc-input"
+              value={aacTargetEnv}
+              onChange={(e) => setAacTargetEnv(e.target.value)}
+            >
+              <option value="dev">dev</option>
+              <option value="staging">staging</option>
+              <option value="prod">prod</option>
+            </select>
+          </div>
+        </div>
+        <div className="button-group" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={aacSubmitting}
+            onClick={handleCreateAacRun}
+          >
+            {aacSubmitting ? 'Starting…' : 'Start AAC Run'}
+          </button>
+          {aacRun?.status === 'needs_approval' && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={aacActionBusy}
+              onClick={handleApproveAacRun}
+            >
+              Approve
+            </button>
+          )}
+          {aacRun && !['succeeded', 'failed', 'cancelled'].includes(String(aacRun?.status || '')) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={aacActionBusy}
+              onClick={handleCancelAacRun}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+        {aacError && <div className="error-message" style={{ marginTop: 8 }}>{aacError}</div>}
+        {aacRun && (
+          <div style={{ marginTop: 8, fontSize: 13 }}>
+            <strong>Run #{aacRun.runId}</strong> · status: <strong>{aacRun.status}</strong>
+            {aacRun?.prUrl ? <span> · <a href={aacRun.prUrl} target="_blank" rel="noreferrer">PR</a></span> : null}
+            {aacRun?.commitSha ? <span> · commit {String(aacRun.commitSha).slice(0, 10)}</span> : null}
+            {aacRun?.errorText ? <div className="error-message">{aacRun.errorText}</div> : null}
+          </div>
+        )}
       </div>
 
       {/* Optional: API key settings collapsible */}
@@ -358,6 +555,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       )}
 
       {agentEnabled && <AgentTimeline steps={steps} isLoading={isLoading} />}
+      {!!aacTimelineSteps.length && <AgentTimeline steps={aacTimelineSteps} isLoading={false} />}
     </div>
   );
 }

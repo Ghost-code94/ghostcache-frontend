@@ -8,3 +8,66 @@ export async function askAi(question) {
     body: { question },
   });
 }
+
+export async function createAacRun(payload) {
+  return apiFetch('agent/aac/runs', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function getAacRun(runId) {
+  return apiFetch(`agent/aac/runs/${runId}`);
+}
+
+export async function approveAacRun(runId) {
+  return apiFetch(`agent/aac/runs/${runId}/approve`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export async function cancelAacRun(runId) {
+  return apiFetch(`agent/aac/runs/${runId}/cancel`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export async function listAacRunEvents(runId, afterId) {
+  const qs = typeof afterId === 'number' && afterId > 0 ? `?afterId=${afterId}` : '';
+  return apiFetch(`agent/aac/runs/${runId}/events${qs}`);
+}
+
+function joinUrl(base, path) {
+  const b = (base || '').replace(/\/+$/, '');
+  const p = String(path || '').replace(/^\/+/, '');
+  return `${b}/${p}`;
+}
+
+export function streamAacRunEvents(runId, onEvent, onError) {
+  const apiUrl = import.meta.env.REACT_APP_API_URL;
+  const url = joinUrl(apiUrl, `agent/aac/runs/${runId}/events/stream`);
+  const es = new EventSource(url, { withCredentials: true });
+
+  const handler = (ev) => {
+    const raw = String(ev?.data || '').trim();
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      onEvent?.(parsed, ev?.type || parsed?.eventType || 'message');
+    } catch {
+      onEvent?.({ detail: raw }, ev?.type || 'message');
+    }
+  };
+
+  es.onmessage = handler;
+  es.addEventListener('run.started', handler);
+  es.addEventListener('run.succeeded', handler);
+  es.addEventListener('run.failed', handler);
+  es.addEventListener('run.retry_scheduled', handler);
+  es.addEventListener('run.approved', handler);
+  es.addEventListener('run.cancelled', handler);
+  es.onerror = (e) => onError?.(e);
+  return es;
+}
