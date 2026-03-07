@@ -16,6 +16,12 @@ import {
   streamAacRunEvents,
 } from '../api/askAiApi';
 
+const AAC_TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
+
+function isTerminalAacStatus(status) {
+  return AAC_TERMINAL_STATUSES.has(String(status || '').toLowerCase());
+}
+
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
     String(import.meta.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
@@ -72,6 +78,31 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const [aacRun, setAacRun] = useState(null);
   const [aacEvents, setAacEvents] = useState([]);
   const aacStreamRef = useRef(null);
+  const aacLatestEventIdRef = useRef(0);
+  const aacPollingBusyRef = useRef(false);
+
+  const mergeAacEvents = (incoming) => {
+    const add = Array.isArray(incoming) ? incoming : [];
+    setAacEvents((prev) => {
+      if (!add.length) return prev;
+      const byId = new Map();
+      for (const evt of prev) {
+        const id = Number(evt?.id || 0);
+        if (id) byId.set(id, evt);
+      }
+      for (const evt of add) {
+        const id = Number(evt?.id || 0);
+        if (!id || byId.has(id)) continue;
+        byId.set(id, evt);
+      }
+      const merged = Array.from(byId.values()).sort(
+        (a, b) => Number(a?.id || 0) - Number(b?.id || 0)
+      );
+      const last = merged.length ? Number(merged[merged.length - 1]?.id || 0) : 0;
+      aacLatestEventIdRef.current = last > 0 ? last : aacLatestEventIdRef.current;
+      return merged;
+    });
+  };
 
   const canRecord =
     typeof window !== 'undefined' &&
@@ -116,11 +147,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       runId,
       (evt) => {
         if (!evt || typeof evt !== 'object') return;
-        setAacEvents((prev) => {
-          const id = Number(evt?.id || 0);
-          if (id && prev.some((p) => Number(p?.id || 0) === id)) return prev;
-          return [...prev, evt];
-        });
+        mergeAacEvents([evt]);
       },
       () => {
       }
@@ -154,7 +181,9 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       const runId = Number(created?.runId || 0);
       setAacRun(created || null);
       const initialEvents = await listAacRunEvents(runId);
-      setAacEvents(Array.isArray(initialEvents) ? initialEvents : []);
+      setAacEvents([]);
+      aacLatestEventIdRef.current = 0;
+      mergeAacEvents(initialEvents);
       attachAacStream(runId);
       notify.success('aac-run-created', `AAC run #${runId} created`);
     } catch (err) {
@@ -165,6 +194,37 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       setAacSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    const runId = Number(aacRun?.runId || 0);
+    if (!runId) return undefined;
+    if (isTerminalAacStatus(aacRun?.status)) return undefined;
+
+    let stopped = false;
+    const tick = async () => {
+      if (stopped || aacPollingBusyRef.current) return;
+      aacPollingBusyRef.current = true;
+      try {
+        const [freshRun, freshEvents] = await Promise.all([
+          getAacRun(runId),
+          listAacRunEvents(runId, aacLatestEventIdRef.current || undefined),
+        ]);
+        if (stopped) return;
+        setAacRun(freshRun || null);
+        mergeAacEvents(freshEvents);
+      } catch (_) {
+      } finally {
+        aacPollingBusyRef.current = false;
+      }
+    };
+
+    const interval = setInterval(tick, 3000);
+    tick();
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+    };
+  }, [aacRun?.runId, aacRun?.status]);
 
   const handleApproveAacRun = async () => {
     const runId = Number(aacRun?.runId || 0);
