@@ -171,6 +171,20 @@
   white-space: nowrap;
 }
 
+.mm-node__aacToggle {
+  margin-left: auto;
+  height: 22px;
+  min-width: 42px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(0,191,255,0.30);
+  background: rgba(0,191,255,0.12);
+  color: rgba(255,255,255,0.92);
+  font-size: 11px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
 /* Text area */
 .mm-node textarea {
   width: 100%;
@@ -222,6 +236,96 @@
   font-size: 10px;
   color: rgba(255,255,255,0.55);
   margin-top: 6px;
+}
+
+.mm-node__aacTray {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(4, 10, 22, 0.72);
+}
+
+.mm-node__aacLabel {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.74);
+}
+
+.mm-node__aacObjective {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  background: rgba(0,0,0,0.2);
+  color: rgba(255,255,255,0.94);
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.mm-node__aacRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mm-node__aacEnv {
+  min-width: 110px;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  background: rgba(0,0,0,0.2);
+  color: rgba(255,255,255,0.94);
+  padding: 4px 8px;
+}
+
+.mm-node__aacActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mm-node__aacBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.94);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mm-node__aacBtn--primary {
+  border-color: rgba(0,191,255,0.34);
+  background: rgba(0,191,255,0.14);
+}
+
+.mm-node__aacBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mm-node__aacMeta {
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.75);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mm-node__aacMeta a {
+  color: rgba(120, 214, 255, 0.98);
+  text-decoration: none;
+}
+
+.mm-node__aacDot {
+  color: rgba(255,255,255,0.4);
 }
 
 /* kbd styling in hint */
