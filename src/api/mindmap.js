@@ -59,6 +59,13 @@ export const MindMapAPI = {
     });
   },
 
+  async updateSettings(id, settings = {}) {
+    return apiFetch(`maps/${id}`, {
+      method: 'PUT',
+      json: settings,
+    });
+  },
+
   async delete(id) {
     return apiFetch(`maps/${id}`, { method: 'DELETE' });
   },
