@@ -22,6 +22,13 @@ function isTerminalAacStatus(status) {
   return AAC_TERMINAL_STATUSES.has(String(status || '').toLowerCase());
 }
 
+function formatAacTimestamp(value) {
+  if (!value) return 'n/a';
+  const ts = Date.parse(String(value));
+  if (Number.isNaN(ts)) return String(value);
+  return new Date(ts).toLocaleString();
+}
+
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
     String(import.meta.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
@@ -379,6 +386,30 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     [aacEvents]
   );
 
+  const aacDetailRows = useMemo(() => {
+    if (!aacRun || typeof aacRun !== 'object') return [];
+    return [
+      ['Run ID', aacRun.runId],
+      ['Status', aacRun.status],
+      ['Map ID', aacRun.mapId],
+      ['Node ID', aacRun.nodeId],
+      ['Requested by', aacRun.requestedBy],
+      ['Target env', aacRun.targetEnv || 'n/a'],
+      ['Attempts', aacRun.attemptCount ?? 0],
+      ['Next retry', formatAacTimestamp(aacRun.nextRetryAt)],
+      ['Last error code', aacRun.lastErrorCode || 'n/a'],
+      ['Requested at', formatAacTimestamp(aacRun.createdAt)],
+      ['Updated at', formatAacTimestamp(aacRun.updatedAt)],
+      ['Approved by', aacRun.approvedBy || 'n/a'],
+      ['Approved at', formatAacTimestamp(aacRun.approvedAt)],
+      ['Completed at', formatAacTimestamp(aacRun.completedAt)],
+      ['Commit', aacRun.commitSha ? String(aacRun.commitSha).slice(0, 12) : 'n/a'],
+      ['PR URL', aacRun.prUrl || 'n/a'],
+      ['Objective', aacRun.objective || 'n/a'],
+      ['Error', aacRun.errorText || 'n/a'],
+    ];
+  }, [aacRun]);
+
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
       <div className="askai-title-row">
@@ -459,6 +490,16 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
             {aacRun?.prUrl ? <span> · <a href={aacRun.prUrl} target="_blank" rel="noreferrer">PR</a></span> : null}
             {aacRun?.commitSha ? <span> · commit {String(aacRun.commitSha).slice(0, 10)}</span> : null}
             {aacRun?.errorText ? <div className="error-message">{aacRun.errorText}</div> : null}
+          </div>
+        )}
+        {!!aacDetailRows.length && (
+          <div className="askai-aac-details" style={{ marginTop: 10 }}>
+            {aacDetailRows.map(([label, value]) => (
+              <div key={label} className="askai-aac-details__row">
+                <span className="askai-aac-details__label">{label}</span>
+                <span className="askai-aac-details__value">{String(value ?? 'n/a')}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
