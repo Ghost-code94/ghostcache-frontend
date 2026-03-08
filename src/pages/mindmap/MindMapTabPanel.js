@@ -197,7 +197,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     return () => {
       alive = false;
     };
-  }, [mapId, setNodes, setEdges, setAndCacheMapId, gh]);
+  }, [mapId, setNodes, setEdges, setAndCacheMapId, gh.setRepo, gh.setBranch]);
 
   const saveMapSettings = useCallback(async () => {
     if (!mapId) return;
@@ -217,7 +217,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     } finally {
       setSavingMapSettings(false);
     }
-  }, [mapId, gh]);
+  }, [mapId, gh.repo, gh.branch, gh.setRepo, gh.setBranch]);
 
   const handleGithubRepoSelect = useCallback(async (nextRepoRaw) => {
     gh.selectRepo(nextRepoRaw);
@@ -225,11 +225,18 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     const matched = gh.repos.find((r) => r.fullName === normalized);
     const nextBranch = matched?.defaultBranch || gh.branch || 'main';
     try {
-      await gh.saveRepoSettings({ repo: normalized, branch: nextBranch, silent: true });
+      if (!mapId) return;
+      const dto = await MindMapAPI.updateSettings(mapId, {
+        githubRepo: normalized,
+        githubBranch: nextBranch,
+      });
+      gh.setRepo(String(dto?.githubRepo || normalized));
+      gh.setBranch(String(dto?.githubBranch || nextBranch));
+      setUiMessage('Map GitHub context saved.');
     } catch (e) {
       setUiError(e?.message || 'Failed to persist GitHub repository selection.');
     }
-  }, [gh]);
+  }, [gh, mapId]);
 
   const refreshCollaborators = useCallback(async () => {
     if (!mapId) return;
@@ -565,6 +572,9 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                           onChange={(e) => handleGithubRepoSelect(e.target.value)}
                           disabled={!gh.connected || gh.isLoadingRepos}
                         >
+                          {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
+                            <option value={gh.repo}>{gh.repo}</option>
+                          )}
                           <option value="">
                             {!gh.connected
                               ? 'Connect GitHub first'
@@ -703,6 +713,9 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                           onChange={(e) => handleGithubRepoSelect(e.target.value)}
                           disabled={!gh.connected || gh.isLoadingRepos}
                         >
+                          {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
+                            <option value={gh.repo}>{gh.repo}</option>
+                          )}
                           <option value="">
                             {!gh.connected
                               ? 'Connect GitHub first'
