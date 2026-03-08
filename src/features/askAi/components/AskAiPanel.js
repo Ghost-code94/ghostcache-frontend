@@ -80,6 +80,7 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const [aacObjective, setAacObjective] = useState('');
   const [aacTargetEnv, setAacTargetEnv] = useState('dev');
   const [aacSubmitting, setAacSubmitting] = useState(false);
+  const [aacApplyingToMap, setAacApplyingToMap] = useState(false);
   const [aacActionBusy, setAacActionBusy] = useState(false);
   const [aacError, setAacError] = useState('');
   const [aacRun, setAacRun] = useState(null);
@@ -199,6 +200,35 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
       notify.error('aac-run-create-failed', msg);
     } finally {
       setAacSubmitting(false);
+    }
+  };
+
+  const handleApplyAacObjectiveToMap = async () => {
+    const objective = String(aacObjective || '').trim();
+    if (!objective) {
+      setAacError('Objective is required.');
+      return;
+    }
+    if (!selectedMapName) {
+      setAacError('Select a map before applying objective.');
+      return;
+    }
+    if (!isDrawingMode) {
+      setAacError('Enable Drawing Mode to apply objective to the map.');
+      return;
+    }
+
+    setAacError('');
+    setAacApplyingToMap(true);
+    try {
+      await submitQuestion?.(objective);
+      notify.success('aac-objective-applied', 'Objective sent to map update pipeline.');
+    } catch (err) {
+      const msg = err?.message || 'Failed to apply objective to map.';
+      setAacError(msg);
+      notify.error('aac-objective-apply-failed', msg);
+    } finally {
+      setAacApplyingToMap(false);
     }
   };
 
@@ -461,6 +491,14 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
             onClick={handleCreateAacRun}
           >
             {aacSubmitting ? 'Starting…' : 'Start AAC Run'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={aacApplyingToMap || isLoading}
+            onClick={handleApplyAacObjectiveToMap}
+          >
+            {aacApplyingToMap ? 'Applying…' : 'Apply Objective To Map'}
           </button>
           {aacRun?.status === 'needs_approval' && (
             <button
