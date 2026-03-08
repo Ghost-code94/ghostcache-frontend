@@ -360,4 +360,13 @@
     padding: 0 10px;
     font: inherit;
 }
+
+.mmt-github-state {
+    font-size: 0.8rem;
+    color: rgba(230, 235, 255, 0.72);
+}
+
+.mmt-actions--github {
+    grid-template-columns: 1fr;
+}
   

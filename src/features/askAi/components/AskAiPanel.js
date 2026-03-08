@@ -3,8 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
 import { useAgentThread } from '../hooks/useAgentThread';
 import AgentTimeline from './AgentTimeline';
-import CollapsibleSection from '../../../pages/openai-query/components/CollapsibleSection';
-import { useGithubIntegration } from '../../../pages/openai-query/useGithubIntegration';
 import { apiFetch } from '../../../utils/api';
 import { notify } from '../../../ui/toast';
 
@@ -12,21 +10,13 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
   const agentEnabled =
     String(import.meta.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
 
-  const gh = useGithubIntegration();
-
   const legacy = useOpenAiQuery({
     selectedMapName,
     isDrawingMode,
-    githubRepo: gh.repo,
-    githubBranch: gh.branch,
-    githubConnected: gh.connected,
   });
   const agent = useAgentThread({
     selectedMapName,
     isDrawingMode,
-    githubRepo: gh.repo,
-    githubBranch: gh.branch,
-    githubConnected: gh.connected,
   });
 
   // Draw/map mutation currently relies on legacy /chat + /draw pipeline.
@@ -244,63 +234,6 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           </div>
         </div>
       )}
-
-      <CollapsibleSection
-        title="GitHub Code Mode"
-        subtitle={gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'Connect GitHub to enable code edits'}
-        defaultOpen={false}
-        rightSlot={<span className={`gc-pill ${gh.connected ? 'on' : ''}`}>{gh.connected ? 'GitHub: ON' : 'GitHub: OFF'}</span>}
-      >
-        <div className="gc-grid">
-          <div className="gc-field">
-            <label className="gc-label" htmlFor="askai-github-repo">Repository</label>
-            <select
-              id="askai-github-repo"
-              className="gc-input"
-              value={gh.repo}
-              onChange={(e) => gh.selectRepo(e.target.value)}
-              disabled={!gh.connected || gh.isLoadingRepos}
-            >
-              <option value="">
-                {!gh.connected
-                  ? 'Connect GitHub first'
-                  : gh.isLoadingRepos
-                    ? 'Loading repositories...'
-                    : 'Select a repository'}
-              </option>
-              {gh.repos.map((r) => (
-                <option key={r.fullName} value={r.fullName}>
-                  {r.fullName}{r.privateRepo ? ' (private)' : ''}
-                </option>
-              ))}
-            </select>
-            <div className="gc-help">
-              Choose a repository from your connected GitHub account.
-            </div>
-          </div>
-          <div className="gc-field">
-            <label className="gc-label" htmlFor="askai-github-branch">Branch</label>
-            <input
-              id="askai-github-branch"
-              className="gc-input"
-              placeholder="main"
-              value={gh.branch}
-              onChange={(e) => gh.setBranch(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="button-group" style={{ marginTop: 10 }}>
-          <button type="button" className="btn btn-primary" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
-            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
-            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
-            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
-          </button>
-        </div>
-      </CollapsibleSection>
 
       {/* Ask form */}
       <form onSubmit={handleQuery} className="askai-composer-card">
