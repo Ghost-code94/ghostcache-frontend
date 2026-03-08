@@ -54,7 +54,7 @@ function useIsDesktop(bp = '(min-width: 1200px)') {
   return isDesktop;
 }
 
-export default function MindMapTabPanel() {
+export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }) {
   const [mapId, setMapId] = useState(() => {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? Number(raw) : null;
@@ -91,6 +91,13 @@ export default function MindMapTabPanel() {
     if (id == null) localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, String(id));
   }, []);
+
+  useEffect(() => {
+    if (!syncNonce) return;
+    const nextId = Number(preferredMapId);
+    if (!Number.isInteger(nextId) || nextId <= 0) return;
+    setAndCacheMapId(nextId);
+  }, [syncNonce, preferredMapId, setAndCacheMapId]);
 
   const createDefault = useCallback(async () => {
     const created = await MindMapAPI.create('My Map', 'Central Idea');
