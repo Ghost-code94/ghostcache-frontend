@@ -10,6 +10,7 @@ import {
   listCollaborators as apiListCollaborators,
 } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
+import { useGithubIntegration } from '../openai-query/useGithubIntegration';
 import './MindMapTabPanel.css';
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
@@ -63,9 +64,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const [mapsList, setMapsList] = useState([]);
   const [mapTitle, setMapTitle] = useState('Mind Map');
   const [collaborators, setCollaborators] = useState([]);
-  const [githubRepo, setGithubRepo] = useState('');
-  const [githubBranch, setGithubBranch] = useState('main');
   const [savingMapSettings, setSavingMapSettings] = useState(false);
+  const gh = useGithubIntegration();
 
   // Inline feedback (replaces toasts)
   const [uiMessage, setUiMessage] = useState('');
@@ -159,8 +159,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (!alive) return;
 
         setMapTitle(dto.title || 'Mind Map');
-        setGithubRepo(String(dto.githubRepo || ''));
-        setGithubBranch(String(dto.githubBranch || 'main'));
+        gh.setRepo(String(dto.githubRepo || ''));
+        gh.setBranch(String(dto.githubBranch || 'main'));
         setNodes(dto.nodes || []);
         setEdges(dto.edges || []);
         baselineRef.current = {
@@ -184,8 +184,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (e?.status === 403 || e?.status === 404) {
           setAndCacheMapId(null);
           setMapTitle('Mind Map');
-          setGithubRepo('');
-          setGithubBranch('main');
+          gh.setRepo('');
+          gh.setBranch('main');
           setCollaborators([]);
           setUiMessage('You no longer have access to that map.');
           setPickerOpen(true);
@@ -197,7 +197,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     return () => {
       alive = false;
     };
-  }, [mapId, setNodes, setEdges, setAndCacheMapId]);
+  }, [mapId, setNodes, setEdges, setAndCacheMapId, gh]);
 
   const saveMapSettings = useCallback(async () => {
     if (!mapId) return;
@@ -206,18 +206,18 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     setUiMessage('');
     try {
       const dto = await MindMapAPI.updateSettings(mapId, {
-        githubRepo: githubRepo.trim(),
-        githubBranch: githubBranch.trim() || 'main',
+        githubRepo: String(gh.repo || '').trim(),
+        githubBranch: String(gh.branch || '').trim() || 'main',
       });
-      setGithubRepo(String(dto?.githubRepo || ''));
-      setGithubBranch(String(dto?.githubBranch || 'main'));
+      gh.setRepo(String(dto?.githubRepo || ''));
+      gh.setBranch(String(dto?.githubBranch || 'main'));
       setUiMessage('Map GitHub context saved.');
     } catch (e) {
       setUiError(e?.message || 'Failed to save map GitHub context.');
     } finally {
       setSavingMapSettings(false);
     }
-  }, [mapId, githubRepo, githubBranch]);
+  }, [mapId, gh]);
 
   const refreshCollaborators = useCallback(async () => {
     if (!mapId) return;
@@ -375,15 +375,15 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       setUiMessage('Map deleted.');
       setAndCacheMapId(null);
       setMapTitle('Mind Map');
-      setGithubRepo('');
-      setGithubBranch('main');
+      gh.setRepo('');
+      gh.setBranch('main');
       setCollaborators([]);
       setPickerOpen(true);
       refreshMapsList();
     } catch (e) {
       setUiError(e?.message || 'Failed to delete map.');
     }
-  }, [mapId, refreshMapsList, setAndCacheMapId]);
+  }, [mapId, refreshMapsList, setAndCacheMapId, gh]);
 
   const handleRenameInPicker = useCallback(
     async (m) => {
@@ -542,24 +542,50 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                       <div className="mmt-divider" />
                       <div className="mmt-fieldset">
                         <h4 className="mmt-subtitle">GitHub Context</h4>
+                        <div className="mmt-github-state">
+                          {gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'GitHub not connected'}
+                        </div>
                         <label className="mmt-field-label" htmlFor="map-github-repo-mobile">Repository</label>
-                        <input
+                        <select
                           id="map-github-repo-mobile"
                           className="mmt-input"
-                          type="text"
-                          placeholder="owner/repo"
-                          value={githubRepo}
-                          onChange={(e) => setGithubRepo(e.target.value)}
-                        />
+                          value={gh.repo}
+                          onChange={(e) => gh.selectRepo(e.target.value)}
+                          disabled={!gh.connected || gh.isLoadingRepos}
+                        >
+                          <option value="">
+                            {!gh.connected
+                              ? 'Connect GitHub first'
+                              : gh.isLoadingRepos
+                                ? 'Loading repositories...'
+                                : 'Select a repository'}
+                          </option>
+                          {gh.repos.map((r) => (
+                            <option key={r.fullName} value={r.fullName}>
+                              {r.fullName}{r.privateRepo ? ' (private)' : ''}
+                            </option>
+                          ))}
+                        </select>
                         <label className="mmt-field-label" htmlFor="map-github-branch-mobile">Branch</label>
                         <input
                           id="map-github-branch-mobile"
                           className="mmt-input"
                           type="text"
                           placeholder="main"
-                          value={githubBranch}
-                          onChange={(e) => setGithubBranch(e.target.value)}
+                          value={gh.branch}
+                          onChange={(e) => gh.setBranch(e.target.value)}
                         />
+                        <div className="mmt-actions mmt-actions--github">
+                          <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
+                            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
+                          </button>
+                          <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
+                            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
+                          </button>
+                          <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
+                            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+                          </button>
+                        </div>
                         <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
                           {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
                         </button>
@@ -580,8 +606,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         onClick={() => {
                           setAndCacheMapId(null);
                           setMapTitle('Mind Map');
-                          setGithubRepo('');
-                          setGithubBranch('main');
+                          gh.setRepo('');
+                          gh.setBranch('main');
                           setCollaborators([]);
                           setPickerOpen(true);
                           setUiMessage('Select a map to open…');
@@ -654,24 +680,50 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                       <div className="mmt-divider" />
                       <div className="mmt-fieldset">
                         <h4 className="mmt-subtitle">GitHub Context</h4>
+                        <div className="mmt-github-state">
+                          {gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'GitHub not connected'}
+                        </div>
                         <label className="mmt-field-label" htmlFor="map-github-repo-desktop">Repository</label>
-                        <input
+                        <select
                           id="map-github-repo-desktop"
                           className="mmt-input"
-                          type="text"
-                          placeholder="owner/repo"
-                          value={githubRepo}
-                          onChange={(e) => setGithubRepo(e.target.value)}
-                        />
+                          value={gh.repo}
+                          onChange={(e) => gh.selectRepo(e.target.value)}
+                          disabled={!gh.connected || gh.isLoadingRepos}
+                        >
+                          <option value="">
+                            {!gh.connected
+                              ? 'Connect GitHub first'
+                              : gh.isLoadingRepos
+                                ? 'Loading repositories...'
+                                : 'Select a repository'}
+                          </option>
+                          {gh.repos.map((r) => (
+                            <option key={r.fullName} value={r.fullName}>
+                              {r.fullName}{r.privateRepo ? ' (private)' : ''}
+                            </option>
+                          ))}
+                        </select>
                         <label className="mmt-field-label" htmlFor="map-github-branch-desktop">Branch</label>
                         <input
                           id="map-github-branch-desktop"
                           className="mmt-input"
                           type="text"
                           placeholder="main"
-                          value={githubBranch}
-                          onChange={(e) => setGithubBranch(e.target.value)}
+                          value={gh.branch}
+                          onChange={(e) => gh.setBranch(e.target.value)}
                         />
+                        <div className="mmt-actions mmt-actions--github">
+                          <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
+                            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
+                          </button>
+                          <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
+                            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
+                          </button>
+                          <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
+                            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+                          </button>
+                        </div>
                         <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
                           {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
                         </button>
@@ -692,8 +744,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         onClick={() => {
                           setAndCacheMapId(null);
                           setMapTitle('Mind Map');
-                          setGithubRepo('');
-                          setGithubBranch('main');
+                          gh.setRepo('');
+                          gh.setBranch('main');
                           setCollaborators([]);
                           setPickerOpen(true);
                           setUiMessage('Select a map to open…');
