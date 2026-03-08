@@ -114,7 +114,8 @@ export function useOpenAiQuery(options = {}) {
       });
 
       const effectiveQuestion = effectiveDrawingMode ? `/draw ${trimmed}` : trimmed;
-      const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}|${githubRepo ?? ''}|${githubBranch ?? ''}`;
+      const githubAllowed = githubConnected && !effectiveDrawingMode;
+      const cacheKey = `${effectiveQuestion}|${selectedMapName ?? ''}|${selectedMapId ?? ''}|${githubAllowed ? (githubRepo ?? '') : ''}|${githubAllowed ? (githubBranch ?? '') : ''}`;
 
       const cached = queryCache.current[cacheKey];
       if (cached) {
@@ -137,8 +138,8 @@ export function useOpenAiQuery(options = {}) {
         const body = {
           question: effectiveQuestion,
           ...(selectedMapName ? { mapName: selectedMapName } : {}),
-          ...(githubConnected && githubRepo ? { githubRepo } : {}),
-          ...(githubConnected && githubBranch ? { githubBranch } : {}),
+          ...(githubAllowed && githubRepo ? { githubRepo } : {}),
+          ...(githubAllowed && githubBranch ? { githubBranch } : {}),
         };
 
         const response = await apiFetch('chat', {
