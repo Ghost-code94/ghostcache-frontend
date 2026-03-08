@@ -27,7 +27,6 @@ export default function NodesLayer({
 }) {
   const [openNodeId, setOpenNodeId] = useState(null);
   const [objectiveByNode, setObjectiveByNode] = useState({});
-  const [targetEnvByNode, setTargetEnvByNode] = useState({});
   const [runByNode, setRunByNode] = useState({});
   const [busyByNode, setBusyByNode] = useState({});
   const pollingRef = useRef(false);
@@ -40,14 +39,6 @@ export default function NodesLayer({
   useEffect(() => {
     const live = new Set((nodes || []).map((n) => Number(n.id)));
     setObjectiveByNode((prev) => {
-      const next = {};
-      Object.keys(prev).forEach((k) => {
-        const id = Number(k);
-        if (live.has(id)) next[id] = prev[k];
-      });
-      return next;
-    });
-    setTargetEnvByNode((prev) => {
       const next = {};
       Object.keys(prev).forEach((k) => {
         const id = Number(k);
@@ -128,14 +119,12 @@ export default function NodesLayer({
       notify.error(`aac-node-objective-${nodeId}`, 'Node objective is required.');
       return;
     }
-    const targetEnv = String(targetEnvByNode[nodeId] || 'dev').trim();
     setNodeBusy(nodeId, true);
     try {
       const created = await createAacRun({
         mapId: Number(mapId),
         nodeId,
         objective,
-        targetEnv: targetEnv || null,
         idempotencyKey: `node-${mapId}-${nodeId}-${Date.now()}`,
       });
       setRunByNode((prev) => ({ ...prev, [nodeId]: created || null }));
@@ -190,7 +179,6 @@ export default function NodesLayer({
         const isOpen = openNodeId === nodeId;
         const isBusy = !!busyByNode[nodeId];
         const objective = objectiveByNode[nodeId] ?? String(n.text || '');
-        const targetEnv = targetEnvByNode[nodeId] ?? 'dev';
 
         return (
           <div
@@ -283,24 +271,6 @@ export default function NodesLayer({
                       }
                       rows={3}
                     />
-
-                    <div className="mm-node__aacRow">
-                      <label className="mm-node__aacLabel" htmlFor={`aac-target-${nodeId}`}>
-                        Env
-                      </label>
-                      <select
-                        id={`aac-target-${nodeId}`}
-                        className="mm-node__aacEnv"
-                        value={targetEnv}
-                        onChange={(e) =>
-                          setTargetEnvByNode((prev) => ({ ...prev, [nodeId]: e.target.value }))
-                        }
-                      >
-                        <option value="dev">dev</option>
-                        <option value="staging">staging</option>
-                        <option value="prod">prod</option>
-                      </select>
-                    </div>
 
                     <div className="mm-node__aacActions">
                       <button

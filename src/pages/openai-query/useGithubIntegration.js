@@ -100,16 +100,17 @@ export function useGithubIntegration() {
     }
   }, []);
 
-  const saveRepoSettings = useCallback(async () => {
-    const normalizedRepo = normalizeRepo(repo);
+  const saveRepoSettings = useCallback(async (opts = {}) => {
+    const { repo: repoOverride, branch: branchOverride, silent = false } = opts;
+    const normalizedRepo = normalizeRepo(repoOverride ?? repo);
     if (!normalizedRepo) {
-      notify.warn('github-repo-invalid', 'Use owner/repo or a full github.com URL.');
+      if (!silent) notify.warn('github-repo-invalid', 'Use owner/repo or a full github.com URL.');
       return;
     }
 
     setIsSavingRepo(true);
     try {
-      const normalizedBranch = normalizeBranch(branch);
+      const normalizedBranch = normalizeBranch(branchOverride ?? branch);
       await apiFetch('integrations/github/repo', {
         method: 'POST',
         body: {
@@ -119,10 +120,13 @@ export function useGithubIntegration() {
       });
       setRepo(normalizedRepo);
       setBranch(normalizedBranch);
-      notify.success('github-repo-saved', 'GitHub repo settings saved.');
+      if (!silent) notify.success('github-repo-saved', 'GitHub repo settings saved.');
     } catch (err) {
-      const msg = err?.message || 'Failed to save GitHub repo settings.';
-      notify.error('github-repo-save-failed', msg);
+      if (!silent) {
+        const msg = err?.message || 'Failed to save GitHub repo settings.';
+        notify.error('github-repo-save-failed', msg);
+      }
+      throw err;
     } finally {
       setIsSavingRepo(false);
     }
