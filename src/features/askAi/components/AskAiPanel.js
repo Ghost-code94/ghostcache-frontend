@@ -50,7 +50,9 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     githubConnected: gh.connected,
   });
 
-  const active = agentEnabled ? agent : legacy;
+  // Draw/map mutation currently relies on legacy /chat + /draw pipeline.
+  // Keep agent mode for non-drawing queries.
+  const active = agentEnabled && !isDrawingMode ? agent : legacy;
 
   const {
     question,
