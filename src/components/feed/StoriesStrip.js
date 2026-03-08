@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import StoryViewer from '../../pages/StoryViewer';
 import { useAcceptedConnections } from '../../pages/accepted-connections/useAcceptedConnections';
 import { apiFetch } from '../../utils/api';
+import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import './StoriesStrip.css';
 
@@ -19,6 +20,7 @@ import './StoriesStrip.css';
  */
 
 export default function StoriesStrip() {
+  const { user } = useContext(AuthContext);
   const { cacheBustValues } = useContext(WebSocketContext);
   const { connections, isLoading } = useAcceptedConnections();
   const [summaries, setSummaries] = useState([]);
@@ -41,14 +43,28 @@ export default function StoriesStrip() {
   }, []);
 
   useEffect(() => {
-    const ids = (connections || []).map(c => Number(c.id)).filter(Boolean);
+    const ids = [
+      ...(connections || []).map(c => Number(c.id)),
+      Number(user?.id || 0),
+    ].filter(Boolean);
     if (ids.length) fetchSummaries(ids);
     else setSummaries([]);
-  }, [connections, fetchSummaries]);
+  }, [connections, user?.id, fetchSummaries]);
 
   const items = useMemo(() => {
     const byId = Object.fromEntries((summaries || []).map(s => [String(s.userId), s]));
-    const merged = (connections || []).map(c => {
+    const basePeople = [
+      ...(connections || []),
+      ...(user?.id ? [{
+        id: user.id,
+        name: user.name || user.displayName || user.username || 'You',
+        avatarUrl: user.avatarUrl || '/default-avatar.jpg',
+      }] : []),
+    ];
+    const dedupPeople = Array.from(
+      new Map(basePeople.map((p) => [String(p.id), p])).values()
+    );
+    const merged = dedupPeople.map(c => {
       const s = byId[String(c.id)] || {};
       const userIdStr = String(c.id);
       const baseUrl = c.avatarUrl || c.photoUrl || '/default-avatar.jpg';
@@ -74,7 +90,7 @@ export default function StoriesStrip() {
         if (a.latestAt || b.latestAt) return a.latestAt ? -1 : 1;
         return (a.name || '').localeCompare(b.name || '');
       });
-  }, [connections, summaries, cacheBustValues]);
+  }, [connections, user, summaries, cacheBustValues]);
 
   // Skeleton while loading connections (nice UX)
   if (isLoading) {
