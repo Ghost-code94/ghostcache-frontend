@@ -26,6 +26,29 @@ export default function StoriesStrip() {
   const [summaries, setSummaries] = useState([]);
   const [openUserId, setOpenUserId] = useState(null);
 
+  const fetchSummariesFallback = useCallback(async (ids) => {
+    const rows = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const resp = await apiFetch(`stories/${id}`, { method: 'GET' });
+          const stories = Array.isArray(resp?.data) ? resp.data : [];
+          if (!stories.length) {
+            return { userId: Number(id), hasActive: false, latestAt: null, seen: true };
+          }
+          const latest = stories
+            .map((s) => s?.createdAt)
+            .filter(Boolean)
+            .sort()
+            .pop() || null;
+          return { userId: Number(id), hasActive: true, latestAt: latest, seen: false };
+        } catch {
+          return { userId: Number(id), hasActive: false, latestAt: null, seen: true };
+        }
+      })
+    );
+    setSummaries(rows);
+  }, []);
+
   const fetchSummaries = useCallback(async (ids) => {
     if (!ids?.length) { setSummaries([]); return; }
     try {
@@ -35,12 +58,16 @@ export default function StoriesStrip() {
       });
       // be flexible with ApiResponse vs raw object
       const data = resp?.summaries || resp?.data?.summaries || [];
-      setSummaries(Array.isArray(data) ? data : []);
+      if (Array.isArray(data) && data.length > 0) {
+        setSummaries(data);
+        return;
+      }
+      await fetchSummariesFallback(ids);
     } catch (e) {
       console.error('stories/summary failed:', e);
-      setSummaries([]);
+      await fetchSummariesFallback(ids);
     }
-  }, []);
+  }, [fetchSummariesFallback]);
 
   useEffect(() => {
     const ids = [
