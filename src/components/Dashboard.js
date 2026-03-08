@@ -1,5 +1,5 @@
 // src/pages/Dashboard.js
-import React, { useContext, useEffect, useState, useCallback } from 'react';
+import React, { useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import './Dashboard.css';
 import { useNavigate } from 'react-router-dom';
 
@@ -47,6 +47,16 @@ function Dashboard() {
 
   // Tabs — default to Mind Map first
   const [activeTab, setActiveTab] = useState('mind-map');
+  const [mindMapSyncNonce, setMindMapSyncNonce] = useState(0);
+
+  const handleTabChange = useCallback((nextTab) => {
+    setActiveTab((prev) => {
+      if (nextTab === 'mind-map' && prev === 'ask-ai') {
+        setMindMapSyncNonce((n) => n + 1);
+      }
+      return nextTab;
+    });
+  }, []);
 
   // Drawing Mode (Ask AI)
   const [isDrawingMode, setIsDrawingMode] = useState(false);
@@ -251,10 +261,17 @@ function Dashboard() {
     cacheBustValues,
   };
 
+  const selectedMapIdForMindMap = useMemo(() => {
+    const m = userMaps.find((x) => x?.title === selectedMapName);
+    return m?.id ?? null;
+  }, [userMaps, selectedMapName]);
+
   const mindMapProps = {
     centralUser,
     connectedUsers,
     onViewStory: handleViewStory,
+    preferredMapId: selectedMapIdForMindMap,
+    syncNonce: mindMapSyncNonce,
   };
 
   // Ask AI props (pass Drawing Mode + selected map name)
@@ -277,7 +294,7 @@ function Dashboard() {
               {/* 1) Mind Map (first) */}
               <button
                 className={`tab-button ${activeTab === 'mind-map' ? 'active' : ''}`}
-                onClick={() => setActiveTab('mind-map')}
+                onClick={() => handleTabChange('mind-map')}
                 aria-selected={activeTab === 'mind-map'}
                 role="tab"
                 id="tab-mind-map"
@@ -289,7 +306,7 @@ function Dashboard() {
               {/* 2) Shared Feed (second) — uses LiveFeedTabPanel UI */}
               <button
                 className={`tab-button ${activeTab === 'shared-feed' ? 'active' : ''}`}
-                onClick={() => setActiveTab('shared-feed')}
+                onClick={() => handleTabChange('shared-feed')}
                 aria-selected={activeTab === 'shared-feed'}
                 role="tab"
                 id="shared-feed"
@@ -301,7 +318,7 @@ function Dashboard() {
               {/* 3) Feed (third) */}
               <button
                 className={`tab-button ${activeTab === 'feed' ? 'active' : ''}`}
-                onClick={() => setActiveTab('feed')}
+                onClick={() => handleTabChange('feed')}
                 aria-selected={activeTab === 'feed'}
                 role="tab"
                 id="tab-feed"
@@ -313,7 +330,7 @@ function Dashboard() {
               {/* 4) Ask Ai (last) */}
               <button
                 className={`tab-button ${activeTab === 'ask-ai' ? 'active' : ''}`}
-                onClick={() => setActiveTab('ask-ai')}
+                onClick={() => handleTabChange('ask-ai')}
                 aria-selected={activeTab === 'ask-ai'}
                 role="tab"
                 id="tab-ask-ai"
