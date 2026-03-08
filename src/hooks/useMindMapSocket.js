@@ -114,8 +114,7 @@ export function useMindMapSocket(mapId) {
       r.includes('unauthorized') ||
       r.includes('duplicate') ||        // server duplicate eviction
       r.includes('unmount') ||          // **new**: client intentional
-      r.includes('map switch') ||       // **new**: client intentional
-      r.includes('page hide')           // **new**: client intentional
+      r.includes('map switch')          // **new**: client intentional
     );
   };
   const isTerminalCode = (code) => {
@@ -447,17 +446,14 @@ export function useMindMapSocket(mapId) {
       }, ms);
     };
 
-    // Close politely when tab is hidden/unloading to reduce ghost peers
+    // Close on unload only; keep socket alive across tab visibility changes.
     const tidyClose = () => {
       intentionalCloseRef.current = true; // **mark intentional**
-      try { wsRef.current?.close(1000, 'page hide'); } catch {}
+      try { wsRef.current?.close(1000, 'unload'); } catch {}
     };
-    const onVis = () => { if (document.visibilityState === 'hidden') tidyClose(); };
     window.addEventListener('beforeunload', tidyClose);
-    document.addEventListener('visibilitychange', onVis);
 
     return () => {
-      document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('beforeunload', tidyClose);
       clearTimeout(reconnect.current.timer);
       intentionalCloseRef.current = true; // **mark intentional unmount**
