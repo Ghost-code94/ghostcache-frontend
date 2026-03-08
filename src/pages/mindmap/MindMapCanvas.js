@@ -21,6 +21,7 @@ const LONG_PRESS_CANCEL_MOVE_PX_TOUCH = 2; // cancel long-press as soon as finge
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 3.0;
 const WHEEL_ZOOM_STEP = 1.1;     // zoom speed per wheel "notch"
+const INTERACTIVE_TARGET_SELECTOR = 'textarea, input, button, select, option, a, [contenteditable="true"]';
 
 // ────────────────────────────────────────────────────────────────
 // Anti-overlap seater (world units)
@@ -389,6 +390,10 @@ export default function MindMapCanvas({
 
   const onNodePointerDown = (id) => (e) => {
     if (readOnly) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest(INTERACTIVE_TARGET_SELECTOR)) {
+      return;
+    }
     if (e.pointerType === 'touch') e.preventDefault();
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     startNodeGesture(id, e);
