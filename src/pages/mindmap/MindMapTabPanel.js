@@ -63,6 +63,9 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const [mapsList, setMapsList] = useState([]);
   const [mapTitle, setMapTitle] = useState('Mind Map');
   const [collaborators, setCollaborators] = useState([]);
+  const [githubRepo, setGithubRepo] = useState('');
+  const [githubBranch, setGithubBranch] = useState('main');
+  const [savingMapSettings, setSavingMapSettings] = useState(false);
 
   // Inline feedback (replaces toasts)
   const [uiMessage, setUiMessage] = useState('');
@@ -156,6 +159,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (!alive) return;
 
         setMapTitle(dto.title || 'Mind Map');
+        setGithubRepo(String(dto.githubRepo || ''));
+        setGithubBranch(String(dto.githubBranch || 'main'));
         setNodes(dto.nodes || []);
         setEdges(dto.edges || []);
         baselineRef.current = {
@@ -179,6 +184,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (e?.status === 403 || e?.status === 404) {
           setAndCacheMapId(null);
           setMapTitle('Mind Map');
+          setGithubRepo('');
+          setGithubBranch('main');
           setCollaborators([]);
           setUiMessage('You no longer have access to that map.');
           setPickerOpen(true);
@@ -191,6 +198,26 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       alive = false;
     };
   }, [mapId, setNodes, setEdges, setAndCacheMapId]);
+
+  const saveMapSettings = useCallback(async () => {
+    if (!mapId) return;
+    setSavingMapSettings(true);
+    setUiError('');
+    setUiMessage('');
+    try {
+      const dto = await MindMapAPI.updateSettings(mapId, {
+        githubRepo: githubRepo.trim(),
+        githubBranch: githubBranch.trim() || 'main',
+      });
+      setGithubRepo(String(dto?.githubRepo || ''));
+      setGithubBranch(String(dto?.githubBranch || 'main'));
+      setUiMessage('Map GitHub context saved.');
+    } catch (e) {
+      setUiError(e?.message || 'Failed to save map GitHub context.');
+    } finally {
+      setSavingMapSettings(false);
+    }
+  }, [mapId, githubRepo, githubBranch]);
 
   const refreshCollaborators = useCallback(async () => {
     if (!mapId) return;
@@ -348,6 +375,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       setUiMessage('Map deleted.');
       setAndCacheMapId(null);
       setMapTitle('Mind Map');
+      setGithubRepo('');
+      setGithubBranch('main');
       setCollaborators([]);
       setPickerOpen(true);
       refreshMapsList();
@@ -507,9 +536,34 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                       <button className="mmt-btn" onClick={renameCurrent}>
                         Rename
                       </button>
-                      <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
-                        Delete
-                      </button>
+                        <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
+                          Delete
+                        </button>
+                      <div className="mmt-divider" />
+                      <div className="mmt-fieldset">
+                        <h4 className="mmt-subtitle">GitHub Context</h4>
+                        <label className="mmt-field-label" htmlFor="map-github-repo-mobile">Repository</label>
+                        <input
+                          id="map-github-repo-mobile"
+                          className="mmt-input"
+                          type="text"
+                          placeholder="owner/repo"
+                          value={githubRepo}
+                          onChange={(e) => setGithubRepo(e.target.value)}
+                        />
+                        <label className="mmt-field-label" htmlFor="map-github-branch-mobile">Branch</label>
+                        <input
+                          id="map-github-branch-mobile"
+                          className="mmt-input"
+                          type="text"
+                          placeholder="main"
+                          value={githubBranch}
+                          onChange={(e) => setGithubBranch(e.target.value)}
+                        />
+                        <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
+                          {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
+                        </button>
+                      </div>
                       <div className="mmt-divider" />
                       <button className="mmt-btn" onClick={onShare}>
                         Share
@@ -526,6 +580,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         onClick={() => {
                           setAndCacheMapId(null);
                           setMapTitle('Mind Map');
+                          setGithubRepo('');
+                          setGithubBranch('main');
                           setCollaborators([]);
                           setPickerOpen(true);
                           setUiMessage('Select a map to open…');
@@ -596,6 +652,31 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         Delete
                       </button>
                       <div className="mmt-divider" />
+                      <div className="mmt-fieldset">
+                        <h4 className="mmt-subtitle">GitHub Context</h4>
+                        <label className="mmt-field-label" htmlFor="map-github-repo-desktop">Repository</label>
+                        <input
+                          id="map-github-repo-desktop"
+                          className="mmt-input"
+                          type="text"
+                          placeholder="owner/repo"
+                          value={githubRepo}
+                          onChange={(e) => setGithubRepo(e.target.value)}
+                        />
+                        <label className="mmt-field-label" htmlFor="map-github-branch-desktop">Branch</label>
+                        <input
+                          id="map-github-branch-desktop"
+                          className="mmt-input"
+                          type="text"
+                          placeholder="main"
+                          value={githubBranch}
+                          onChange={(e) => setGithubBranch(e.target.value)}
+                        />
+                        <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
+                          {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
+                        </button>
+                      </div>
+                      <div className="mmt-divider" />
                       <button className="mmt-btn" onClick={onShare}>
                         Share
                       </button>
@@ -611,6 +692,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         onClick={() => {
                           setAndCacheMapId(null);
                           setMapTitle('Mind Map');
+                          setGithubRepo('');
+                          setGithubBranch('main');
                           setCollaborators([]);
                           setPickerOpen(true);
                           setUiMessage('Select a map to open…');
