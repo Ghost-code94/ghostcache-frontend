@@ -219,6 +219,18 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     }
   }, [mapId, gh]);
 
+  const handleGithubRepoSelect = useCallback(async (nextRepoRaw) => {
+    gh.selectRepo(nextRepoRaw);
+    const normalized = String(nextRepoRaw || '').trim();
+    const matched = gh.repos.find((r) => r.fullName === normalized);
+    const nextBranch = matched?.defaultBranch || gh.branch || 'main';
+    try {
+      await gh.saveRepoSettings({ repo: normalized, branch: nextBranch, silent: true });
+    } catch (e) {
+      setUiError(e?.message || 'Failed to persist GitHub repository selection.');
+    }
+  }, [gh]);
+
   const refreshCollaborators = useCallback(async () => {
     if (!mapId) return;
     try {
@@ -550,7 +562,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                           id="map-github-repo-mobile"
                           className="mmt-input"
                           value={gh.repo}
-                          onChange={(e) => gh.selectRepo(e.target.value)}
+                          onChange={(e) => handleGithubRepoSelect(e.target.value)}
                           disabled={!gh.connected || gh.isLoadingRepos}
                         >
                           <option value="">
@@ -688,7 +700,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                           id="map-github-repo-desktop"
                           className="mmt-input"
                           value={gh.repo}
-                          onChange={(e) => gh.selectRepo(e.target.value)}
+                          onChange={(e) => handleGithubRepoSelect(e.target.value)}
                           disabled={!gh.connected || gh.isLoadingRepos}
                         >
                           <option value="">
