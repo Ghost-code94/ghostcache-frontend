@@ -652,6 +652,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
 
       {!!mapId && (
         <MindMapCanvas
+          mapId={mapId}
           nodes={nodes}
           edges={edges}
           onAddNode={onAddNode}

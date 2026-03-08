@@ -69,6 +69,7 @@ function spiralFindFree(occ, baseX, baseY, w, h) {
 }
 
 export default function MindMapCanvas({
+  mapId,
   nodes,
   edges,
   onAddNode,
@@ -889,6 +890,7 @@ export default function MindMapCanvas({
           />
 
           <NodesLayer
+            mapId={mapId}
             nodes={nodes}
             readOnly={readOnly}
             isTouchDevice={isTouchDevice}
