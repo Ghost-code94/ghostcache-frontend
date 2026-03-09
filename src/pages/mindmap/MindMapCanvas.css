@@ -193,6 +193,7 @@
 
 .mm-node__aacToggle {
   margin-left: auto;
+  margin-right: 34px; /* reserve space for absolute delete button */
   height: 22px;
   min-width: 42px;
   padding: 0 8px;
