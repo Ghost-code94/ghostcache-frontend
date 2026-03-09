@@ -259,6 +259,13 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const onAddNode = useCallback((payload) => addNode(payload), [addNode]);
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch), [updateNode]);
   const onDeleteNode = useCallback((id) => deleteNode(id), [deleteNode]);
+  const onToolbarAddNode = useCallback(() => {
+    if (!mapId) return;
+    const last = Array.isArray(nodes) && nodes.length ? nodes[nodes.length - 1] : null;
+    const x = Math.round((last?.x ?? 0) + 220);
+    const y = Math.round(last?.y ?? 0);
+    onAddNode({ text: 'New Node', x, y, parentId: null });
+  }, [mapId, nodes, onAddNode]);
 
   const onAddEdge = useCallback(
     ({ fromId, toId }) => {
@@ -515,6 +522,15 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
           <div className="mmt-title__meta" aria-live="polite">
             <span title="WebSocket status">WS: {status}</span>
             <span title="Connected peers">Peers: {peers.length}</span>
+            {!!mapId && (
+              <button
+                type="button"
+                className="mmt-meta-btn"
+                onClick={onToolbarAddNode}
+              >
+                Add Node
+              </button>
+            )}
           </div>
           <Banner />
         </div>
