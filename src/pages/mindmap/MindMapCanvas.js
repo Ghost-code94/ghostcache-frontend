@@ -13,7 +13,6 @@ const DRAG_START_PX   = 6;       // start dragging node after this move
 const CANVAS_DRAG_START_PX_TOUCH = 2; // touch pan should start almost immediately
 const TAP_MAX_MOVE    = 6;       // treat as tap if moved less than this
 const TAP_MAX_MS      = 250;     // tap time window
-const DOUBLE_TAP_MS   = 300;     // double-tap detection on canvas (touch)
 
 // View (pan/zoom) limits
 const MIN_SCALE = 0.25;
@@ -144,8 +143,6 @@ export default function MindMapCanvas({
     panStartTy: 0,
     pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy, worldAtFocal }
   });
-
-  const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
 
   const isTouchDevice =
     typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number'
@@ -617,26 +614,8 @@ export default function MindMapCanvas({
     if (readOnly) return;
     if (e.target !== e.currentTarget) return;
 
-    const now = performance.now();
-    const dt  = now - g.downAt;
-    const movedDist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
-
-    if (g.pointerType === 'touch' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
-      const last = lastTapRef.current;
-      const local = toLocal(e.clientX, e.clientY);
-      const timeOk = now - last.t <= DOUBLE_TAP_MS;
-      const spatialOk = Math.hypot(local.x - last.x, local.y - last.y) <= TAP_MAX_MOVE;
-      if (timeOk && spatialOk) {
-        const w = localToWorld(local.x, local.y);
-        if (onAddNode) onAddNode({ text: 'New Node', x: w.x, y: w.y, parentId: null });
-        lastTapRef.current = { t: 0, x: 0, y: 0 };
-      } else {
-        lastTapRef.current = { t: now, x: local.x, y: local.y };
-      }
-    }
-
     gestureRef.current.target = 'none';
-  }, [localToWorld, onAddNode, readOnly, toLocal]);
+  }, [readOnly]);
 
   const onPointerCancel = useCallback(() => {
     setRubber(null);
