@@ -75,7 +75,11 @@ export const apiFetch = async (endpoint, options = {}) => {
     ...rest
   } = options;
 
-  const apiUrl = import.meta.env.REACT_APP_API_URL;
+  const configuredApiUrl = import.meta.env.REACT_APP_API_URL;
+  const apiUrl =
+    typeof configuredApiUrl === 'string' && configuredApiUrl.trim() !== ''
+      ? configuredApiUrl
+      : '/api';
   const url = joinUrl(apiUrl, endpoint);
   const csrfPath = csrfBootstrapPath(apiUrl);
 
@@ -169,6 +173,13 @@ export const apiFetch = async (endpoint, options = {}) => {
 
   const parseOk = async () => {
     if (rawText) return response.text(); // caller expects raw text (e.g., markdown)
+    // Guard against SPA fallback responses when API base URL is misconfigured.
+    if (contentType.includes('text/html')) {
+      throw Object.assign(new Error('Invalid API response (HTML) - check API base URL/proxy configuration.'), {
+        status: response.status || 502,
+        errorCode: 'INVALID_API_RESPONSE',
+      });
+    }
     if (isJson) return response.json().catch(() => ({}));
     // Fallback: try text, return { message } if present
     const t = await response.text().catch(() => '');
