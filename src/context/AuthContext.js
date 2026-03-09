@@ -158,17 +158,20 @@ export const AuthProvider = ({ children }) => {
   // Sign up
   const signup = async (formData) => {
     try {
-      await apiFetch('create_account', {
+      const data = await apiFetch('create_account', {
         method: 'POST',
         body: formData,
       });
-      // Optionally re-check auth
-      const authedUser = await checkAuth({ strict: true });
-      if (!authedUser) {
-        return { success: false, error: 'Unable to establish session. Please try again.' };
-      }
-      navigate('/dashboard');
-      return { success: true };
+      // Account creation does not imply an authenticated session in email-verified flow.
+      // Keep UI logged-out and let caller guide user to login after verification.
+      authCheckSeq.current += 1;
+      setUser(null);
+      setAuthKnown(true);
+      setLoading(false);
+      return {
+        success: true,
+        message: data?.message || 'Account created successfully. Please verify your email before logging in.',
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }

@@ -47,6 +47,12 @@ export function useLandingAuth() {
       const result = await signup(formData);
       if (result.success) {
         setShowCreateAccount(false);
+        setLoginData((prev) => ({ ...prev, email: formData.email }));
+        setLoginResponseMessage(
+          result.message || 'Account created. Please verify your email, then log in.'
+        );
+        setShowResendVerification(false);
+        setShowLogin(true);
       } else {
         const msg = result.error || 'Failed to create account.';
         setCreateResponseMessage(msg);
