@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   saveAgentResponse,
   getAgentResponses,
@@ -7,12 +8,28 @@ import {
 
 describe('responseStore', () => {
   beforeEach(() => {
-    window.localStorage.clear();
-    jest.spyOn(Date, 'now').mockReturnValue(1700000000000);
+    const store = new Map();
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => {
+          store.set(String(k), String(v));
+        },
+        removeItem: (k) => {
+          store.delete(String(k));
+        },
+        clear: () => {
+          store.clear();
+        },
+      },
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('saves and returns responses in newest-first order', () => {
