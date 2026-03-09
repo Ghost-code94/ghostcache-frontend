@@ -136,6 +136,18 @@ export const AuthProvider = ({ children }) => {
       navigate('/dashboard');
       return { success: true };
     } catch (error) {
+      // Ensure a failed login attempt never preserves a previous authenticated UI state.
+      authCheckSeq.current += 1;
+      setUser(null);
+      setAuthKnown(true);
+      setLoading(false);
+
+      try {
+        await apiFetch('logout', { method: 'POST' });
+      } catch (_) {
+        // Best effort only; server may already have no active session.
+      }
+
       if (error.errorCode === 'UNVERIFIED_EMAIL') {
         return { success: false, error: 'unverified_email' };
       }
