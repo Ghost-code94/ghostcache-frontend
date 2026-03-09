@@ -28,8 +28,9 @@ function hasEdgeUndirected(edges = [], a, b) {
 
 /** Build absolute share URL from server payload. */
 export function buildShareUrl(res) {
-  if (!res?.shareUrlPath) return null;
-  let path = res.shareUrlPath || '';
+  let path = res?.shareUrlPath || '';
+  if (!path && res?.shareToken) path = `/maps/view/${encodeURIComponent(res.shareToken)}`;
+  if (!path) return null;
   if (path.startsWith('/api/')) path = path.replace(/^\/api\//, '/');
   const base = typeof window !== 'undefined' ? window.location.origin : '';
   return `${base}${path}`;
