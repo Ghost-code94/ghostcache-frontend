@@ -147,6 +147,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+  padding-right: 42px; /* reserve lane for absolute delete button */
 }
 
 .mm-node__pill {
@@ -207,7 +208,6 @@
 
 .mm-node__aacToggle {
   margin-left: auto;
-  margin-right: 34px; /* reserve space for absolute delete button */
   height: 22px;
   min-width: 42px;
   padding: 0 8px;
