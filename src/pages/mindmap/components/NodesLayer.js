@@ -6,6 +6,7 @@ import {
   cancelAacRun,
   createAacRun,
   getAacRun,
+  listAacRuns,
 } from '../../../features/askAi/api/askAiApi';
 
 const AAC_TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
@@ -55,6 +56,43 @@ export default function NodesLayer({
       return next;
     });
   }, [nodes]);
+
+  useEffect(() => {
+    const numericMapId = Number(mapId || 0);
+    const liveNodeIds = new Set((nodes || []).map((n) => Number(n.id)).filter((id) => id > 0));
+    if (numericMapId <= 0 || liveNodeIds.size === 0) return undefined;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const runs = await listAacRuns({ mapId: numericMapId, limit: 500 });
+        if (cancelled || !Array.isArray(runs) || runs.length === 0) return;
+        const latestByNode = {};
+        runs.forEach((run) => {
+          const nodeId = Number(run?.nodeId || 0);
+          if (!nodeId || !liveNodeIds.has(nodeId)) return;
+          if (!latestByNode[nodeId]) latestByNode[nodeId] = run;
+        });
+        if (cancelled) return;
+        if (!Object.keys(latestByNode).length) return;
+        setRunByNode((prev) => {
+          const next = { ...prev };
+          Object.entries(latestByNode).forEach(([key, incoming]) => {
+            const nodeId = Number(key);
+            const existing = next[nodeId];
+            if (!existing || Number(incoming?.runId || 0) >= Number(existing?.runId || 0)) {
+              next[nodeId] = incoming;
+            }
+          });
+          return next;
+        });
+      } catch (_) {}
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapId, nodes]);
 
   useEffect(() => {
     const runIds = Object.values(runByNode)
@@ -119,6 +157,13 @@ export default function NodesLayer({
       notify.error(`aac-node-objective-${nodeId}`, 'Node objective is required.');
       return;
     }
+    const existingRun = runByNode[nodeId];
+    const objectiveNorm = objective.toLowerCase();
+    const existingObjectiveNorm = String(existingRun?.objective || '').trim().toLowerCase();
+    if (String(existingRun?.status || '').toLowerCase() === 'succeeded' && objectiveNorm === existingObjectiveNorm) {
+      notify.error(`aac-node-duplicate-${nodeId}`, 'This objective already succeeded for this node.');
+      return;
+    }
     setNodeBusy(nodeId, true);
     try {
       const created = await createAacRun({
@@ -179,6 +224,11 @@ export default function NodesLayer({
         const isOpen = openNodeId === nodeId;
         const isBusy = !!busyByNode[nodeId];
         const objective = objectiveByNode[nodeId] ?? String(n.text || '');
+        const objectiveNorm = String(objective || '').trim().toLowerCase();
+        const runObjectiveNorm = String(run?.objective || '').trim().toLowerCase();
+        const hasSucceeded = String(run?.status || '').toLowerCase() === 'succeeded';
+        const isCompletedObjective = hasSucceeded && objectiveNorm && objectiveNorm === runObjectiveNorm;
+        const executeDisabled = isBusy || isCompletedObjective;
 
         return (
           <div
@@ -200,6 +250,12 @@ export default function NodesLayer({
               <div className="mm-node__meta">
                 {readOnly ? 'View only' : (isTouchDevice ? 'Tap to connect' : '⇧ click to connect')}
               </div>
+              {isCompletedObjective && (
+                <div className="mm-node__statusSuccess" title="AAC objective completed">
+                  <span className="mm-node__statusSuccessMark" aria-hidden="true">✓</span>
+                  <span>Done</span>
+                </div>
+              )}
               {!readOnly && (
                 <button
                   type="button"
@@ -276,10 +332,10 @@ export default function NodesLayer({
                       <button
                         type="button"
                         className="mm-node__aacBtn mm-node__aacBtn--primary"
-                        disabled={isBusy}
+                        disabled={executeDisabled}
                         onClick={() => executeNode(n)}
                       >
-                        {isBusy ? 'Working…' : 'Execute'}
+                        {isBusy ? 'Working…' : (isCompletedObjective ? 'Completed' : 'Execute')}
                       </button>
                       {run?.status === 'needs_approval' && (
                         <button
@@ -308,6 +364,12 @@ export default function NodesLayer({
                         <span>Run #{run.runId}</span>
                         <span className="mm-node__aacDot">·</span>
                         <span>{run.status || 'unknown'}</span>
+                        {isCompletedObjective ? (
+                          <>
+                            <span className="mm-node__aacDot">·</span>
+                            <span>Objective complete</span>
+                          </>
+                        ) : null}
                         {run?.prUrl ? (
                           <>
                             <span className="mm-node__aacDot">·</span>

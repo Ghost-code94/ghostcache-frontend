@@ -2,6 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createAacRun,
   getAacRun,
+  listAacRuns,
   approveAacRun,
   cancelAacRun,
   listAacRunEvents,
@@ -67,6 +68,7 @@ describe('askAiApi AAC path', () => {
 
     await createAacRun({ mapId: 12, objective: 'ship v1' });
     await getAacRun(44);
+    await listAacRuns({ mapId: 12, nodeId: 8, limit: 50 });
     await approveAacRun(44);
     await cancelAacRun(44);
     await listAacRunEvents(44, 91);
@@ -76,15 +78,16 @@ describe('askAiApi AAC path', () => {
       body: { mapId: 12, objective: 'ship v1' },
     });
     expect(apiFetch).toHaveBeenNthCalledWith(2, 'agent/aac/runs/44');
-    expect(apiFetch).toHaveBeenNthCalledWith(3, 'agent/aac/runs/44/approve', {
+    expect(apiFetch).toHaveBeenNthCalledWith(3, 'agent/aac/runs?mapId=12&nodeId=8&limit=50');
+    expect(apiFetch).toHaveBeenNthCalledWith(4, 'agent/aac/runs/44/approve', {
       method: 'POST',
       body: {},
     });
-    expect(apiFetch).toHaveBeenNthCalledWith(4, 'agent/aac/runs/44/cancel', {
+    expect(apiFetch).toHaveBeenNthCalledWith(5, 'agent/aac/runs/44/cancel', {
       method: 'POST',
       body: {},
     });
-    expect(apiFetch).toHaveBeenNthCalledWith(5, 'agent/aac/runs/44/events?afterId=91');
+    expect(apiFetch).toHaveBeenNthCalledWith(6, 'agent/aac/runs/44/events?afterId=91');
   });
 
   it('omits afterId when missing or invalid', async () => {

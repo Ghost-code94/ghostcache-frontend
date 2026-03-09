@@ -20,6 +20,18 @@ export async function getAacRun(runId) {
   return apiFetch(`agent/aac/runs/${runId}`);
 }
 
+export async function listAacRuns({ mapId, nodeId, limit } = {}) {
+  const query = new URLSearchParams();
+  const normalizedMapId = Number(mapId);
+  if (normalizedMapId > 0) query.set('mapId', String(normalizedMapId));
+  const normalizedNodeId = Number(nodeId);
+  if (normalizedNodeId > 0) query.set('nodeId', String(normalizedNodeId));
+  const normalizedLimit = Number(limit);
+  if (normalizedLimit > 0) query.set('limit', String(normalizedLimit));
+  const suffix = query.toString();
+  return apiFetch(`agent/aac/runs${suffix ? `?${suffix}` : ''}`);
+}
+
 export async function approveAacRun(runId) {
   return apiFetch(`agent/aac/runs/${runId}/approve`, {
     method: 'POST',
