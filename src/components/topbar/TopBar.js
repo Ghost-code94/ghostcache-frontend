@@ -107,6 +107,7 @@ function TopBar({ onSearchUsers, connectionStatus }) {
             onClose={() => s.setNotificationsActive(false)}
             onMarkRead={s.handleMarkAsRead}
             onMarkAll={s.handleMarkAllAsRead}
+            onOpenNotification={s.handleOpenNotification}
           />
         )}
 
