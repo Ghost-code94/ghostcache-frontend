@@ -14,8 +14,6 @@ const CANVAS_DRAG_START_PX_TOUCH = 2; // touch pan should start almost immediate
 const TAP_MAX_MOVE    = 6;       // treat as tap if moved less than this
 const TAP_MAX_MS      = 250;     // tap time window
 const DOUBLE_TAP_MS   = 300;     // double-tap detection on canvas (touch)
-const LONG_PRESS_MS   = 450;     // long-press on empty canvas to add node
-const LONG_PRESS_CANCEL_MOVE_PX_TOUCH = 2; // cancel long-press as soon as finger starts moving
 
 // View (pan/zoom) limits
 const MIN_SCALE = 0.25;
@@ -145,8 +143,6 @@ export default function MindMapCanvas({
     panStartTx: 0,
     panStartTy: 0,
     pinchStart: null,      // { scale0, tx0, ty0, d0, cx, cy, worldAtFocal }
-    longPressTimer: null,
-    longPressFired: false,
   });
 
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
@@ -374,7 +370,6 @@ export default function MindMapCanvas({
     g.draggingNodeId = null;
     g.dxW = world.x - n.x;
     g.dyW = world.y - n.y;
-    g.longPressFired = false;
 
     if (!isTouchDevice && e.shiftKey) {
       if (pendingFromId == null) setPendingFromId(id);
@@ -532,14 +527,13 @@ export default function MindMapCanvas({
       }
     }
 
-    if (g.longPressTimer) { clearTimeout(g.longPressTimer); }
     gestureRef.current = {
       pointerId: null, pointerType: '', downAt: 0,
       startX: 0, startY: 0, lastX: 0, lastY: 0,
       moved: false, target: 'none',
       activeNodeId: null, draggingNodeId: null,
       dxW: 0, dyW: 0, panStartTx: 0, panStartTy: 0,
-      pinchStart: null, longPressTimer: null, longPressFired: false
+      pinchStart: null
     };
   }, [byId, computeAnchorPair, hasEdge, nodes, onAddEdge, onUpdateNode, readOnly, rubber, toLocal, localToWorld, worldToLocal]);
 
@@ -588,23 +582,13 @@ export default function MindMapCanvas({
     g.moved       = false;
     g.activeNodeId   = null;
     g.draggingNodeId = null;
-    g.longPressFired = false;
     g.pinchStart     = null;
-
-    if (g.pointerType === 'touch') {
-      const local = toLocal(e.clientX, e.clientY);
-      g.longPressTimer = window.setTimeout(() => {
-        g.longPressFired = true;
-        const w = localToWorld(local.x, local.y);
-        if (onAddNode) onAddNode({ text: 'New Node', x: w.x, y: w.y, parentId: null });
-      }, LONG_PRESS_MS);
-      e.preventDefault();
-    }
+    if (g.pointerType === 'touch') e.preventDefault();
 
     g.target = 'canvas';
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     beginPan();
-  }, [beginPan, localToWorld, onAddNode, readOnly, toLocal, isTouchDevice]);
+  }, [beginPan, readOnly, isTouchDevice]);
 
   const onCanvasPointerMove = useCallback((e) => {
     const g = gestureRef.current;
@@ -616,19 +600,9 @@ export default function MindMapCanvas({
     const movedDist = Math.hypot(dx, dy);
     if (g.target === 'pinch') return;
 
-    if (
-      g.pointerType === 'touch' &&
-      g.longPressTimer &&
-      movedDist >= LONG_PRESS_CANCEL_MOVE_PX_TOUCH
-    ) {
-      clearTimeout(g.longPressTimer);
-      g.longPressTimer = null;
-    }
-
     const panThreshold = g.pointerType === 'touch' ? CANVAS_DRAG_START_PX_TOUCH : DRAG_START_PX;
     if (g.target === 'canvas' && movedDist >= panThreshold) {
       g.moved = true;
-      if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
       const tx = g.panStartTx + dx;
       const ty = g.panStartTy + dy;
       setViewRaf((v) => ({ ...v, tx, ty }));
@@ -647,11 +621,7 @@ export default function MindMapCanvas({
     const dt  = now - g.downAt;
     const movedDist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
 
-    if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
-
-    if (g.longPressFired) {
-      // already added via long-press
-    } else if (g.pointerType === 'touch' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
+    if (g.pointerType === 'touch' && movedDist <= TAP_MAX_MOVE && dt <= TAP_MAX_MS) {
       const last = lastTapRef.current;
       const local = toLocal(e.clientX, e.clientY);
       const timeOk = now - last.t <= DOUBLE_TAP_MS;
@@ -669,8 +639,6 @@ export default function MindMapCanvas({
   }, [localToWorld, onAddNode, readOnly, toLocal]);
 
   const onPointerCancel = useCallback(() => {
-    const g = gestureRef.current;
-    if (g.longPressTimer) { clearTimeout(g.longPressTimer); }
     setRubber(null);
     setIsDragging(false);
     gestureRef.current = {
@@ -679,7 +647,7 @@ export default function MindMapCanvas({
       moved: false, target: 'none',
       activeNodeId: null, draggingNodeId: null,
       dxW: 0, dyW: 0, panStartTx: 0, panStartTy: 0,
-      pinchStart: null, longPressTimer: null, longPressFired: false
+      pinchStart: null
     };
   }, []);
 
@@ -712,13 +680,9 @@ export default function MindMapCanvas({
     const local = toLocal(e.clientX, e.clientY);
     activeTouchesRef.current.set(e.pointerId, local);
 
-    if (activeTouchesRef.current.size === 2) {
-      const pts = Array.from(activeTouchesRef.current.values());
-      beginPinch(pts[0], pts[1]);
-      if (gestureRef.current.longPressTimer) {
-        clearTimeout(gestureRef.current.longPressTimer);
-        gestureRef.current.longPressTimer = null;
-      }
+      if (activeTouchesRef.current.size === 2) {
+        const pts = Array.from(activeTouchesRef.current.values());
+        beginPinch(pts[0], pts[1]);
     }
   }, [beginPinch, readOnly, toLocal]);
 
@@ -775,11 +739,6 @@ export default function MindMapCanvas({
       // Keep gesture state aligned with pointer path to avoid contention.
       gestureRef.current.target = 'pinch';
       gestureRef.current.pinchStart = null;
-
-      if (gestureRef.current.longPressTimer) {
-        clearTimeout(gestureRef.current.longPressTimer);
-        gestureRef.current.longPressTimer = null;
-      }
       e.preventDefault();
     };
 
