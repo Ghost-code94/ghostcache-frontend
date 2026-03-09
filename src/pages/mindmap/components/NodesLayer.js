@@ -7,12 +7,19 @@ import {
   createAacRun,
   getAacRun,
   listAacRuns,
+  rollbackAacRun,
 } from '../../../features/askAi/api/askAiApi';
 
 const AAC_TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 
 function isTerminalStatus(status) {
   return AAC_TERMINAL_STATUSES.has(String(status || '').toLowerCase());
+}
+
+function parseRollbackSourceRunId(objective) {
+  const text = String(objective || '').trim();
+  const m = /^ROLLBACK_OF_RUN:(\d+)/i.exec(text);
+  return m ? Number(m[1]) : 0;
 }
 
 export default function NodesLayer({
@@ -213,6 +220,24 @@ export default function NodesLayer({
     }
   };
 
+  const rollbackNodeRun = async (nodeId) => {
+    const runId = Number(runByNode[nodeId]?.runId || 0);
+    if (!runId) return;
+    setNodeBusy(nodeId, true);
+    try {
+      const created = await rollbackAacRun(runId);
+      setRunByNode((prev) => ({ ...prev, [nodeId]: created || prev[nodeId] }));
+      notify.success(
+        `aac-node-rollback-${nodeId}`,
+        `Rollback queued (run #${created?.runId || '?'}) for source run #${runId}.`
+      );
+    } catch (err) {
+      notify.error(`aac-node-rollback-fail-${nodeId}`, err?.message || 'Failed to queue rollback.');
+    } finally {
+      setNodeBusy(nodeId, false);
+    }
+  };
+
   return (
     <>
       {nodes.map((n) => {
@@ -226,8 +251,11 @@ export default function NodesLayer({
         const objective = objectiveByNode[nodeId] ?? String(n.text || '');
         const objectiveNorm = String(objective || '').trim().toLowerCase();
         const runObjectiveNorm = String(run?.objective || '').trim().toLowerCase();
+        const rollbackSourceRunId = parseRollbackSourceRunId(run?.objective);
+        const isRollbackRun = rollbackSourceRunId > 0;
         const hasSucceeded = String(run?.status || '').toLowerCase() === 'succeeded';
-        const isCompletedObjective = hasSucceeded && objectiveNorm && objectiveNorm === runObjectiveNorm;
+        const isCompletedObjective = hasSucceeded && !isRollbackRun && objectiveNorm && objectiveNorm === runObjectiveNorm;
+        const isRollbackSucceeded = hasSucceeded && isRollbackRun;
         const executeDisabled = isBusy || isCompletedObjective;
 
         return (
@@ -254,6 +282,12 @@ export default function NodesLayer({
                 <div className="mm-node__statusSuccess" title="AAC objective completed">
                   <span className="mm-node__statusSuccessMark" aria-hidden="true">✓</span>
                   <span>Done</span>
+                </div>
+              )}
+              {isRollbackSucceeded && (
+                <div className="mm-node__statusRollback" title="AAC objective rolled back">
+                  <span className="mm-node__statusSuccessMark" aria-hidden="true">↺</span>
+                  <span>Rolled back</span>
                 </div>
               )}
               {!readOnly && (
@@ -357,6 +391,16 @@ export default function NodesLayer({
                           Cancel Run
                         </button>
                       )}
+                      {run?.status === 'succeeded' && !isRollbackRun && (
+                        <button
+                          type="button"
+                          className="mm-node__aacBtn"
+                          disabled={isBusy || !String(run?.commitSha || '').trim()}
+                          onClick={() => rollbackNodeRun(nodeId)}
+                        >
+                          Rollback
+                        </button>
+                      )}
                     </div>
 
                     {run && (
@@ -368,6 +412,12 @@ export default function NodesLayer({
                           <>
                             <span className="mm-node__aacDot">·</span>
                             <span>Objective complete</span>
+                          </>
+                        ) : null}
+                        {isRollbackRun ? (
+                          <>
+                            <span className="mm-node__aacDot">·</span>
+                            <span>Rollback of run #{rollbackSourceRunId}</span>
                           </>
                         ) : null}
                         {run?.prUrl ? (
