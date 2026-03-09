@@ -46,6 +46,13 @@ export async function cancelAacRun(runId) {
   });
 }
 
+export async function rollbackAacRun(runId) {
+  return apiFetch(`agent/aac/runs/${runId}/rollback`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
 export async function listAacRunEvents(runId, afterId) {
   const qs = typeof afterId === 'number' && afterId > 0 ? `?afterId=${afterId}` : '';
   return apiFetch(`agent/aac/runs/${runId}/events${qs}`);

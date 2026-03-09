@@ -5,6 +5,7 @@ import {
   listAacRuns,
   approveAacRun,
   cancelAacRun,
+  rollbackAacRun,
   listAacRunEvents,
   streamAacRunEvents,
 } from '../api/askAiApi';
@@ -71,6 +72,7 @@ describe('askAiApi AAC path', () => {
     await listAacRuns({ mapId: 12, nodeId: 8, limit: 50 });
     await approveAacRun(44);
     await cancelAacRun(44);
+    await rollbackAacRun(44);
     await listAacRunEvents(44, 91);
 
     expect(apiFetch).toHaveBeenNthCalledWith(1, 'agent/aac/runs', {
@@ -87,7 +89,11 @@ describe('askAiApi AAC path', () => {
       method: 'POST',
       body: {},
     });
-    expect(apiFetch).toHaveBeenNthCalledWith(6, 'agent/aac/runs/44/events?afterId=91');
+    expect(apiFetch).toHaveBeenNthCalledWith(6, 'agent/aac/runs/44/rollback', {
+      method: 'POST',
+      body: {},
+    });
+    expect(apiFetch).toHaveBeenNthCalledWith(7, 'agent/aac/runs/44/events?afterId=91');
   });
 
   it('omits afterId when missing or invalid', async () => {
