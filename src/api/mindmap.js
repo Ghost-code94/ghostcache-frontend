@@ -36,10 +36,49 @@ export function buildShareUrl(res) {
   return `${base}${path}`;
 }
 
+function apiBaseWithFallback() {
+  const raw = String(import.meta.env.REACT_APP_API_URL || '').trim();
+  if (raw) return raw.replace(/\/+$/, '');
+  return '/api';
+}
+
+async function fetchJsonWithCookies(url) {
+  const res = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: 'application/json, text/plain;q=0.5' },
+  });
+  if (!res.ok) {
+    let errMsg = `Request failed (${res.status})`;
+    try {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const body = await res.json();
+        errMsg = body?.error || body?.message || errMsg;
+      } else {
+        const txt = await res.text();
+        if (txt) errMsg = txt;
+      }
+    } catch {}
+    const err = new Error(errMsg);
+    err.status = res.status;
+    throw err;
+  }
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const err = new Error('Unexpected response type while loading shared map.');
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
 export const MindMapAPI = {
   async getPublicByToken(token) {
     const t = Date.now();
-    return apiFetch(`maps/view/${encodeURIComponent(token)}?t=${t}`, { method: 'GET' });
+    const base = apiBaseWithFallback();
+    const url = `${base}/maps/view/${encodeURIComponent(token)}?t=${t}`;
+    return fetchJsonWithCookies(url);
   },
 
   async create(title = 'My Map', rootText = 'Central Idea') {
@@ -292,7 +331,8 @@ export async function listAccessibleMaps() {
 /** For completeness if you still use tokens elsewhere */
 export async function resolveMapIdFromToken(token) {
   if (!token) throw new Error('Missing token');
-  const dto = await apiFetch(`maps/view/${token}`, { method: 'GET' });
+  const base = apiBaseWithFallback();
+  const dto = await fetchJsonWithCookies(`${base}/maps/view/${encodeURIComponent(token)}`);
   if (!dto?.id) throw new Error('Invalid share token');
   return dto.id;
 }
