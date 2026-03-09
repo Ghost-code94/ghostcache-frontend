@@ -147,7 +147,6 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
-  padding-right: 42px; /* reserve lane for absolute delete button */
 }
 
 .mm-node__pill {
@@ -206,20 +205,6 @@
   white-space: nowrap;
 }
 
-.mm-node__aacToggle {
-  margin-left: auto;
-  height: 22px;
-  min-width: 42px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(0,191,255,0.30);
-  background: rgba(0,191,255,0.12);
-  color: rgba(255,255,255,0.92);
-  font-size: 11px;
-  line-height: 20px;
-  cursor: pointer;
-}
-
 /* Text area */
 .mm-node textarea {
   width: 100%;
@@ -239,38 +224,38 @@
   user-select: text;
 }
 
-/* Delete button (polished, larger hitbox) */
-.mm-delete {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.10);
-  color: rgba(255,255,255,0.70);
-  cursor: pointer;
-
-  display: grid;
-  place-items: center;
-
-  transition: background .12s ease, border-color .12s ease, transform .12s ease, color .12s ease;
-}
-
-.mm-delete:hover {
-  color: rgba(255,255,255,0.95);
-  background: rgba(255,107,107,0.12);
-  border-color: rgba(255,107,107,0.28);
-  transform: translateY(-1px);
-}
-
 /* Hint text */
 .mm-node .mm-node-hint {
   font-size: 10px;
   color: rgba(255,255,255,0.55);
   margin-top: 6px;
+}
+
+.mm-node__actionTray {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(4, 10, 22, 0.72);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mm-node__actionBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.94);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mm-node__actionBtn--danger {
+  border-color: rgba(255,107,107,0.34);
+  background: rgba(255,107,107,0.14);
 }
 
 .mm-node__aacTray {
@@ -432,15 +417,8 @@
 }
 
 /* ───────────────── Touch Enhancements ───────────────── */
-.mm-canvas--touch .mm-delete {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 18px;
-}
-
 .mm-canvas--touch .mm-node {
-  padding: 10px 40px 10px 12px;
+  padding: 10px 12px;
   width: 190px;
 }
 
@@ -450,13 +428,7 @@
 
 /* Coarse-pointer fallback */
 @media (pointer: coarse) {
-  .mm-delete {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 18px;
-  }
-  .mm-node { padding: 10px 40px 10px 12px; width: 190px; }
+  .mm-node { padding: 10px 12px; width: 190px; }
   .mm-node textarea { min-height: 84px; }
 }
 

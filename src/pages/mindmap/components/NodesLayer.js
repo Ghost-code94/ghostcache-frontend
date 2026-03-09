@@ -33,7 +33,8 @@ export default function NodesLayer({
   onUpdateNode,
   onDeleteNode,
 }) {
-  const [openNodeId, setOpenNodeId] = useState(null);
+  const [actionTrayNodeId, setActionTrayNodeId] = useState(null);
+  const [openAacNodeId, setOpenAacNodeId] = useState(null);
   const [objectiveByNode, setObjectiveByNode] = useState({});
   const [runByNode, setRunByNode] = useState({});
   const [busyByNode, setBusyByNode] = useState({});
@@ -62,6 +63,8 @@ export default function NodesLayer({
       });
       return next;
     });
+    setActionTrayNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
+    setOpenAacNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
   }, [nodes]);
 
   useEffect(() => {
@@ -152,8 +155,9 @@ export default function NodesLayer({
     setBusyByNode((prev) => ({ ...prev, [nodeId]: value }));
   };
 
-  const toggleTray = (nodeId) => {
-    setOpenNodeId((prev) => (prev === nodeId ? null : nodeId));
+  const toggleAacTray = (nodeId) => {
+    setActionTrayNodeId(nodeId);
+    setOpenAacNodeId((prev) => (prev === nodeId ? null : nodeId));
   };
 
   const executeNode = async (node) => {
@@ -246,7 +250,8 @@ export default function NodesLayer({
         const isRoot = n.parentId == null;
         const nodeId = Number(n.id);
         const run = runByNode[nodeId] || null;
-        const isOpen = openNodeId === nodeId;
+        const isActionTrayOpen = actionTrayNodeId === nodeId;
+        const isOpen = openAacNodeId === nodeId;
         const isBusy = !!busyByNode[nodeId];
         const objective = objectiveByNode[nodeId] ?? String(n.text || '');
         const objectiveNorm = String(objective || '').trim().toLowerCase();
@@ -271,6 +276,13 @@ export default function NodesLayer({
             }
             style={{ transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
             onPointerDown={onNodePointerDown(n.id)}
+            onClick={
+              readOnly
+                ? undefined
+                : () => {
+                    setActionTrayNodeId(nodeId);
+                  }
+            }
           >
             {/* premium top row */}
             <div className="mm-node__top">
@@ -289,20 +301,6 @@ export default function NodesLayer({
                   <span className="mm-node__statusSuccessMark" aria-hidden="true">↺</span>
                   <span>Rolled back</span>
                 </div>
-              )}
-              {!readOnly && (
-                <button
-                  type="button"
-                  className="mm-node__aacToggle"
-                  aria-label={isOpen ? 'Close AAC tray' : 'Open AAC tray'}
-                  onPointerDown={stopNodeEvent}
-                  onClick={(e) => {
-                    stopNodeEvent(e);
-                    toggleTray(nodeId);
-                  }}
-                >
-                  {isOpen ? '×' : 'AAC'}
-                </button>
               )}
             </div>
 
@@ -324,15 +322,6 @@ export default function NodesLayer({
 
             {!readOnly && (
               <>
-                <button
-                  className="mm-delete"
-                  onClick={() => onDeleteNode && onDeleteNode(n.id)}
-                  aria-label="Delete node"
-                  type="button"
-                >
-                  ×
-                </button>
-
                 <div className="mm-node-hint">
                   {isTouchDevice ? (
                     'Tap another node to connect'
@@ -342,6 +331,29 @@ export default function NodesLayer({
                     </>
                   )}
                 </div>
+
+                {isActionTrayOpen && (
+                  <div
+                    className="mm-node__actionTray"
+                    onPointerDown={stopNodeEvent}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      className="mm-node__actionBtn"
+                      onClick={() => toggleAacTray(nodeId)}
+                    >
+                      {isOpen ? 'Hide AAC' : 'Open AAC'}
+                    </button>
+                    <button
+                      type="button"
+                      className="mm-node__actionBtn mm-node__actionBtn--danger"
+                      onClick={() => onDeleteNode && onDeleteNode(n.id)}
+                    >
+                      Delete Node
+                    </button>
+                  </div>
+                )}
 
                 {isOpen && (
                   <div
