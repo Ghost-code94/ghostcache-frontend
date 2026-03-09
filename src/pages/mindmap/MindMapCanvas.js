@@ -795,6 +795,19 @@ export default function MindMapCanvas({
     setView({ scale: 1, tx: 0, ty: 0 });
   }, [setView]);
 
+  const didInitialReadOnlyFitRef = useRef(false);
+  useEffect(() => {
+    if (!readOnly) {
+      didInitialReadOnlyFitRef.current = false;
+      return;
+    }
+    if (didInitialReadOnlyFitRef.current) return;
+    if (!Array.isArray(nodes) || nodes.length === 0) return;
+    if (!containerSize.w || !containerSize.h) return;
+    fitToContent();
+    didInitialReadOnlyFitRef.current = true;
+  }, [readOnly, nodes, containerSize.w, containerSize.h, fitToContent]);
+
   return (
     <div
       ref={containerRef}
