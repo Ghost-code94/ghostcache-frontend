@@ -181,6 +181,18 @@ export default function useTopBar(onSearchUsers) {
       notify.error('notif-mark-all-failed', 'Failed to persist read-all for notifications.');
     }
   };
+  const handleOpenNotification = async (notification) => {
+    const text = `${notification?.title || ''} ${notification?.message || ''}`;
+    const m = text.match(/\brun\s*#?(\d+)\b/i);
+    if (m?.[1]) {
+      const runId = m[1];
+      navigate(`/aac-runs/${encodeURIComponent(runId)}`);
+      setNotificationsActive(false);
+      if (notification?.id && !notification?.read) {
+        await handleMarkAsRead(notification.id);
+      }
+    }
+  };
 
   return {
     // contexts
@@ -210,6 +222,7 @@ export default function useTopBar(onSearchUsers) {
     toggleAgentResponses,
     handleMarkAsRead,
     handleMarkAllAsRead,
+    handleOpenNotification,
     handleOpenAgentRun,
     handleDismissAgentRun,
     handleClearCompletedRuns,

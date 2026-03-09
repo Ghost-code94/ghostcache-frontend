@@ -1,0 +1,35 @@
+.gc-aac-run-page {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+.gc-aac-run-head {
+  display: grid;
+  gap: 8px;
+}
+
+.gc-aac-run-card {
+  display: grid;
+  gap: 10px;
+}
+
+.gc-aac-run-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.gc-aac-run-back {
+  justify-self: start;
+}
+
+.gc-aac-run-status {
+  text-transform: capitalize;
+}
+
+.gc-aac-run-error {
+  color: #b42318;
+}

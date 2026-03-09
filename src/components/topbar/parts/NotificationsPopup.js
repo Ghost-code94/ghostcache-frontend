@@ -56,6 +56,7 @@ export default function NotificationsPopup({
   onClose,
   onMarkRead,
   onMarkAll,
+  onOpenNotification,
 }) {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -98,6 +99,14 @@ export default function NotificationsPopup({
                 <p className="gc-topbar__notifMsg">{n.message || 'You have a new update.'}</p>
                 <div className="gc-topbar__notifMeta">
                   <span className="gc-topbar__timestamp">{relativeTime(n.timestamp)}</span>
+                  <button
+                    onClick={() => onOpenNotification?.(n)}
+                    aria-label="Open notification details"
+                    className="gc-topbar__notifReadBtn"
+                    type="button"
+                  >
+                    Open
+                  </button>
                   {!n.read && (
                     <button
                       onClick={() => onMarkRead(n.id)}

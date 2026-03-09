@@ -359,6 +359,14 @@ export const WebSocketProvider = ({ children }) => {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [currentUserId, refreshNotifications]);
 
+  useEffect(() => {
+    if (!currentUserId) return;
+    const id = window.setInterval(() => {
+      refreshNotifications().catch(() => {});
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [currentUserId, refreshNotifications]);
+
   /* ───────────────────── helpers for outgoing messages ───────────────── */
   const sendMessage = useCallback((msg) => {
     const str = JSON.stringify(msg);
