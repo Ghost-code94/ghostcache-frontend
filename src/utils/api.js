@@ -71,6 +71,8 @@ export const apiFetch = async (endpoint, options = {}) => {
     rawText = false,
     csrfRetry = true,
     authRetry = true,
+    suppressAuthToast = false,
+    showAuthToast,
     signal,
     ...rest
   } = options;
@@ -84,6 +86,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   const csrfPath = csrfBootstrapPath(apiUrl);
 
   const method = (_method || 'GET').toUpperCase();
+  const shouldShowAuthToast = showAuthToast ?? method !== 'GET';
   const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
   // Build headers
@@ -206,13 +209,13 @@ export const apiFetch = async (endpoint, options = {}) => {
       );
     }
 
-    if (response.status === 401) {
+    if (response.status === 401 && shouldShowAuthToast && !suppressAuthToast) {
       notify.once(
         'unauthorized',
         'error',
         'auth-expired',
         'Your session expired. Please log in again.',
-        5000
+        120000
       );
     }
 
