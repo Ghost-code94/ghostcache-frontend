@@ -3,6 +3,7 @@
 import React, { createContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../utils/api'; // Make sure this has credentials: 'include' if using cookies
+import { notify } from '../ui/toast';
 import {
   getStorageOwner,
   purgeAccountScopedClientStorage,
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }) => {
   const [authKnown, setAuthKnown] = useState(false);
   const authCheckSeq = useRef(0);
   const storageSyncSeq = useRef(0);
+  const hadAuthenticatedRef = useRef(false);
   const navigate = useNavigate();
 
   // Check auth status & fetch user info
@@ -48,16 +50,27 @@ export const AuthProvider = ({ children }) => {
       let lastError = null;
       for (let attempt = 1; attempt <= 3; attempt += 1) {
         try {
-          const data = await apiFetch('user-info', { method: 'GET' });
+          const data = await apiFetch('user-info', { method: 'GET', suppressAuthToast: true });
           const normalizedUser = normalizeUser(data);
           if (requestSeq !== authCheckSeq.current) return normalizedUser;
           setUser(normalizedUser);
+          hadAuthenticatedRef.current = !!normalizedUser?.id;
           setAuthKnown(true);
           return normalizedUser;
         } catch (error) {
           lastError = error;
           if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
             if (requestSeq !== authCheckSeq.current) return null;
+            if (hadAuthenticatedRef.current) {
+              notify.once(
+                'session-expired-transition',
+                'info',
+                'session-expired',
+                'Session expired. Please log in again.',
+                120000
+              );
+              hadAuthenticatedRef.current = false;
+            }
             setUser(null);
             setAuthKnown(true);
             return null;
@@ -77,6 +90,16 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
         if (requestSeq !== authCheckSeq.current) return null;
+        if (hadAuthenticatedRef.current) {
+          notify.once(
+            'session-expired-transition',
+            'info',
+            'session-expired',
+            'Session expired. Please log in again.',
+            120000
+          );
+          hadAuthenticatedRef.current = false;
+        }
         setUser(null);
         setAuthKnown(true);
         return null;
@@ -103,6 +126,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!authKnown) return;
     const currentUserId = user?.id != null ? String(user.id) : null;
+    hadAuthenticatedRef.current = !!currentUserId;
     const seq = ++storageSyncSeq.current;
     (async () => {
       const owner = getStorageOwner();
