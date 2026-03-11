@@ -181,12 +181,29 @@ export default function useTopBar(onSearchUsers) {
       notify.error('notif-mark-all-failed', 'Failed to persist read-all for notifications.');
     }
   };
+
+  const routeForNotification = (notification) => {
+    const title = String(notification?.title || '').toLowerCase();
+    const message = String(notification?.message || '').toLowerCase();
+    const text = `${title} ${message}`;
+
+    const runMatch = text.match(/\brun\s*#?(\d+)\b/i);
+    if (runMatch?.[1]) return `/aac-runs/${encodeURIComponent(runMatch[1])}`;
+
+    const isConnectionRequest =
+      text.includes('connection request') ||
+      text.includes('requested to connect') ||
+      text.includes('new connection') ||
+      (text.includes('connection') && text.includes('request'));
+    if (isConnectionRequest) return '/connection-requests';
+
+    return null;
+  };
+
   const handleOpenNotification = async (notification) => {
-    const text = `${notification?.title || ''} ${notification?.message || ''}`;
-    const m = text.match(/\brun\s*#?(\d+)\b/i);
-    if (m?.[1]) {
-      const runId = m[1];
-      navigate(`/aac-runs/${encodeURIComponent(runId)}`);
+    const route = routeForNotification(notification);
+    if (route) {
+      navigate(route);
       setNotificationsActive(false);
       if (notification?.id && !notification?.read) {
         await handleMarkAsRead(notification.id);
