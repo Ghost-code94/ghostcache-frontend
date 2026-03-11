@@ -76,6 +76,7 @@ export default function Inbox() {
           swipeOffsets={state.swipeOffsets}
           onSelect={state.handleSelectUser}
           onDeleteClick={state.handleDeleteClick}
+          canDeleteGroup={state.canDeleteGroup}
           onTouchStart={state.handleTouchStart}
           onTouchMove={state.handleTouchMove}
           onTouchEnd={state.handleTouchEnd}

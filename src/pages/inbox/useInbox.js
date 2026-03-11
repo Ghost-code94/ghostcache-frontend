@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useRef, useContext, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
 import { groupMessagesByPartner } from './utils/groupMessages';
+import { askAi } from '../../features/askAi/api/askAiApi';
 
 // 🔐 E2EE
 import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys';
@@ -16,6 +17,24 @@ const E2EE_MODE = (import.meta.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 const PREFER_E2EE = E2EE_MODE !== 'off';
 const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
+const AI_CHAT_ID = '__ask_ai__';
+const AI_CHAT_NAME = 'Ask AI';
+const AI_CHAT_STORAGE_KEY = 'gc:inbox:ask-ai-thread:v1';
+
+function makeThreadMessage({ id, type, content, timestamp }) {
+  return { id, type, content, timestamp };
+}
+
+function loadAskAiThread() {
+  try {
+    const raw = localStorage.getItem(AI_CHAT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function useInbox() {
   const [inboxMessages, setInboxMessages] = useState([]);
@@ -33,14 +52,35 @@ export function useInbox() {
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
+  const [aiMessages, setAiMessages] = useState(() => {
+    const existing = loadAskAiThread();
+    if (existing.length) return existing;
+    return [
+      makeThreadMessage({
+        id: 'ai-welcome',
+        type: 'received',
+        content: 'Ask me anything about your workspace. I will respond here.',
+        timestamp: new Date().toISOString(),
+      }),
+    ];
+  });
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
 
   const touchStartX = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useContext(AuthContext);
   useContext(WebSocketContext);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(aiMessages));
+    } catch {
+      // ignore storage write failures
+    }
+  }, [aiMessages]);
 
   // --- helpers ---
   const fetchActiveKey = useCallback(async (userId) => {
@@ -108,8 +148,24 @@ export function useInbox() {
 
   const groupedMessages = useMemo(() => {
     if (!user) return [];
-    return groupMessagesByPartner(mergedMessages, user);
-  }, [mergedMessages, user]);
+    const grouped = groupMessagesByPartner(mergedMessages, user).filter(
+      (g) => String(g.userId) !== AI_CHAT_ID
+    );
+    const aiGroup = {
+      userId: AI_CHAT_ID,
+      avatarUrl: null,
+      username: AI_CHAT_NAME,
+      isAi: true,
+      messages: [...aiMessages].sort(
+        (a, b) => new Date(a.timestamp) - new Date(b.timestamp)
+      ),
+    };
+    return [aiGroup, ...grouped].sort(
+      (a, b) =>
+        new Date(b.messages[b.messages.length - 1]?.timestamp || 0) -
+        new Date(a.messages[a.messages.length - 1]?.timestamp || 0)
+    );
+  }, [mergedMessages, user, aiMessages]);
 
   const handleSelectUser = useCallback((group) => {
     setSelectedUser(group);
@@ -133,6 +189,18 @@ export function useInbox() {
       return prevSig === freshSig ? prev : fresh;
     });
   }, [groupedMessages, showModal]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const openAiChat = params.get('chat') === 'ai';
+    if (!openAiChat || showModal) return;
+    const aiGroup = groupedMessages.find((g) => g.isAi);
+    if (aiGroup) {
+      setSelectedUser(aiGroup);
+      setShowModal(true);
+      setReplyText('');
+    }
+  }, [location.search, groupedMessages, showModal]);
 
   const hasEncryptedInSelected = useMemo(() => {
     if (!selectedUser) return false;
@@ -193,6 +261,42 @@ export function useInbox() {
 
   const sendPlaintext = useCallback(async (recipientId, content) => {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
+  }, []);
+
+  const sendAskAiQuery = useCallback(async (question) => {
+    const now = Date.now();
+    const sent = makeThreadMessage({
+      id: `ai-sent-${now}`,
+      type: 'sent',
+      content: question,
+      timestamp: new Date(now).toISOString(),
+    });
+    setAiMessages((prev) => [...prev, sent]);
+
+    try {
+      const response = await askAi(question);
+      const reply =
+        (typeof response?.message === 'string' && response.message.trim()) ||
+        (typeof response === 'string' && response.trim()) ||
+        'No answer received.';
+
+      const received = makeThreadMessage({
+        id: `ai-recv-${Date.now()}`,
+        type: 'received',
+        content: reply,
+        timestamp: new Date().toISOString(),
+      });
+      setAiMessages((prev) => [...prev, received]);
+    } catch (error) {
+      const received = makeThreadMessage({
+        id: `ai-err-${Date.now()}`,
+        type: 'received',
+        content: error?.message || 'AI request failed.',
+        timestamp: new Date().toISOString(),
+      });
+      setAiMessages((prev) => [...prev, received]);
+      throw error;
+    }
   }, []);
 
   const labelFor = (u) => u?.username || u?.name || `User ${u?.userId || ''}`;
@@ -263,6 +367,12 @@ export function useInbox() {
 
     setIsSending(true);
     try {
+      if (selectedUser?.isAi) {
+        await sendAskAiQuery(replyText.trim());
+        setReplyText('');
+        return;
+      }
+
       const recipientId = selectedUser.userId;
 
       if (!PREFER_E2EE) {
@@ -295,9 +405,13 @@ export function useInbox() {
     } finally {
       setIsSending(false);
     }
-  }, [replyText, selectedUser, fetchData, sendPlaintext, sendE2EE]);
+  }, [replyText, selectedUser, fetchData, sendPlaintext, sendE2EE, sendAskAiQuery]);
 
   const handleDeleteGroup = useCallback(async (group) => {
+    if (group?.isAi || String(group?.userId) === AI_CHAT_ID) {
+      notify.info('conv-askai-locked', 'Ask AI chat cannot be deleted.');
+      return;
+    }
     const messageIds = group.messages.map((m) => m.id);
     try {
       await Promise.all(messageIds.map((id) => apiFetch(`messages/${id}`, { method: 'DELETE' })));
@@ -322,7 +436,8 @@ export function useInbox() {
   const handleTouchEnd = useCallback((e, group) => {
     const groupId = group.userId;
     const offset = swipeOffsets[groupId] || 0;
-    if (offset > 100 && window.confirm('Delete this conversation?')) {
+    const canDelete = !(group?.isAi || String(group?.userId) === AI_CHAT_ID);
+    if (canDelete && offset > 100 && window.confirm('Delete this conversation?')) {
       handleDeleteGroup(group);
     }
     setSwipeOffsets((prev) => ({ ...prev, [groupId]: 0 }));
@@ -330,10 +445,19 @@ export function useInbox() {
 
   const handleDeleteClick = useCallback((e, group) => {
     e.stopPropagation();
+    if (group?.isAi || String(group?.userId) === AI_CHAT_ID) {
+      notify.info('conv-askai-locked-btn', 'Ask AI chat cannot be deleted.');
+      return;
+    }
     if (window.confirm('Delete this conversation?')) {
       handleDeleteGroup(group);
     }
   }, [handleDeleteGroup]);
+
+  const canDeleteGroup = useCallback(
+    (group) => !(group?.isAi || String(group?.userId) === AI_CHAT_ID),
+    []
+  );
 
   // -------------------------------
   // Cloud backup import/export
@@ -447,6 +571,7 @@ export function useInbox() {
     handleTouchMove,
     handleTouchEnd,
     handleDeleteClick,
+    canDeleteGroup,
     // 🔘 expose generator
     handleGenerateKey,
     // 🌩️ cloud backup actions

@@ -6,6 +6,7 @@ export default function ConversationList({
   swipeOffsets,
   onSelect,
   onDeleteClick,
+  canDeleteGroup,
   onTouchStart,
   onTouchMove,
   onTouchEnd,
@@ -19,6 +20,7 @@ export default function ConversationList({
           offset={swipeOffsets[group.userId] || 0}
           onSelect={() => onSelect(group)}
           onDeleteClick={(e) => onDeleteClick(e, group)}
+          canDelete={canDeleteGroup ? canDeleteGroup(group) : true}
           onTouchStart={(e) => onTouchStart(e, group.userId)}
           onTouchMove={(e) => onTouchMove(e, group.userId)}
           onTouchEnd={(e) => onTouchEnd(e, group)}
