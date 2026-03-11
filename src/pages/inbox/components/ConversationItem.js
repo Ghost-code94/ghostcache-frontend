@@ -5,6 +5,7 @@ export default function ConversationItem({
   offset,
   onSelect,
   onDeleteClick,
+  canDelete = true,
   onTouchStart,
   onTouchMove,
   onTouchEnd,
@@ -32,9 +33,11 @@ export default function ConversationItem({
           <div className="message-date">
             {last?.timestamp ? new Date(last.timestamp).toLocaleString() : ''}
           </div>
-          <button className="delete-button" onClick={onDeleteClick} title="Delete conversation">
-            &#x2026;
-          </button>
+          {canDelete && (
+            <button className="delete-button" onClick={onDeleteClick} title="Delete conversation">
+              &#x2026;
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -11,6 +11,9 @@ export default function ConversationModal({
   onSend,
   onClose,
 }) {
+  const isAi = !!selectedUser?.isAi;
+  const title = isAi ? 'Ask AI' : `Conversation with ${selectedUser.username}`;
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
@@ -19,7 +22,7 @@ export default function ConversationModal({
       >
         <h3 className="modal-header">
           <img className="avatar-img" src={selectedUser.avatarUrl || '/default-avatar.jpg'} alt="avatar" />
-          Conversation with {selectedUser.username}
+          {title}
         </h3>
 
         <div className="modal-message-content">
@@ -33,13 +36,13 @@ export default function ConversationModal({
 
         <textarea
           className="reply-textarea"
-          placeholder="Type your reply..."
+          placeholder={isAi ? 'Ask anything…' : 'Type your reply...'}
           value={replyText}
           onChange={(e) => onChangeReply(e.target.value)}
         />
 
         <div className="modal-actions">
-          {hasEncryptedInSelected && (
+          {!isAi && hasEncryptedInSelected && (
             <button
               className="decrypt-button"
               onClick={onDecrypt}
@@ -49,7 +52,7 @@ export default function ConversationModal({
             </button>
           )}
           <button className="send-reply-button" onClick={onSend} disabled={isSending}>
-            {isSending ? 'Sending...' : 'Send Reply'}
+            {isSending ? (isAi ? 'Thinking...' : 'Sending...') : (isAi ? 'Ask' : 'Send Reply')}
           </button>
           <button className="close-modal-button" onClick={onClose}>Close</button>
         </div>

@@ -118,7 +118,7 @@ export default function useTopBar(onSearchUsers) {
   const handleInbox = navigateTo('/inbox');
   const handleConnections = navigateTo('/accepted-connections');
   const handleConnectionRequests = navigateTo('/connection-requests');
-  const handleAiCenter = navigateTo('/openai');
+  const handleAiCenter = navigateTo('/inbox?chat=ai');
   const handleResponsesCenter = navigateTo('/agent-responses');
   const handlePayments = navigateTo('/payments');
   const handleUploadStory = navigateTo('/upload-story');
