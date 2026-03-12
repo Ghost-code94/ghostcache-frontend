@@ -20,7 +20,7 @@ export default function useTopBar(onSearchUsers) {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
   const { theme, toggleTheme } = useContext(ThemeContext);
-  const { notifications, setNotifications } = useContext(WebSocketContext);
+  const { notifications: rawNotifications, setNotifications } = useContext(WebSocketContext);
 
   const [menuActive, setMenuActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +33,17 @@ export default function useTopBar(onSearchUsers) {
   const notificationsRef = useRef(null);
   const agentResponsesRef = useRef(null);
   const topButtonsRef = useRef(null);
+
+  const isAacNotification = (notification) => {
+    const title = String(notification?.title || '').trim();
+    const message = String(notification?.message || '').trim();
+    return /\baac\s+run\s*#?\d+\b/i.test(`${title} ${message}`);
+  };
+
+  const notifications = useMemo(
+    () => rawNotifications.filter((notification) => !isAacNotification(notification)),
+    [rawNotifications]
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter(n => !n.read).length,
@@ -50,7 +61,7 @@ export default function useTopBar(onSearchUsers) {
   const themeToggleIcon = theme === 'light' ? '🌙' : '☀️';
 
   useEffect(() => {
-    notifications.forEach((notification) => {
+    rawNotifications.forEach((notification) => {
       const title = String(notification?.title || '').trim();
       const message = String(notification?.message || '').trim();
       const text = `${title} ${message}`;
@@ -77,7 +88,7 @@ export default function useTopBar(onSearchUsers) {
         lastDetail: message || (isFailed ? 'AAC run failed' : 'AAC run completed'),
       });
     });
-  }, [notifications]);
+  }, [rawNotifications]);
 
   // Handy navigation helper
   const navigateTo = (path) => () => navigate(path);
