@@ -206,7 +206,8 @@
 }
 
 /* Text area */
-.mm-node textarea {
+.mm-node textarea,
+.mm-node__text {
   width: 100%;
   min-height: 70px;
   background: transparent;
@@ -222,6 +223,10 @@
   touch-action: auto;
   -webkit-user-select: text;
   user-select: text;
+}
+
+.mm-node__text--tapOnly {
+  pointer-events: none;
 }
 
 /* Hint text */

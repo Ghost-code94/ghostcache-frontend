@@ -35,11 +35,13 @@ export default function NodesLayer({
 }) {
   const [actionTrayNodeId, setActionTrayNodeId] = useState(null);
   const [openAacNodeId, setOpenAacNodeId] = useState(null);
+  const [editingNodeId, setEditingNodeId] = useState(null);
   const [objectiveByNode, setObjectiveByNode] = useState({});
   const [runByNode, setRunByNode] = useState({});
   const [busyByNode, setBusyByNode] = useState({});
   const pollingRef = useRef(false);
   const hydratedAacMapsRef = useRef(new Set());
+  const nodeTextareaRefs = useRef(new Map());
 
   const nodeById = useMemo(
     () => Object.fromEntries((nodes || []).map((n) => [Number(n.id), n])),
@@ -66,7 +68,17 @@ export default function NodesLayer({
     });
     setActionTrayNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
     setOpenAacNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
+    setEditingNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
   }, [nodes]);
+
+  useEffect(() => {
+    if (editingNodeId == null) return;
+    const el = nodeTextareaRefs.current.get(editingNodeId);
+    if (!el) return;
+    el.focus();
+    const end = typeof el.value === 'string' ? el.value.length : 0;
+    el.setSelectionRange?.(end, end);
+  }, [editingNodeId]);
 
   useEffect(() => {
     const numericMapId = Number(mapId || 0);
@@ -163,6 +175,11 @@ export default function NodesLayer({
     setOpenAacNodeId((prev) => (prev === nodeId ? null : nodeId));
   };
 
+  const beginTextEdit = (nodeId) => {
+    setActionTrayNodeId(nodeId);
+    setEditingNodeId(nodeId);
+  };
+
   const executeNode = async (node) => {
     const nodeId = Number(node?.id || 0);
     if (!mapId || !nodeId) return;
@@ -255,6 +272,7 @@ export default function NodesLayer({
         const run = runByNode[nodeId] || null;
         const isActionTrayOpen = actionTrayNodeId === nodeId;
         const isOpen = openAacNodeId === nodeId;
+        const isTextEditing = editingNodeId === nodeId;
         const isBusy = !!busyByNode[nodeId];
         const objective = objectiveByNode[nodeId] ?? String(n.text || '');
         const objectiveNorm = String(objective || '').trim().toLowerCase();
@@ -308,8 +326,13 @@ export default function NodesLayer({
             </div>
 
             <textarea
+              ref={(el) => {
+                if (el) nodeTextareaRefs.current.set(nodeId, el);
+                else nodeTextareaRefs.current.delete(nodeId);
+              }}
+              className={isTouchDevice && !isTextEditing ? 'mm-node__text mm-node__text--tapOnly' : 'mm-node__text'}
               defaultValue={n.text}
-              readOnly={readOnly}
+              readOnly={readOnly || (isTouchDevice && !isTextEditing)}
               disabled={readOnly}
               placeholder={readOnly ? '' : 'Type…'}
               onBlur={
@@ -319,6 +342,7 @@ export default function NodesLayer({
                       const t = e.target;
                       const val = t && typeof t.value === 'string' ? t.value.slice(0, 2000) : '';
                       if (onUpdateNode) onUpdateNode(n.id, { text: val });
+                      if (isTouchDevice) setEditingNodeId((prev) => (prev === nodeId ? null : prev));
                     }
               }
             />
@@ -341,6 +365,15 @@ export default function NodesLayer({
                     onPointerDown={stopNodeEvent}
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {isTouchDevice && (
+                      <button
+                        type="button"
+                        className="mm-node__actionBtn"
+                        onClick={() => beginTextEdit(nodeId)}
+                      >
+                        Edit Text
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="mm-node__actionBtn"
