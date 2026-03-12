@@ -15,6 +15,8 @@ function formatAgo(ts) {
 
 function phaseLabel(job) {
   const ev = String(job?.lastEvent || '').toLowerCase();
+  if (String(job?.source || '').toLowerCase() === 'aac' && job?.status === 'completed') return 'Analysis Ready';
+  if (String(job?.source || '').toLowerCase() === 'aac' && job?.status === 'failed') return 'Needs Review';
   if (ev === 'thread.started') return 'Planning';
   if (ev === 'tool.call' || ev === 'tool.result') return 'Tool Run';
   if (ev === 'assistant.done') return 'Synthesizing';
@@ -109,17 +111,21 @@ export default function AgentResponsesPopup({
                 {job.status === 'failed' ? (
                   <p className="gc-topbar__jobError">{job.error || 'Run failed'}</p>
                 ) : (
-                  <p className="gc-topbar__jobMeta">{job.response ? 'Response saved' : 'Completed'}</p>
+                  <p className="gc-topbar__jobMeta">
+                    {String(job?.source || '').toLowerCase() === 'aac'
+                      ? 'Analysis ready'
+                      : job.response ? 'Response saved' : 'Completed'}
+                  </p>
                 )}
                 <div className="gc-topbar__jobActions">
                   {job.status === 'completed' && (
                     <button type="button" className="gc-topbar__markAll" onClick={() => onOpenJob(job.runId, true)}>
-                      Open Response
+                      {String(job?.source || '').toLowerCase() === 'aac' ? 'Open Analysis' : 'Open Response'}
                     </button>
                   )}
                   {job.status === 'failed' && (
-                    <button type="button" className="gc-topbar__markAll" onClick={onOpenAskAi}>
-                      Re-open Ask AI
+                    <button type="button" className="gc-topbar__markAll" onClick={() => onOpenJob(job.runId, true)}>
+                      {String(job?.source || '').toLowerCase() === 'aac' ? 'Open Result' : 'Re-open Ask AI'}
                     </button>
                   )}
                   <button type="button" className="gc-topbar__markRead" onClick={() => onDismissJob(job.runId)}>
