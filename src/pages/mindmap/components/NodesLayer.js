@@ -180,9 +180,17 @@ export default function NodesLayer({
     setEditingNodeId(nodeId);
   };
 
+  const endTextEdit = (nodeId = editingNodeId) => {
+    if (nodeId == null) return;
+    const el = nodeTextareaRefs.current.get(nodeId);
+    el?.blur?.();
+    setEditingNodeId((prev) => (prev === nodeId ? null : prev));
+  };
+
   const executeNode = async (node) => {
     const nodeId = Number(node?.id || 0);
     if (!mapId || !nodeId) return;
+    endTextEdit(nodeId);
     const objective = String(objectiveByNode[nodeId] || node?.text || '').trim();
     if (!objective) {
       notify.error(`aac-node-objective-${nodeId}`, 'Node objective is required.');
@@ -215,6 +223,7 @@ export default function NodesLayer({
   const approveNodeRun = async (nodeId) => {
     const runId = Number(runByNode[nodeId]?.runId || 0);
     if (!runId) return;
+    endTextEdit(nodeId);
     setNodeBusy(nodeId, true);
     try {
       await approveAacRun(runId);
@@ -231,6 +240,7 @@ export default function NodesLayer({
   const cancelNodeRun = async (nodeId) => {
     const runId = Number(runByNode[nodeId]?.runId || 0);
     if (!runId) return;
+    endTextEdit(nodeId);
     setNodeBusy(nodeId, true);
     try {
       await cancelAacRun(runId);
@@ -247,6 +257,7 @@ export default function NodesLayer({
   const rollbackNodeRun = async (nodeId) => {
     const runId = Number(runByNode[nodeId]?.runId || 0);
     if (!runId) return;
+    endTextEdit(nodeId);
     setNodeBusy(nodeId, true);
     try {
       const created = await rollbackAacRun(runId);
@@ -377,14 +388,20 @@ export default function NodesLayer({
                     <button
                       type="button"
                       className="mm-node__actionBtn"
-                      onClick={() => toggleAacTray(nodeId)}
+                      onClick={() => {
+                        endTextEdit(nodeId);
+                        toggleAacTray(nodeId);
+                      }}
                     >
                       {isOpen ? 'Hide AAC' : 'Open AAC'}
                     </button>
                     <button
                       type="button"
                       className="mm-node__actionBtn mm-node__actionBtn--danger"
-                      onClick={() => onDeleteNode && onDeleteNode(n.id)}
+                      onClick={() => {
+                        endTextEdit(nodeId);
+                        onDeleteNode && onDeleteNode(n.id);
+                      }}
                     >
                       Delete Node
                     </button>
