@@ -11,6 +11,7 @@ import {
 } from '../../../features/askAi/api/askAiApi';
 
 const AAC_TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
+const AAC_ACTIVE_VISUAL_STATUSES = new Set(['approved', 'running']);
 
 function isTerminalStatus(status) {
   return AAC_TERMINAL_STATUSES.has(String(status || '').toLowerCase());
@@ -20,6 +21,22 @@ function parseRollbackSourceRunId(objective) {
   const text = String(objective || '').trim();
   const m = /^ROLLBACK_OF_RUN:(\d+)/i.exec(text);
   return m ? Number(m[1]) : 0;
+}
+
+function executionVisualCopy(status) {
+  const normalized = String(status || '').toLowerCase();
+  if (normalized === 'running') {
+    return {
+      eyebrow: 'Agent Working',
+      title: 'Execution in progress',
+      detail: 'Codex is working through this node and the worker is waiting for the callback.',
+    };
+  }
+  return {
+    eyebrow: 'Queued for Worker',
+    title: 'Execution staged',
+    detail: 'This run is approved and waiting for the AAC worker to pick it up.',
+  };
 }
 
 export default function NodesLayer({
@@ -291,215 +308,241 @@ export default function NodesLayer({
         const rollbackSourceRunId = parseRollbackSourceRunId(run?.objective);
         const isRollbackRun = rollbackSourceRunId > 0;
         const hasSucceeded = String(run?.status || '').toLowerCase() === 'succeeded';
+        const runStatus = String(run?.status || '').toLowerCase();
+        const showExecutionNode = AAC_ACTIVE_VISUAL_STATUSES.has(runStatus);
         const isCompletedObjective = hasSucceeded && !isRollbackRun && objectiveNorm && objectiveNorm === runObjectiveNorm;
         const isRollbackSucceeded = hasSucceeded && isRollbackRun;
         const executeDisabled = isBusy || isCompletedObjective;
+        const executionCopy = executionVisualCopy(runStatus);
 
         return (
-          <div
-            key={n.id}
-            id={'node-' + n.id}
-            className={
-              'mm-node' +
-              (isRoot ? ' mm-node--root' : '') +
-              (n._pending ? ' mm-node--pending' : '') +
-              (isPendingSel ? ' mm-node--selected' : '') +
-              (isRubberTarget ? ' mm-node--magnet' : '')
-            }
-            style={{ transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
-            onPointerDown={onNodePointerDown(n.id)}
-            onClick={
-              readOnly
-                ? undefined
-                : () => {
-                    setActionTrayNodeId(nodeId);
-                  }
-            }
-          >
-            {/* premium top row */}
-            <div className="mm-node__top">
-              <div className="mm-node__pill">{isRoot ? 'Root' : 'Node'}</div>
-              <div className="mm-node__meta">
-                {readOnly ? 'View only' : (isTouchDevice ? 'Tap to connect' : '⇧ click to connect')}
-              </div>
-              {isCompletedObjective && (
-                <div className="mm-node__statusSuccess" title="AAC objective completed">
-                  <span className="mm-node__statusSuccessMark" aria-hidden="true">✓</span>
-                  <span>Done</span>
-                </div>
-              )}
-              {isRollbackSucceeded && (
-                <div className="mm-node__statusRollback" title="AAC objective rolled back">
-                  <span className="mm-node__statusSuccessMark" aria-hidden="true">↺</span>
-                  <span>Rolled back</span>
-                </div>
-              )}
-            </div>
-
-            <textarea
-              ref={(el) => {
-                if (el) nodeTextareaRefs.current.set(nodeId, el);
-                else nodeTextareaRefs.current.delete(nodeId);
-              }}
-              className={isTouchDevice && !isTextEditing ? 'mm-node__text mm-node__text--tapOnly' : 'mm-node__text'}
-              defaultValue={n.text}
-              readOnly={readOnly || (isTouchDevice && !isTextEditing)}
-              disabled={readOnly}
-              placeholder={readOnly ? '' : 'Type…'}
-              onBlur={
+          <React.Fragment key={n.id}>
+            <div
+              id={'node-' + n.id}
+              className={
+                'mm-node' +
+                (isRoot ? ' mm-node--root' : '') +
+                (n._pending ? ' mm-node--pending' : '') +
+                (isPendingSel ? ' mm-node--selected' : '') +
+                (isRubberTarget ? ' mm-node--magnet' : '')
+              }
+              style={{ transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
+              onPointerDown={onNodePointerDown(n.id)}
+              onClick={
                 readOnly
                   ? undefined
-                  : (e) => {
-                      const t = e.target;
-                      const val = t && typeof t.value === 'string' ? t.value.slice(0, 2000) : '';
-                      if (onUpdateNode) onUpdateNode(n.id, { text: val });
-                      if (isTouchDevice) setEditingNodeId((prev) => (prev === nodeId ? null : prev));
+                  : () => {
+                      setActionTrayNodeId(nodeId);
                     }
               }
-            />
-
-            {!readOnly && (
-              <>
-                <div className="mm-node-hint">
-                  {isTouchDevice ? (
-                    'Tap another node to connect'
-                  ) : (
-                    <>
-                      Hold <kbd>⇧</kbd> and click another node to connect
-                    </>
-                  )}
+            >
+              <div className="mm-node__top">
+                <div className="mm-node__pill">{isRoot ? 'Root' : 'Node'}</div>
+                <div className="mm-node__meta">
+                  {readOnly ? 'View only' : (isTouchDevice ? 'Tap to connect' : '⇧ click to connect')}
                 </div>
+                {isCompletedObjective && (
+                  <div className="mm-node__statusSuccess" title="AAC objective completed">
+                    <span className="mm-node__statusSuccessMark" aria-hidden="true">✓</span>
+                    <span>Done</span>
+                  </div>
+                )}
+                {isRollbackSucceeded && (
+                  <div className="mm-node__statusRollback" title="AAC objective rolled back">
+                    <span className="mm-node__statusSuccessMark" aria-hidden="true">↺</span>
+                    <span>Rolled back</span>
+                  </div>
+                )}
+              </div>
 
-                {isActionTrayOpen && (
-                  <div
-                    className="mm-node__actionTray"
-                    onPointerDown={stopNodeEvent}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {isTouchDevice && (
+              <textarea
+                ref={(el) => {
+                  if (el) nodeTextareaRefs.current.set(nodeId, el);
+                  else nodeTextareaRefs.current.delete(nodeId);
+                }}
+                className={isTouchDevice && !isTextEditing ? 'mm-node__text mm-node__text--tapOnly' : 'mm-node__text'}
+                defaultValue={n.text}
+                readOnly={readOnly || (isTouchDevice && !isTextEditing)}
+                disabled={readOnly}
+                placeholder={readOnly ? '' : 'Type…'}
+                onBlur={
+                  readOnly
+                    ? undefined
+                    : (e) => {
+                        const t = e.target;
+                        const val = t && typeof t.value === 'string' ? t.value.slice(0, 2000) : '';
+                        if (onUpdateNode) onUpdateNode(n.id, { text: val });
+                        if (isTouchDevice) setEditingNodeId((prev) => (prev === nodeId ? null : prev));
+                      }
+                }
+              />
+
+              {!readOnly && (
+                <>
+                  <div className="mm-node-hint">
+                    {isTouchDevice ? (
+                      'Tap another node to connect'
+                    ) : (
+                      <>
+                        Hold <kbd>⇧</kbd> and click another node to connect
+                      </>
+                    )}
+                  </div>
+
+                  {isActionTrayOpen && (
+                    <div
+                      className="mm-node__actionTray"
+                      onPointerDown={stopNodeEvent}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {isTouchDevice && (
+                        <button
+                          type="button"
+                          className="mm-node__actionBtn"
+                          onClick={() => beginTextEdit(nodeId)}
+                        >
+                          Edit Text
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="mm-node__actionBtn"
-                        onClick={() => beginTextEdit(nodeId)}
+                        onClick={() => {
+                          endTextEdit(nodeId);
+                          toggleAacTray(nodeId);
+                        }}
                       >
-                        Edit Text
+                        {isOpen ? 'Hide AAC' : 'Open AAC'}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="mm-node__actionBtn"
-                      onClick={() => {
-                        endTextEdit(nodeId);
-                        toggleAacTray(nodeId);
-                      }}
-                    >
-                      {isOpen ? 'Hide AAC' : 'Open AAC'}
-                    </button>
-                    <button
-                      type="button"
-                      className="mm-node__actionBtn mm-node__actionBtn--danger"
-                      onClick={() => {
-                        endTextEdit(nodeId);
-                        onDeleteNode && onDeleteNode(n.id);
-                      }}
-                    >
-                      Delete Node
-                    </button>
-                  </div>
-                )}
-
-                {isOpen && (
-                  <div
-                    className="mm-node__aacTray"
-                    onPointerDown={stopNodeEvent}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <label className="mm-node__aacLabel" htmlFor={`aac-objective-${nodeId}`}>
-                      Node Objective
-                    </label>
-                    <textarea
-                      id={`aac-objective-${nodeId}`}
-                      className="mm-node__aacObjective"
-                      value={objective}
-                      onChange={(e) =>
-                        setObjectiveByNode((prev) => ({ ...prev, [nodeId]: e.target.value }))
-                      }
-                      rows={3}
-                    />
-
-                    <div className="mm-node__aacActions">
                       <button
                         type="button"
-                        className="mm-node__aacBtn mm-node__aacBtn--primary"
-                        disabled={executeDisabled}
-                        onClick={() => executeNode(n)}
+                        className="mm-node__actionBtn mm-node__actionBtn--danger"
+                        onClick={() => {
+                          endTextEdit(nodeId);
+                          onDeleteNode && onDeleteNode(n.id);
+                        }}
                       >
-                        {isBusy ? 'Working…' : (isCompletedObjective ? 'Completed' : 'Execute')}
+                        Delete Node
                       </button>
-                      {run?.status === 'needs_approval' && (
+                    </div>
+                  )}
+
+                  {isOpen && (
+                    <div
+                      className="mm-node__aacTray"
+                      onPointerDown={stopNodeEvent}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <label className="mm-node__aacLabel" htmlFor={`aac-objective-${nodeId}`}>
+                        Node Objective
+                      </label>
+                      <textarea
+                        id={`aac-objective-${nodeId}`}
+                        className="mm-node__aacObjective"
+                        value={objective}
+                        onChange={(e) =>
+                          setObjectiveByNode((prev) => ({ ...prev, [nodeId]: e.target.value }))
+                        }
+                        rows={3}
+                      />
+
+                      <div className="mm-node__aacActions">
                         <button
                           type="button"
-                          className="mm-node__aacBtn"
-                          disabled={isBusy}
-                          onClick={() => approveNodeRun(nodeId)}
+                          className="mm-node__aacBtn mm-node__aacBtn--primary"
+                          disabled={executeDisabled}
+                          onClick={() => executeNode(n)}
                         >
-                          Approve Run
+                          {isBusy ? 'Working…' : (isCompletedObjective ? 'Completed' : 'Execute')}
                         </button>
-                      )}
-                      {run && !isTerminalStatus(run.status) && (
-                        <button
-                          type="button"
-                          className="mm-node__aacBtn"
-                          disabled={isBusy}
-                          onClick={() => cancelNodeRun(nodeId)}
-                        >
-                          Cancel Run
-                        </button>
-                      )}
-                      {run?.status === 'succeeded' && !isRollbackRun && (
-                        <button
-                          type="button"
-                          className="mm-node__aacBtn"
-                          disabled={isBusy || !String(run?.commitSha || '').trim()}
-                          onClick={() => rollbackNodeRun(nodeId)}
-                        >
-                          Rollback
-                        </button>
+                        {run?.status === 'needs_approval' && (
+                          <button
+                            type="button"
+                            className="mm-node__aacBtn"
+                            disabled={isBusy}
+                            onClick={() => approveNodeRun(nodeId)}
+                          >
+                            Approve Run
+                          </button>
+                        )}
+                        {run && !isTerminalStatus(run.status) && (
+                          <button
+                            type="button"
+                            className="mm-node__aacBtn"
+                            disabled={isBusy}
+                            onClick={() => cancelNodeRun(nodeId)}
+                          >
+                            Cancel Run
+                          </button>
+                        )}
+                        {run?.status === 'succeeded' && !isRollbackRun && (
+                          <button
+                            type="button"
+                            className="mm-node__aacBtn"
+                            disabled={isBusy || !String(run?.commitSha || '').trim()}
+                            onClick={() => rollbackNodeRun(nodeId)}
+                          >
+                            Rollback
+                          </button>
+                        )}
+                      </div>
+
+                      {run && (
+                        <div className="mm-node__aacMeta">
+                          <span>Run #{run.runId}</span>
+                          <span className="mm-node__aacDot">·</span>
+                          <span>{run.status || 'unknown'}</span>
+                          {isCompletedObjective ? (
+                            <>
+                              <span className="mm-node__aacDot">·</span>
+                              <span>Objective complete</span>
+                            </>
+                          ) : null}
+                          {isRollbackRun ? (
+                            <>
+                              <span className="mm-node__aacDot">·</span>
+                              <span>Rollback of run #{rollbackSourceRunId}</span>
+                            </>
+                          ) : null}
+                          {run?.prUrl ? (
+                            <>
+                              <span className="mm-node__aacDot">·</span>
+                              <a href={run.prUrl} target="_blank" rel="noreferrer">
+                                Review PR
+                              </a>
+                            </>
+                          ) : null}
+                        </div>
                       )}
                     </div>
+                  )}
+                </>
+              )}
+            </div>
 
-                    {run && (
-                      <div className="mm-node__aacMeta">
-                        <span>Run #{run.runId}</span>
-                        <span className="mm-node__aacDot">·</span>
-                        <span>{run.status || 'unknown'}</span>
-                        {isCompletedObjective ? (
-                          <>
-                            <span className="mm-node__aacDot">·</span>
-                            <span>Objective complete</span>
-                          </>
-                        ) : null}
-                        {isRollbackRun ? (
-                          <>
-                            <span className="mm-node__aacDot">·</span>
-                            <span>Rollback of run #{rollbackSourceRunId}</span>
-                          </>
-                        ) : null}
-                        {run?.prUrl ? (
-                          <>
-                            <span className="mm-node__aacDot">·</span>
-                            <a href={run.prUrl} target="_blank" rel="noreferrer">
-                              Review PR
-                            </a>
-                          </>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
+            {showExecutionNode && (
+              <div
+                className={`mm-node mm-node--execution mm-node--execution-${runStatus}`}
+                style={{ transform: `translate3d(${n.x + 228}px,${n.y + 8}px,0)` }}
+                aria-hidden="true"
+              >
+                <div className="mm-node__executionGlow" />
+                <div className="mm-node__executionEyebrow">{executionCopy.eyebrow}</div>
+                <div className="mm-node__executionTitle">{executionCopy.title}</div>
+                <div className="mm-node__executionDetail">{executionCopy.detail}</div>
+                <div className="mm-node__executionPulse" role="presentation">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="mm-node__executionMeta">
+                  <span>Run #{run?.runId}</span>
+                  <span className="mm-node__aacDot">·</span>
+                  <span>{runStatus}</span>
+                </div>
+              </div>
             )}
-          </div>
+          </React.Fragment>
         );
       })}
     </>
