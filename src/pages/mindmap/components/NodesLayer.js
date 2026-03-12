@@ -252,6 +252,26 @@ export default function NodesLayer({
     seenRunStatusesRef.current = nextSeen;
   }, [runByNode]);
 
+  useEffect(() => {
+    setObjectiveByNode((prev) => {
+      let changed = false;
+      const next = { ...prev };
+
+      Object.entries(runByNode).forEach(([key, run]) => {
+        const nodeId = Number(key);
+        const objective = String(run?.objective || '').trim();
+        if (!nodeId || !objective) return;
+        if (String(next[nodeId] || '').trim() === objective) return;
+        if (!String(next[nodeId] || '').trim()) {
+          next[nodeId] = objective;
+          changed = true;
+        }
+      });
+
+      return changed ? next : prev;
+    });
+  }, [runByNode]);
+
   const stopNodeEvent = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -302,6 +322,7 @@ export default function NodesLayer({
         objective,
         idempotencyKey: `node-${mapId}-${nodeId}-${Date.now()}`,
       });
+      setObjectiveByNode((prev) => ({ ...prev, [nodeId]: objective }));
       setRunByNode((prev) => ({ ...prev, [nodeId]: created || null }));
       upsertAgentJob({
         runId: created?.runId,
@@ -388,7 +409,7 @@ export default function NodesLayer({
         const isOpen = openAacNodeId === nodeId;
         const isTextEditing = editingNodeId === nodeId;
         const isBusy = !!busyByNode[nodeId];
-        const objective = objectiveByNode[nodeId] ?? String(n.text || '');
+        const objective = objectiveByNode[nodeId] ?? String(run?.objective || n.text || '');
         const objectiveNorm = String(objective || '').trim().toLowerCase();
         const runObjectiveNorm = String(run?.objective || '').trim().toLowerCase();
         const rollbackSourceRunId = parseRollbackSourceRunId(run?.objective);

@@ -11,7 +11,6 @@ import {
   markAgentJobViewed,
   markAllCompletedJobsViewed,
   subscribeAgentJobs,
-  upsertAgentJob,
 } from '../../features/askAi/jobCenterStore';
 import { apiFetch } from '../../utils/api';
 import { notify } from '../../ui/toast';
@@ -59,36 +58,6 @@ export default function useTopBar(onSearchUsers) {
   );
 
   const themeToggleIcon = theme === 'light' ? '🌙' : '☀️';
-
-  useEffect(() => {
-    rawNotifications.forEach((notification) => {
-      const title = String(notification?.title || '').trim();
-      const message = String(notification?.message || '').trim();
-      const text = `${title} ${message}`;
-      const runMatch = text.match(/\baac\s+run\s*#?(\d+)\b/i);
-      if (!runMatch?.[1]) return;
-
-      const runId = runMatch[1];
-      const normalizedTitle = title.toLowerCase();
-      const isFailed = normalizedTitle.includes('failed');
-      const timestampValue = Date.parse(String(notification?.timestamp || ''));
-      const at = Number.isFinite(timestampValue) ? timestampValue : Date.now();
-
-      upsertAgentJob({
-        runId,
-        source: 'aac',
-        question: title || `AAC run #${runId}`,
-        status: isFailed ? 'failed' : 'completed',
-        viewed: Boolean(notification?.read),
-        response: isFailed ? '' : message,
-        error: isFailed ? message || 'AAC run failed' : '',
-        completedAt: at,
-        updatedAt: at,
-        lastEvent: isFailed ? 'thread.error' : 'thread.done',
-        lastDetail: message || (isFailed ? 'AAC run failed' : 'AAC run completed'),
-      });
-    });
-  }, [rawNotifications]);
 
   // Handy navigation helper
   const navigateTo = (path) => () => navigate(path);
