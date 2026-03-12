@@ -3,8 +3,8 @@ import AOS from 'aos';
 
 const FEATURE_CATEGORIES = [
   { key: 'all', label: 'All' },
+  { key: 'mindmap', label: 'Mindmap' },
   { key: 'security', label: 'Security' },
-  { key: 'speed', label: 'Speed' },
   { key: 'collab', label: 'Collaboration' },
   { key: 'ai', label: 'AI' },
 ];
@@ -23,55 +23,64 @@ export default function Features() {
   const features = useMemo(
     () => [
       {
+        key: 'workspace',
+        title: 'Mindmap Workspace for Active Planning',
+        category: 'mindmap',
+        icon: 'MAP',
+        desc: 'Model strategy, execution paths, and dependencies in a format teams can read quickly and update continuously.',
+        bullets: ['Visual structure for complex work', 'Centralized context on the canvas', 'Clear relationships between priorities'],
+        tag: 'Mindmap',
+      },
+      {
+        key: 'map-actions',
+        title: 'Agents That Work Directly on the Map',
+        category: 'ai',
+        icon: 'AI',
+        desc: 'Turn instructions into concrete map changes so the agent can create nodes, reorganize branches, and progress the plan for you.',
+        bullets: ['Prompt to mapped updates', 'Create, edit, and connect nodes', 'Maintain structure as work changes'],
+        tag: 'Agent Actions',
+      },
+      {
+        key: 'shared-visibility',
+        title: 'Collaboration Teams Can Actually See',
+        category: 'collab',
+        icon: 'TEAM',
+        desc: 'Make collaboration visible through live map changes, shared context, and a workspace that keeps everyone aligned on the same view.',
+        bullets: ['Real-time updates on shared maps', 'Context stays attached to the work', 'Less ambiguity across collaborators'],
+        tag: 'Collaboration',
+      },
+      {
         key: 'e2ee',
-        title: 'End-to-End Encrypted Messages',
+        title: 'End-to-End Encrypted Workspace',
         category: 'security',
-        icon: '🔐',
-        desc: 'Share sensitive context with confidence while keeping message content private by design.',
-        bullets: ['Client-side key storage', 'Zero-trust friendly', 'Encrypted collaboration flows'],
+        icon: 'SEC',
+        desc: 'Protect maps, messages, and agent interactions with privacy controls designed for sensitive planning and collaboration.',
+        bullets: ['Client-side key storage', 'Private collaboration by design', 'Encrypted map and messaging flows'],
         tag: 'Security',
       },
       {
-        key: 'session',
-        title: 'Patented Session Management System',
-        category: 'speed',
-        icon: '⚡️',
-        desc: 'Keep users in flow with low-latency auth and resilient session behavior under load.',
-        bullets: ['Fast session lookups', 'Resilient auth orchestration', 'Built-in CSRF protections'],
-        tag: 'Performance',
-      },
-      {
-        key: 'uploads',
-        title: 'Media Uploads + Blob Storage',
-        category: 'speed',
-        icon: '🗂️',
-        desc: 'Capture and retrieve important artifacts quickly without introducing storage complexity.',
-        bullets: ['Secure uploads', 'Storage abstraction', 'Production-ready retrieval path'],
-        tag: 'Storage',
-      },
-      {
         key: 'realtime',
-        title: 'Real-time Chat via WebSockets',
+        title: 'Real-Time Collaboration Channels',
         category: 'collab',
-        icon: '💬',
-        desc: 'Collaborate live with updates that appear instantly across users and sessions.',
-        bullets: ['WebSocket chat', 'Live activity updates', 'Map collaboration channels'],
+        icon: 'RT',
+        desc: 'Support decisions with immediate conversation and presence, so collaboration happens next to the work instead of around it.',
+        bullets: ['WebSocket collaboration', 'Live activity updates', 'Map-adjacent team communication'],
         tag: 'Realtime',
       },
       {
         key: 'ai',
-        title: 'AI Integrations',
+        title: 'Structured AI Assistance',
         category: 'ai',
-        icon: '🧠',
-        desc: 'Convert prompts into concrete actions: update maps, organize structure, and trigger assisted workflows.',
-        bullets: ['Prompt → map updates', 'Create/edit/connect nodes', 'One-click tidy + layout'],
+        icon: 'OPS',
+        desc: 'Use AI for operational support that is visible, traceable, and grounded in the structure of the map.',
+        bullets: ['Agent-guided map refinement', 'Visible execution context', 'Assisted workflow progression'],
         tag: 'AI',
       },
       {
         key: 'observability',
         title: 'Observability Built In',
         category: 'security',
-        icon: '📈',
+        icon: 'OPS',
         desc: 'Detect issues early with telemetry and traces that make performance and reliability visible.',
         bullets: ['OpenTelemetry-ready', 'Observability integrations', 'Actionable tracing'],
         tag: 'Ops',
@@ -115,9 +124,10 @@ export default function Features() {
   return (
     <section id="features" className="features-section" data-aos="fade-up">
       <div className="features-header">
-        <h2 className="features-title">Features</h2>
+        <h2 className="features-title">Why teams use Ghostcache</h2>
         <p className="features-subtitle">
-          One capability at a time, so the value lands clearly.
+          The product message is simple: think on the mindmap, let the agent do work on the map, and give the team a
+          clear visual model of collaboration.
           <span className="features-count">{visible.length} in view</span>
         </p>
       </div>
@@ -187,9 +197,9 @@ export default function Features() {
       </div>
 
       <div className="features-cta">
-        <p className="features-cta-text">Want the full tour? Create an account and explore.</p>
+        <p className="features-cta-text">Create an account to try the mindmap workspace with your team.</p>
         <a className="features-cta-link" href="#home">
-          Back to top ↑
+          Back to top
         </a>
       </div>
     </section>

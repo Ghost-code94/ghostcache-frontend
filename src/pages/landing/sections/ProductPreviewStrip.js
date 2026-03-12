@@ -2,19 +2,19 @@ import React from 'react';
 
 const PREVIEWS = [
   {
-    label: 'Map Agent',
-    title: 'Prompt to structured mind maps in seconds',
-    metric: '3x faster planning',
+    label: 'Live Mindmap',
+    title: 'Organize plans, decisions, and dependencies in one visual workspace',
+    metric: 'One shared source of truth',
   },
   {
-    label: 'Email Agent',
-    title: 'Turn context into polished stakeholder updates',
-    metric: 'Zero context switching',
+    label: 'Agent on Canvas',
+    title: 'Use the agent to add structure, expand workstreams, and move the map forward',
+    metric: 'From prompt to mapped action',
   },
   {
-    label: 'Realtime Sync',
-    title: 'Collaborators see updates as they happen',
-    metric: '<250ms collaboration loop',
+    label: 'Team Visibility',
+    title: 'See collaboration, ownership, and changes unfold in real time across the map',
+    metric: 'Shared situational awareness',
   },
 ];
 

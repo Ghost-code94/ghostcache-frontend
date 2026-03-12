@@ -8,7 +8,7 @@ export default function CTAButtons({ onOpenCreate, onOpenLogin }) {
         onClick={onOpenCreate}
         aria-label="Open Create Account Modal"
       >
-        Create free account
+        Start with the mindmap
       </button>
 
       <button
@@ -19,7 +19,7 @@ export default function CTAButtons({ onOpenCreate, onOpenLogin }) {
         Log in
       </button>
       <a className="hero-text-link" href="#features">
-        Explore platform capabilities
+        See how teams use Ghostcache
       </a>
     </div>
   );

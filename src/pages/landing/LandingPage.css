@@ -176,6 +176,36 @@ body.landing-body {
   padding: 18px 20px 22px;
 }
 
+.hero-pillars {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.hero-pillar {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 14px;
+}
+
+.hero-pillar__eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(126, 198, 255, 0.95);
+}
+
+.hero-pillar__title {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+}
+
 .hero-kicker {
   margin: 0;
   font-size: 0.9rem;
@@ -246,6 +276,7 @@ body.landing-body {
   text-align: left;
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
+  min-height: 148px;
 }
 
 .preview-label {
@@ -965,6 +996,16 @@ textarea.form-control { resize: vertical; }
   .hero-copy-glass {
     padding: 12px 12px 14px;
     border-radius: 18px;
+  }
+
+  .hero-pillars {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .hero-pillar {
+    padding: 12px;
   }
 
   .preview-strip {

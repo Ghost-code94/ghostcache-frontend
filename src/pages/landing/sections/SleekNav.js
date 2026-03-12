@@ -29,7 +29,7 @@ export default function SleekNav({ onOpenCreate, onOpenLogin, onGoogleClick, goo
           Log in
         </button>
         <button type="button" className="sleek-nav__btn sleek-nav__btn--solid" onClick={onOpenCreate}>
-          Get started
+          Open workspace
         </button>
       </div>
     </nav>
