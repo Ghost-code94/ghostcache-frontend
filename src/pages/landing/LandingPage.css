@@ -905,14 +905,10 @@ textarea.form-control { resize: vertical; }
 }
 
 @media (max-width: 768px) {
-  body.landing-body {
-    overflow: hidden;
-  }
-
   .landing-page {
-    min-height: 100dvh;
-    height: 100dvh;
-    overflow: hidden;
+    min-height: 100vh;
+    height: auto;
+    overflow: visible;
   }
 
   .sleek-nav {
@@ -925,15 +921,10 @@ textarea.form-control { resize: vertical; }
   }
 
   #home {
-    min-height: calc(100dvh - 108px);
+    min-height: calc(100vh - 108px);
     padding: 8px 12px 10px;
     gap: 8px;
     justify-content: flex-start;
-    overflow: hidden;
-  }
-
-  #features {
-    display: none;
   }
 
   .sleek-nav__links {
@@ -1009,15 +1000,15 @@ textarea.form-control { resize: vertical; }
   }
 
   .preview-strip {
-    display: none;
+    grid-template-columns: 1fr;
   }
 
   #home .google-btn--full {
-    display: none;
+    display: inline-flex;
   }
 
   #home .hero-text-link {
-    display: none;
+    display: inline-flex;
   }
 
   .hero-proof {
