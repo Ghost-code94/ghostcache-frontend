@@ -39,6 +39,7 @@ export default function NodesLayer({
   const [runByNode, setRunByNode] = useState({});
   const [busyByNode, setBusyByNode] = useState({});
   const pollingRef = useRef(false);
+  const hydratedAacMapsRef = useRef(new Set());
 
   const nodeById = useMemo(
     () => Object.fromEntries((nodes || []).map((n) => [Number(n.id), n])),
@@ -70,12 +71,14 @@ export default function NodesLayer({
   useEffect(() => {
     const numericMapId = Number(mapId || 0);
     const liveNodeIds = new Set((nodes || []).map((n) => Number(n.id)).filter((id) => id > 0));
-    if (numericMapId <= 0 || liveNodeIds.size === 0) return undefined;
+    if (numericMapId <= 0 || liveNodeIds.size === 0 || openAacNodeId == null) return undefined;
+    if (hydratedAacMapsRef.current.has(numericMapId)) return undefined;
     let cancelled = false;
 
     (async () => {
       try {
         const runs = await listAacRuns({ mapId: numericMapId, limit: 500 });
+        hydratedAacMapsRef.current.add(numericMapId);
         if (cancelled || !Array.isArray(runs) || runs.length === 0) return;
         const latestByNode = {};
         runs.forEach((run) => {
@@ -102,7 +105,7 @@ export default function NodesLayer({
     return () => {
       cancelled = true;
     };
-  }, [mapId, nodes]);
+  }, [mapId, nodes, openAacNodeId]);
 
   useEffect(() => {
     const runIds = Object.values(runByNode)
