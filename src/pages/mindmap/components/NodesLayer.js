@@ -2,6 +2,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { notify } from '../../../ui/toast';
 import {
+  completeAgentJob,
+  failAgentJob,
+  upsertAgentJob,
+} from '../../../features/askAi/jobCenterStore';
+import {
   approveAacRun,
   cancelAacRun,
   createAacRun,
@@ -59,6 +64,7 @@ export default function NodesLayer({
   const pollingRef = useRef(false);
   const hydratedAacMapsRef = useRef(new Set());
   const nodeTextareaRefs = useRef(new Map());
+  const seenRunStatusesRef = useRef(new Map());
 
   const nodeById = useMemo(
     () => Object.fromEntries((nodes || []).map((n) => [Number(n.id), n])),
@@ -178,6 +184,74 @@ export default function NodesLayer({
     };
   }, [runByNode]);
 
+  useEffect(() => {
+    const nextSeen = new Map();
+
+    Object.values(runByNode).forEach((run) => {
+      const runId = Number(run?.runId || 0);
+      if (!runId) return;
+
+      const status = String(run?.status || '').toLowerCase();
+      const prevStatus = seenRunStatusesRef.current.get(runId) || '';
+      const question = String(run?.objective || '').trim() || `AAC run #${runId}`;
+      const summary = String(run?.assistantSummary || '').trim();
+      const failureText = String(run?.errorText || '').trim();
+
+      nextSeen.set(runId, status);
+
+      if (!status) return;
+
+      if (status === 'needs_approval') {
+        upsertAgentJob({
+          runId,
+          source: 'aac',
+          question,
+          status: 'running',
+          viewed: false,
+          lastEvent: 'thread.started',
+          lastDetail: 'Awaiting approval',
+        });
+        return;
+      }
+
+      if (status === 'approved' || status === 'running') {
+        upsertAgentJob({
+          runId,
+          source: 'aac',
+          question,
+          status: 'running',
+          viewed: false,
+          lastEvent: status === 'running' ? 'tool.call' : 'thread.started',
+          lastDetail: status === 'running' ? 'Execution in progress' : 'Queued for worker',
+        });
+        return;
+      }
+
+      if (status === 'succeeded' && prevStatus !== 'succeeded') {
+        completeAgentJob(runId, {
+          source: 'aac',
+          question,
+          response: summary || 'Execution completed.',
+          lastEvent: 'thread.done',
+          lastDetail: run?.prUrl ? 'Analysis ready with PR' : 'Analysis ready',
+        });
+        return;
+      }
+
+      if (status === 'failed' && prevStatus !== 'failed') {
+        failAgentJob(runId, {
+          source: 'aac',
+          question,
+          error: failureText || 'AAC run failed',
+          lastEvent: 'thread.error',
+          lastDetail: failureText || 'AAC run failed',
+        });
+      }
+    });
+
+    seenRunStatusesRef.current = nextSeen;
+  }, [runByNode]);
+
   const stopNodeEvent = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -229,6 +303,18 @@ export default function NodesLayer({
         idempotencyKey: `node-${mapId}-${nodeId}-${Date.now()}`,
       });
       setRunByNode((prev) => ({ ...prev, [nodeId]: created || null }));
+      upsertAgentJob({
+        runId: created?.runId,
+        source: 'aac',
+        question: objective,
+        status: 'running',
+        viewed: false,
+        lastEvent: String(created?.status || '').toLowerCase() === 'needs_approval' ? 'thread.started' : 'tool.call',
+        lastDetail:
+          String(created?.status || '').toLowerCase() === 'needs_approval'
+            ? 'Awaiting approval'
+            : 'Queued for worker',
+      });
       notify.success(`aac-node-exec-${nodeId}`, `Node ${nodeId} queued (run #${created?.runId || '?'})`);
     } catch (err) {
       notify.error(`aac-node-exec-fail-${nodeId}`, err?.message || 'Failed to execute node.');
