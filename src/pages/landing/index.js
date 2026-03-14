@@ -12,6 +12,7 @@ import SleekNav from './sections/SleekNav';
 import ProductPreviewStrip from './sections/ProductPreviewStrip';
 import CTAButtons from './sections/CTAButtons';
 import GoogleSignInButton from './components/GoogleSignInButton';
+import ProductHelper from './components/ProductHelper';
 import CreateAccountModal from './modals/CreateAccountModal';
 import LoginModal from './modals/LoginModal';
 import Features from './sections/Features';
@@ -103,6 +104,8 @@ export default function LandingPage() {
         showResend={state.showResendVerification}
         onResend={state.handleResendVerification}
       />
+
+      <ProductHelper />
     </div>
   );
 }
