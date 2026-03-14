@@ -1,4 +1,5 @@
 import React from 'react';
+import AiAvatar from './AiAvatar';
 
 export default function ConversationItem({
   group,
@@ -24,7 +25,11 @@ export default function ConversationItem({
       style={{ transform: `translateX(-${offset}px)` }}
     >
       <div className="group-header">
-        <img className="avatar-img" src={group.avatarUrl || '/default-avatar.jpg'} alt="avatar" />
+        {group.isAi ? (
+          <AiAvatar className="avatar-img" />
+        ) : (
+          <img className="avatar-img" src={group.avatarUrl || '/default-avatar.jpg'} alt="avatar" />
+        )}
         <div className="group-details">
           <h3>{group.username}</h3>
           <p className="last-message">{lastContent}</p>

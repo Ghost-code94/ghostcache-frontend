@@ -1,4 +1,5 @@
 import React from 'react';
+import AiAvatar from './AiAvatar';
 
 export default function ConversationModal({
   selectedUser,
@@ -12,7 +13,7 @@ export default function ConversationModal({
   onClose,
 }) {
   const isAi = !!selectedUser?.isAi;
-  const title = isAi ? 'Ask AI' : `Conversation with ${selectedUser.username}`;
+  const title = isAi ? 'GhostCache AI' : `Conversation with ${selectedUser.username}`;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -21,7 +22,11 @@ export default function ConversationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="modal-header">
-          <img className="avatar-img" src={selectedUser.avatarUrl || '/default-avatar.jpg'} alt="avatar" />
+          {isAi ? (
+            <AiAvatar className="avatar-img" />
+          ) : (
+            <img className="avatar-img" src={selectedUser.avatarUrl || '/default-avatar.jpg'} alt="avatar" />
+          )}
           {title}
         </h3>
 
@@ -36,7 +41,7 @@ export default function ConversationModal({
 
         <textarea
           className="reply-textarea"
-          placeholder={isAi ? 'Ask anything…' : 'Type your reply...'}
+          placeholder={isAi ? 'Message GhostCache AI…' : 'Type your reply...'}
           value={replyText}
           onChange={(e) => onChangeReply(e.target.value)}
         />
@@ -52,7 +57,7 @@ export default function ConversationModal({
             </button>
           )}
           <button className="send-reply-button" onClick={onSend} disabled={isSending}>
-            {isSending ? (isAi ? 'Thinking...' : 'Sending...') : (isAi ? 'Ask' : 'Send Reply')}
+            {isSending ? (isAi ? 'Thinking...' : 'Sending...') : (isAi ? 'Send to AI' : 'Send Reply')}
           </button>
           <button className="close-modal-button" onClick={onClose}>Close</button>
         </div>

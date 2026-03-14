@@ -18,7 +18,7 @@ const PREFER_E2EE = E2EE_MODE !== 'off';
 const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
 const AI_CHAT_ID = '__ask_ai__';
-const AI_CHAT_NAME = 'Ask AI';
+const AI_CHAT_NAME = 'GhostCache AI';
 const AI_CHAT_STORAGE_KEY = 'gc:inbox:ask-ai-thread:v1';
 
 function makeThreadMessage({ id, type, content, timestamp }) {
@@ -59,7 +59,7 @@ export function useInbox() {
       makeThreadMessage({
         id: 'ai-welcome',
         type: 'received',
-        content: 'Ask me anything about your workspace. I will respond here.',
+        content: 'Ask me anything about your workspace. GhostCache AI will respond here.',
         timestamp: new Date().toISOString(),
       }),
     ];
@@ -409,7 +409,7 @@ export function useInbox() {
 
   const handleDeleteGroup = useCallback(async (group) => {
     if (group?.isAi || String(group?.userId) === AI_CHAT_ID) {
-      notify.info('conv-askai-locked', 'Ask AI chat cannot be deleted.');
+      notify.info('conv-askai-locked', 'GhostCache AI chat cannot be deleted.');
       return;
     }
     const messageIds = group.messages.map((m) => m.id);
@@ -446,7 +446,7 @@ export function useInbox() {
   const handleDeleteClick = useCallback((e, group) => {
     e.stopPropagation();
     if (group?.isAi || String(group?.userId) === AI_CHAT_ID) {
-      notify.info('conv-askai-locked-btn', 'Ask AI chat cannot be deleted.');
+      notify.info('conv-askai-locked-btn', 'GhostCache AI chat cannot be deleted.');
       return;
     }
     if (window.confirm('Delete this conversation?')) {
