@@ -6,6 +6,8 @@ import "./privacypage.css";
 export default function PrivacyPage() {
   useEffect(() => {
     AOS.init({ duration: 900, easing: "ease-in-out", once: true });
+    document.body.classList.add('legal-body');
+    return () => document.body.classList.remove('legal-body');
   }, []);
 
   const effectiveDate = "February 10, 2026"; // change anytime
