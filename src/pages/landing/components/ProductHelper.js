@@ -20,7 +20,6 @@ export default function ProductHelper() {
   const [isOpen, setIsOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
-  const [citations, setCitations] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,7 +43,6 @@ export default function ProductHelper() {
     setIsSubmitting(true);
     setError('');
     setAnswer('');
-    setCitations([]);
 
     try {
       const response = await apiFetch('public/product-helper', {
@@ -56,10 +54,8 @@ export default function ProductHelper() {
 
       const payload = response?.data || {};
       setAnswer(String(payload.answer || '').trim());
-      setCitations(Array.isArray(payload.citations) ? payload.citations : []);
     } catch (submitError) {
       setAnswer('');
-      setCitations([]);
       setError(submitError?.message || 'Unable to reach GhostCache AI right now.');
     } finally {
       setIsSubmitting(false);
@@ -136,22 +132,6 @@ export default function ProductHelper() {
                 <p key={`${paragraph.slice(0, 32)}-${index}`}>{paragraph}</p>
               ))}
             </div>
-
-            {citations.length ? (
-              <div className="product-helper-answer__sources">
-                <p className="product-helper-answer__sources-label">Based on</p>
-                <div className="product-helper-answer__chips">
-                  {citations.map((citation) => (
-                    <span
-                      key={`${citation.title}-${citation.path || citation.repository || 'memory'}`}
-                      className="product-helper-answer__chip"
-                    >
-                      {citation.title}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </section>
         ) : null}
       </Modal>
