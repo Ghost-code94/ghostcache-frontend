@@ -59,7 +59,7 @@ export function useInbox() {
       makeThreadMessage({
         id: 'ai-welcome',
         type: 'received',
-        content: 'Ask me anything about your workspace. GhostCache AI will respond here.',
+        content: 'Ask me anything. GhostCache AI will respond here.',
         timestamp: new Date().toISOString(),
       }),
     ];
