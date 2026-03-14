@@ -2,6 +2,19 @@
    Legal pages inherit landing theme tokens from variables.css
 */
 
+body.legal-body {
+  padding-top: 0 !important;
+  background:
+    radial-gradient(900px 420px at 50% -10%,
+      color-mix(in srgb, var(--landing-accent-blue) 16%, transparent),
+      transparent 60%),
+    radial-gradient(700px 360px at 12% 18%,
+      color-mix(in srgb, var(--landing-primary-blue) 14%, transparent),
+      transparent 62%),
+    var(--landing-bg) !important;
+  color: var(--landing-text);
+}
+
 .legal-page {
   min-height: 100vh;
   background: var(--landing-bg);

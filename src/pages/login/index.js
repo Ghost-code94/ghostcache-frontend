@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import './Login.css';
 
 import { useLogin } from './useLogin';
@@ -8,6 +8,11 @@ import GoogleSignInButton from '../landing/components/GoogleSignInButton';
 
 export default function LoginPage() {
   const state = useLogin();
+
+  useEffect(() => {
+    document.body.classList.add('login-body');
+    return () => document.body.classList.remove('login-body');
+  }, []);
 
   return (
     <div className="login-page">
