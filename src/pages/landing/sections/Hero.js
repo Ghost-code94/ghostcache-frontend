@@ -7,10 +7,6 @@ const HERO_PILLARS = [
     title: 'Keep strategy, decisions, and next steps in one live visual system.',
   },
   {
-    eyebrow: 'Agent execution on the map',
-    title: 'Let the agent expand nodes, organize work, and push execution forward from the same canvas.',
-  },
-  {
     eyebrow: 'Visible team collaboration',
     title: 'Give every teammate a shared view of progress, ownership, and changing context in real time.',
   },
