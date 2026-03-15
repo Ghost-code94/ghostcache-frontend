@@ -37,7 +37,7 @@ export default function Hero() {
       </div>
 
       <div className="hero-proof" aria-label="Trust indicators">
-        <span>Live mindmaps with agent actions</span>
+        <span>Live mindmaps for shared planning</span>
         <span>Shared visibility across the team</span>
         <span>End-to-end encrypted collaboration</span>
       </div>

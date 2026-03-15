@@ -7,9 +7,9 @@ const PREVIEWS = [
     metric: 'One shared source of truth',
   },
   {
-    label: 'Agent on Canvas',
-    title: 'Use the agent to add structure, expand workstreams, and move the map forward',
-    metric: 'From prompt to mapped action',
+    label: 'Focused Execution',
+    title: 'Turn plans into clear next steps without losing the structure of the map',
+    metric: 'From idea to organized action',
   },
   {
     label: 'Team Visibility',
