@@ -1,45 +1,36 @@
 import React from 'react';
 import ghcacheImage from '../../../assets/ghostcachelogo_new.png';
 
-const HERO_PILLARS = [
-  {
-    eyebrow: 'Mindmap-first planning',
-    title: 'Keep strategy, decisions, and next steps in one live visual system.',
-  },
-  {
-    eyebrow: 'Visible team collaboration',
-    title: 'Give every teammate a shared view of progress, ownership, and changing context in real time.',
-  },
+const HERO_SIGNALS = [
+  'Visual planning that stays organized',
+  'Live collaboration around the same map',
+  'AI that helps move work forward',
 ];
 
 export default function Hero() {
   return (
     <header className="hero-shell" data-aos="fade-up">
       <img src={ghcacheImage} alt="Ghostcache" className="ghcache-logo" />
-      <p className="hero-kicker">Mindmap Workspace for Teams and Agents</p>
+      <p className="hero-kicker">Visual Workspace for Teams</p>
       <div className="hero-copy-glass">
         <h1 className="hero-title">
-          Turn the mindmap into the operating surface for planning, execution, and collaboration.
+          Turn scattered ideas into a shared map your team can actually execute.
         </h1>
         <p className="hero-subtitle">
-          Ghostcache gives teams a professional visual workspace where strategy becomes structured, agents can do work
-          directly on the map, and collaborators stay aligned as the plan evolves. Maps, messages, and agent activity
-          remain end-to-end encrypted so the workspace stays private to your team.
+          GhostCache gives teams one calm place to map strategy, align in real time, and use AI without losing the
+          structure of the work. It is built for turning messy planning into clear next steps.
         </p>
-        <div className="hero-pillars" aria-label="Ghostcache value pillars">
-          {HERO_PILLARS.map((pillar) => (
-            <article key={pillar.eyebrow} className="hero-pillar">
-              <p className="hero-pillar__eyebrow">{pillar.eyebrow}</p>
-              <p className="hero-pillar__title">{pillar.title}</p>
-            </article>
+        <div className="hero-summary" aria-label="GhostCache value summary">
+          {HERO_SIGNALS.map((item) => (
+            <span key={item} className="hero-summary__chip">{item}</span>
           ))}
         </div>
       </div>
 
       <div className="hero-proof" aria-label="Trust indicators">
-        <span>Live mindmaps for shared planning</span>
-        <span>Shared visibility across the team</span>
-        <span>End-to-end encrypted collaboration</span>
+        <span>Plan visually</span>
+        <span>Collaborate live</span>
+        <span>Keep context in one place</span>
       </div>
     </header>
   );

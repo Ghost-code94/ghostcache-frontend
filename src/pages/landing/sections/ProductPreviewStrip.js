@@ -1,27 +1,27 @@
 import React from 'react';
 
-const PREVIEWS = [
+const STEPS = [
   {
-    label: 'Live Mindmap',
-    title: 'Organize plans, decisions, and dependencies in one visual workspace',
-    metric: 'One shared source of truth',
+    label: '1. Capture',
+    title: 'Start with a map that turns rough ideas into a visible plan.',
+    metric: 'No more scattered notes or disconnected docs',
   },
   {
-    label: 'Focused Execution',
-    title: 'Turn plans into clear next steps without losing the structure of the map',
-    metric: 'From idea to organized action',
+    label: '2. Align',
+    title: 'Keep teammates, context, and decisions in the same live workspace.',
+    metric: 'Everyone works from the same picture',
   },
   {
-    label: 'Team Visibility',
-    title: 'See collaboration, ownership, and changes unfold in real time across the map',
-    metric: 'Shared situational awareness',
+    label: '3. Move',
+    title: 'Use AI and structured workflows to push the work forward without losing clarity.',
+    metric: 'From planning into action',
   },
 ];
 
 export default function ProductPreviewStrip() {
   return (
-    <section className="preview-strip" aria-label="Ghostcache product highlights" data-aos="fade-up" data-aos-delay="100">
-      {PREVIEWS.map((item) => (
+    <section className="preview-strip" aria-label="How GhostCache works" data-aos="fade-up" data-aos-delay="100">
+      {STEPS.map((item) => (
         <article className="preview-card" key={item.label}>
           <p className="preview-label">{item.label}</p>
           <h3 className="preview-title">{item.title}</h3>
