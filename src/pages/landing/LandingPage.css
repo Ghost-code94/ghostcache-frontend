@@ -1289,3 +1289,229 @@ textarea.form-control { resize: vertical; }
   transform: none !important;
   pointer-events: auto !important;
 }
+
+/* Simplified landing narrative */
+.hero-copy-glass {
+  padding: 22px 24px 24px;
+}
+
+.hero-summary {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hero-summary__chip {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 8px 12px;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.preview-strip {
+  margin-top: 18px;
+}
+
+.preview-card {
+  min-height: 164px;
+}
+
+.features-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 88px;
+}
+
+.features-header {
+  max-width: 760px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.features-eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(126, 198, 255, 0.95);
+}
+
+.features-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  line-height: 1.16;
+}
+
+.features-subtitle {
+  margin: 14px auto 0;
+  max-width: 60ch;
+  font-size: 1.02rem;
+  line-height: 1.72;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.value-card {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  padding: 20px 18px;
+  text-align: left;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.2);
+}
+
+.value-card__eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(126, 198, 255, 0.95);
+}
+
+.value-card__title {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.value-card__body {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.workflow-panel {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: start;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(145deg, rgba(8, 15, 31, 0.88), rgba(18, 30, 58, 0.56));
+  padding: 24px;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+}
+
+.workflow-eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(126, 198, 255, 0.95);
+}
+
+.workflow-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  line-height: 1.2;
+}
+
+.workflow-text {
+  margin: 14px 0 0;
+  font-size: 1rem;
+  line-height: 1.72;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.workflow-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.workflow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.62;
+}
+
+.workflow-step:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.workflow-step__dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.55em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8cd5ff, #4aa8ff);
+  box-shadow: 0 0 0 5px rgba(74, 168, 255, 0.14);
+  flex: 0 0 auto;
+}
+
+.features-cta {
+  margin-top: 22px;
+  text-align: center;
+}
+
+.features-cta-text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.features-cta-link {
+  display: inline-flex;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.92);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.26);
+}
+
+.features-cta-link:hover {
+  color: var(--landing-accent-blue);
+  border-bottom-color: var(--landing-accent-blue);
+}
+
+@media (max-width: 920px) {
+  .value-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-copy-glass {
+    padding: 18px 16px 20px;
+  }
+
+  .preview-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-card {
+    min-height: 0;
+  }
+
+  .features-section {
+    padding-bottom: 72px;
+  }
+
+  .workflow-panel {
+    padding: 18px;
+  }
+}
