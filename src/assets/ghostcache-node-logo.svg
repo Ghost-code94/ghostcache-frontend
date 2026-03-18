@@ -1,43 +1,32 @@
 <svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">GhostCache logo</title>
-  <desc id="desc">A geometric GhostCache monogram with connected nodes.</desc>
+  <desc id="desc">A refined GhostCache monogram in a rounded square.</desc>
   <defs>
-    <linearGradient id="gcStroke" x1="48" y1="38" x2="176" y2="188" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#9EEBFF"/>
-      <stop offset="0.52" stop-color="#4AC7FF"/>
-      <stop offset="1" stop-color="#1D9CB8"/>
+    <linearGradient id="gcStroke" x1="42" y1="34" x2="182" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BDF4FF"/>
+      <stop offset="0.5" stop-color="#65D7FF"/>
+      <stop offset="1" stop-color="#249CB8"/>
     </linearGradient>
-    <linearGradient id="gcNode" x1="72" y1="67" x2="143" y2="149" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EAFBFF"/>
-      <stop offset="1" stop-color="#7BDFFF"/>
+    <linearGradient id="gcFill" x1="26" y1="26" x2="194" y2="194" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0C1A22"/>
+      <stop offset="1" stop-color="#081117"/>
     </linearGradient>
   </defs>
 
-  <rect x="26" y="26" width="168" height="168" rx="42" fill="#08141C"/>
-  <rect x="26" y="26" width="168" height="168" rx="42" stroke="url(#gcStroke)" stroke-width="6"/>
-
+  <rect x="26" y="26" width="168" height="168" rx="40" fill="url(#gcFill)"/>
+  <rect x="26" y="26" width="168" height="168" rx="40" stroke="url(#gcStroke)" stroke-width="5"/>
   <path
-    d="M147 83C139 71 124 63 107 63C81.5949 63 61 83.5949 61 109C61 134.405 81.5949 155 107 155C127.265 155 144.468 141.9 150.598 123.684H114"
+    d="M149 80.5C141.332 69.6521 128.701 62.5 114.4 62.5C91.0283 62.5 72.08 81.4483 72.08 104.82C72.08 128.192 91.0283 147.14 114.4 147.14C132.024 147.14 147.131 136.369 153.47 121.068H120.2"
     stroke="url(#gcStroke)"
-    stroke-width="12"
+    stroke-width="13"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
   <path
-    d="M160 109H110"
+    d="M160 104.82H119.4"
     stroke="url(#gcStroke)"
-    stroke-width="12"
+    stroke-width="13"
     stroke-linecap="round"
   />
-
-  <path
-    d="M86 86L110 109L138 81"
-    stroke="#103140"
-    stroke-width="8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="86" cy="86" r="11" fill="url(#gcNode)"/>
-  <circle cx="110" cy="109" r="11" fill="#53D3FF"/>
-  <circle cx="138" cy="81" r="11" fill="#CFFDFF"/>
+  <circle cx="149.5" cy="80.5" r="8.5" fill="#D9FBFF" stroke="url(#gcStroke)" stroke-width="4"/>
 </svg>

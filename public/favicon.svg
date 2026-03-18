@@ -1,30 +1,25 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="gcStroke" x1="28" y1="21" x2="102" y2="109" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#9EEBFF"/>
-      <stop offset="0.52" stop-color="#4AC7FF"/>
-      <stop offset="1" stop-color="#1D9CB8"/>
+    <linearGradient id="gcStroke" x1="21" y1="18" x2="109" y2="111" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BDF4FF"/>
+      <stop offset="0.5" stop-color="#65D7FF"/>
+      <stop offset="1" stop-color="#249CB8"/>
     </linearGradient>
-    <linearGradient id="gcNode" x1="46" y1="39" x2="84" y2="83" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EAFBFF"/>
-      <stop offset="1" stop-color="#7BDFFF"/>
+    <linearGradient id="gcFill" x1="14" y1="14" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0C1A22"/>
+      <stop offset="1" stop-color="#081117"/>
     </linearGradient>
   </defs>
 
-  <rect x="14" y="14" width="100" height="100" rx="26" fill="#08141C"/>
-  <rect x="14" y="14" width="100" height="100" rx="26" stroke="url(#gcStroke)" stroke-width="4"/>
-
+  <rect x="14" y="14" width="100" height="100" rx="24" fill="url(#gcFill)"/>
+  <rect x="14" y="14" width="100" height="100" rx="24" stroke="url(#gcStroke)" stroke-width="3.5"/>
   <path
-    d="M90 48C85.2389 40.8747 76.3179 36 66.25 36C50.6479 36 38 48.6479 38 64.25C38 79.8521 50.6479 92.5 66.25 92.5C78.6979 92.5 89.2662 84.4504 93.0307 73.2581H70.75"
+    d="M91 48.5C85.6595 40.9466 76.8624 36 66.9 36C50.6116 36 37.4 49.2116 37.4 65.5C37.4 81.7884 50.6116 95 66.9 95C79.1839 95 89.7102 87.4917 94.1274 76.8292H70.95"
     stroke="url(#gcStroke)"
-    stroke-width="7"
+    stroke-width="8"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <path d="M96 64.25H68" stroke="url(#gcStroke)" stroke-width="7" stroke-linecap="round"/>
-
-  <path d="M53 50L68 64.25L84 47" stroke="#103140" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="53" cy="50" r="7" fill="url(#gcNode)"/>
-  <circle cx="68" cy="64.25" r="7" fill="#53D3FF"/>
-  <circle cx="84" cy="47" r="7" fill="#CFFDFF"/>
+  <path d="M99 65.5H70.25" stroke="url(#gcStroke)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="91" cy="48.5" r="5.5" fill="#D9FBFF" stroke="url(#gcStroke)" stroke-width="3"/>
 </svg>
