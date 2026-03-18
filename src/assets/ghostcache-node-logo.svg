@@ -1,4 +1,4 @@
-<svg width="640" height="220" viewBox="0 0 640 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">GhostCache logo</title>
   <desc id="desc">A ghost-shaped network mark with connected nodes next to the GhostCache wordmark.</desc>
   <defs>
@@ -18,7 +18,7 @@
     </filter>
   </defs>
 
-  <g filter="url(#gcGlow)">
+  <g transform="translate(18 0)" filter="url(#gcGlow)">
     <path d="M92 30C60.5198 30 35 55.5198 35 87V117.4C35 145.2 52.2 167.9 78.7 178.3L92 183.5L105.3 178.3C131.8 167.9 149 145.2 149 117.4V87C149 55.5198 123.48 30 92 30Z" fill="#08161D" fill-opacity="0.88" stroke="url(#gcHalo)" stroke-width="8"/>
     <path d="M62 91.5C62 102.27 70.7304 111 81.5 111C92.2696 111 101 102.27 101 91.5C101 80.7304 92.2696 72 81.5 72C70.7304 72 62 80.7304 62 91.5Z" fill="#97F7FF"/>
     <path d="M95 121C95 131.493 103.507 140 114 140C124.493 140 133 131.493 133 121C133 110.507 124.493 102 114 102C103.507 102 95 110.507 95 121Z" fill="#49C7FF"/>
@@ -26,14 +26,4 @@
     <path d="M81.5 91.5L114 121L101 145" stroke="#0B2530" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M58 173C74.5 165.4 87.2 157.2 96.1 148.2C103.7 155.8 116 164.1 133 173" stroke="url(#gcHalo)" stroke-width="8" stroke-linecap="round"/>
   </g>
-
-  <text
-    x="210"
-    y="134"
-    fill="url(#gcInk)"
-    font-family="Avenir Next, Inter, Helvetica Neue, Arial, sans-serif"
-    font-size="78"
-    font-weight="700"
-    letter-spacing="-2"
-  >GhostCache</text>
 </svg>
