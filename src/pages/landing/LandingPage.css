@@ -45,11 +45,17 @@ body.landing-body {
 }
 
 .sleek-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: rgba(255, 255, 255, 0.96);
   text-decoration: none;
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  font-weight: 700;
+}
+
+.sleek-nav__brandMark {
+  display: block;
+  width: auto;
+  height: 30px;
 }
 
 .sleek-nav__links {
@@ -139,17 +145,18 @@ body.landing-body {
 
 /* Logo Styling */
 .ghcache-logo {
-  max-width: 240px;
+  max-width: 340px;
   width: 100%;
   height: auto;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   display: block;
   background-color: transparent;
+  filter: drop-shadow(0 12px 28px rgba(12, 186, 219, 0.14));
 }
 
-@media (max-width: 1024px) { .ghcache-logo { max-width: 250px; } }
-@media (max-width: 768px)  { .ghcache-logo { max-width: 200px; } }
-@media (max-width: 600px)  { .ghcache-logo { max-width: 150px; } }
+@media (max-width: 1024px) { .ghcache-logo { max-width: 300px; } }
+@media (max-width: 768px)  { .ghcache-logo { max-width: 260px; } }
+@media (max-width: 600px)  { .ghcache-logo { max-width: 220px; } }
 
 .hero-shell {
   display: flex;

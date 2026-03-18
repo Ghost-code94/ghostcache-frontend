@@ -1,5 +1,5 @@
 import React from 'react';
-import ghcacheImage from '../../../assets/ghostcachelogo_new.png';
+import ghcacheImage from '../../../assets/ghostcache-node-logo.svg';
 
 const HERO_SIGNALS = [
   'Visual planning that stays organized',

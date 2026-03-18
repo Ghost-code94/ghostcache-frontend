@@ -1,7 +1,7 @@
 // src/components/topbar/parts/Logo.jsx
 import React from 'react';
 import { Link } from 'react-router-dom';
-import logo from '../../../assets/ghostcachelogo_new.png';
+import logo from '../../../assets/ghostcache-node-logo.svg';
 
 export default function Logo() {
   return (
