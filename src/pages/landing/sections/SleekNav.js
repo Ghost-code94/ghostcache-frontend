@@ -7,7 +7,8 @@ export default function SleekNav({ onOpenCreate, onOpenLogin, onGoogleClick, goo
   return (
     <nav className="sleek-nav" aria-label="Landing navigation">
       <a className="sleek-nav__brand" href="#home" aria-label="Ghostcache home">
-        <img className="sleek-nav__brandMark" src={brandMark} alt="GhostCache" />
+        <img className="sleek-nav__brandMark" src={brandMark} alt="" aria-hidden="true" />
+        <span className="sleek-nav__brandText">GhostCache</span>
       </a>
 
       <div className="sleek-nav__links">

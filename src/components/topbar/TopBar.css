@@ -52,14 +52,24 @@
   .gc-topbar__logoLink {
     display: inline-flex;
     align-items: center;
+    gap: 10px;
+    text-decoration: none;
   }
   
   .gc-topbar__logoImg {
-    width: auto;
+    width: 34px;
     height: 34px;
-    max-width: min(172px, 32vw);
     display: block;
     transition: transform var(--transition-duration);
+  }
+
+  .gc-topbar__logoText {
+    color: var(--color-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
   }
   
   .gc-topbar__logoImg:hover {
@@ -853,9 +863,12 @@
   
     /* Compact logo */
     .gc-topbar__logoImg {
+      width: 28px;
       height: 28px;
-      max-width: 132px;
-      width: auto;
+    }
+
+    .gc-topbar__logoText {
+      font-size: 0.94rem;
     }
   }
 

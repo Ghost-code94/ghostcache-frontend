@@ -10,7 +10,10 @@ const HERO_SIGNALS = [
 export default function Hero() {
   return (
     <header className="hero-shell" data-aos="fade-up">
-      <img src={ghcacheImage} alt="Ghostcache" className="ghcache-logo" />
+      <div className="ghcache-brandLockup" aria-label="GhostCache">
+        <img src={ghcacheImage} alt="" aria-hidden="true" className="ghcache-logo" />
+        <span className="ghcache-wordmark">GhostCache</span>
+      </div>
       <p className="hero-kicker">Visual Workspace for Teams</p>
       <div className="hero-copy-glass">
         <h1 className="hero-title">
