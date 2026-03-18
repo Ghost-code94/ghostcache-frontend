@@ -1,0 +1,20 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="halo" x1="29" y1="18" x2="96" y2="111" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#97F7FF"/>
+      <stop offset="0.52" stop-color="#49C7FF"/>
+      <stop offset="1" stop-color="#129FBD"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(40 20) rotate(48.5035) scale(125.915)">
+      <stop stop-color="#16313A"/>
+      <stop offset="1" stop-color="#071116"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <path d="M64 18C42.4609 18 25 35.4609 25 57V77.8C25 96.822 36.786 112.359 54.9333 119.48L64 123L73.0667 119.48C91.214 112.359 103 96.822 103 77.8V57C103 35.4609 85.5391 18 64 18Z" fill="#08161D" fill-opacity="0.92" stroke="url(#halo)" stroke-width="5.5"/>
+  <path d="M45 60.5C45 67.9558 51.0442 74 58.5 74C65.9558 74 72 67.9558 72 60.5C72 53.0442 65.9558 47 58.5 47C51.0442 47 45 53.0442 45 60.5Z" fill="#97F7FF"/>
+  <path d="M67 81C67 88.1797 72.8203 94 80 94C87.1797 94 93 88.1797 93 81C93 73.8203 87.1797 68 80 68C72.8203 68 67 73.8203 67 81Z" fill="#49C7FF"/>
+  <path d="M59 98C59 104.075 63.9249 109 70 109C76.0751 109 81 104.075 81 98C81 91.9249 76.0751 87 70 87C63.9249 87 59 91.9249 59 98Z" fill="#D8FBFF"/>
+  <path d="M58.5 60.5L80 81L70 98" stroke="#0B2530" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 115C50.2331 110.35 58.0638 105.345 63.4922 99.9844C68.1536 104.549 75.73 109.539 86 115" stroke="url(#halo)" stroke-width="5.5" stroke-linecap="round"/>
+</svg>

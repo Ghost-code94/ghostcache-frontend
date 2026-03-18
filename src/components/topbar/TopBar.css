@@ -55,10 +55,9 @@
   }
   
   .gc-topbar__logoImg {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
+    width: auto;
+    height: 34px;
+    max-width: min(172px, 32vw);
     display: block;
     transition: transform var(--transition-duration);
   }
@@ -854,8 +853,9 @@
   
     /* Compact logo */
     .gc-topbar__logoImg {
-      width: 32px;
-      height: 32px;
+      height: 28px;
+      max-width: 132px;
+      width: auto;
     }
   }
 

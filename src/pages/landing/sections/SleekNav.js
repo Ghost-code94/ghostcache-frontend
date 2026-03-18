@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import GoogleSignInButton from '../components/GoogleSignInButton';
+import brandMark from '../../../assets/ghostcache-node-logo.svg';
 
 export default function SleekNav({ onOpenCreate, onOpenLogin, onGoogleClick, googleBusy }) {
   return (
     <nav className="sleek-nav" aria-label="Landing navigation">
       <a className="sleek-nav__brand" href="#home" aria-label="Ghostcache home">
-        Ghostcache
+        <img className="sleek-nav__brandMark" src={brandMark} alt="GhostCache" />
       </a>
 
       <div className="sleek-nav__links">
