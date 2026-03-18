@@ -163,7 +163,6 @@ body.landing-body {
   width: 72px;
   height: 72px;
   display: block;
-  filter: drop-shadow(0 10px 20px rgba(12, 186, 219, 0.12));
 }
 
 .ghcache-wordmark {
