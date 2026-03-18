@@ -1,20 +1,43 @@
-<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" shape-rendering="geometricPrecision">
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">GhostCache logo</title>
-  <desc id="desc">A ghost-shaped network mark with connected nodes next to the GhostCache wordmark.</desc>
+  <desc id="desc">A geometric GhostCache monogram with connected nodes.</desc>
   <defs>
-    <linearGradient id="gcHalo" x1="44" y1="26" x2="146" y2="178" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#97F7FF"/>
-      <stop offset="0.5" stop-color="#49C7FF"/>
-      <stop offset="1" stop-color="#12A7C8"/>
+    <linearGradient id="gcStroke" x1="48" y1="38" x2="176" y2="188" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9EEBFF"/>
+      <stop offset="0.52" stop-color="#4AC7FF"/>
+      <stop offset="1" stop-color="#1D9CB8"/>
+    </linearGradient>
+    <linearGradient id="gcNode" x1="72" y1="67" x2="143" y2="149" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EAFBFF"/>
+      <stop offset="1" stop-color="#7BDFFF"/>
     </linearGradient>
   </defs>
 
-  <g transform="translate(18 0)">
-    <path d="M92 30C60.5198 30 35 55.5198 35 87V117.4C35 145.2 52.2 167.9 78.7 178.3L92 183.5L105.3 178.3C131.8 167.9 149 145.2 149 117.4V87C149 55.5198 123.48 30 92 30Z" fill="#08161D" fill-opacity="0.88" stroke="url(#gcHalo)" stroke-width="8"/>
-    <path d="M62 91.5C62 102.27 70.7304 111 81.5 111C92.2696 111 101 102.27 101 91.5C101 80.7304 92.2696 72 81.5 72C70.7304 72 62 80.7304 62 91.5Z" fill="#97F7FF"/>
-    <path d="M95 121C95 131.493 103.507 140 114 140C124.493 140 133 131.493 133 121C133 110.507 124.493 102 114 102C103.507 102 95 110.507 95 121Z" fill="#49C7FF"/>
-    <path d="M84 145C84 154.389 91.6112 162 101 162C110.389 162 118 154.389 118 145C118 135.611 110.389 128 101 128C91.6112 128 84 135.611 84 145Z" fill="#D8FBFF"/>
-    <path d="M81.5 91.5L114 121L101 145" stroke="#0B2530" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M58 173C74.5 165.4 87.2 157.2 96.1 148.2C103.7 155.8 116 164.1 133 173" stroke="url(#gcHalo)" stroke-width="8" stroke-linecap="round"/>
-  </g>
+  <rect x="26" y="26" width="168" height="168" rx="42" fill="#08141C"/>
+  <rect x="26" y="26" width="168" height="168" rx="42" stroke="url(#gcStroke)" stroke-width="6"/>
+
+  <path
+    d="M147 83C139 71 124 63 107 63C81.5949 63 61 83.5949 61 109C61 134.405 81.5949 155 107 155C127.265 155 144.468 141.9 150.598 123.684H114"
+    stroke="url(#gcStroke)"
+    stroke-width="12"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M160 109H110"
+    stroke="url(#gcStroke)"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M86 86L110 109L138 81"
+    stroke="#103140"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="86" cy="86" r="11" fill="url(#gcNode)"/>
+  <circle cx="110" cy="109" r="11" fill="#53D3FF"/>
+  <circle cx="138" cy="81" r="11" fill="#CFFDFF"/>
 </svg>
