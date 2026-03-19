@@ -11,9 +11,7 @@ function browserOrigin() {
 export function resolveApiBase() {
   const configuredApiUrl = String(import.meta.env.REACT_APP_API_URL || '').trim();
   if (configuredApiUrl) return configuredApiUrl.replace(/\/+$/, '');
-
-  const origin = browserOrigin();
-  return origin ? `${origin}/api` : '/api';
+  return '/api';
 }
 
 export function resolveWebSocketBase() {
