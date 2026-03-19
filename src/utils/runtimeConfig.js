@@ -1,0 +1,50 @@
+function joinUrl(base, path) {
+  const b = String(base || '').replace(/\/+$/, '');
+  const p = String(path || '').replace(/^\/+/, '');
+  return `${b}/${p}`;
+}
+
+function browserOrigin() {
+  return typeof window !== 'undefined' ? window.location.origin : '';
+}
+
+export function resolveApiBase() {
+  const configuredApiUrl = String(import.meta.env.REACT_APP_API_URL || '').trim();
+  if (configuredApiUrl) return configuredApiUrl.replace(/\/+$/, '');
+
+  const origin = browserOrigin();
+  return origin ? `${origin}/api` : '/api';
+}
+
+export function resolveWebSocketBase() {
+  const wsValue = String(import.meta.env.REACT_APP_WEBSOCKET_URL || '').trim();
+  const apiValue = resolveApiBase();
+  const origin = browserOrigin();
+  const fallbackBase = origin || apiValue || '/ws';
+
+  try {
+    const value = wsValue || apiValue || '/ws';
+    const u = new URL(value, fallbackBase);
+    if (u.protocol === 'http:') u.protocol = 'ws:';
+    if (u.protocol === 'https:') u.protocol = 'wss:';
+    if (!u.pathname || u.pathname === '/' || /\/dashboard\/?$/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    if (!/\/ws(\/|$)/i.test(u.pathname)) {
+      u.pathname = '/ws';
+    }
+    u.search = '';
+    u.hash = '';
+    return u.toString().replace(/\/$/, '');
+  } catch {
+    const originUrl = browserOrigin();
+    if (!originUrl) return '/ws';
+    const u = new URL('/ws', originUrl);
+    u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
+    return u.toString().replace(/\/$/, '');
+  }
+}
+
+export function buildApiUrl(path) {
+  return joinUrl(resolveApiBase(), path);
+}
