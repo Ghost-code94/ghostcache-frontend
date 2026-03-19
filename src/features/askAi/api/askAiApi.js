@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../utils/api';
+import { buildApiUrl } from '../../../utils/runtimeConfig';
 
 export async function askAi(question) {
   // keep the API details here so UI stays dumb
@@ -58,15 +59,8 @@ export async function listAacRunEvents(runId, afterId) {
   return apiFetch(`agent/aac/runs/${runId}/events${qs}`);
 }
 
-function joinUrl(base, path) {
-  const b = (base || '').replace(/\/+$/, '');
-  const p = String(path || '').replace(/^\/+/, '');
-  return `${b}/${p}`;
-}
-
 export function streamAacRunEvents(runId, onEvent, onError) {
-  const apiUrl = import.meta.env.REACT_APP_API_URL;
-  const url = joinUrl(apiUrl, `agent/aac/runs/${runId}/events/stream`);
+  const url = buildApiUrl(`agent/aac/runs/${runId}/events/stream`);
   const es = new EventSource(url, { withCredentials: true });
 
   const handler = (ev) => {

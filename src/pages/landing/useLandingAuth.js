@@ -1,6 +1,7 @@
 import { useState, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import { resolveApiBase } from '../../utils/runtimeConfig';
 
 export function useLandingAuth() {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ export function useLandingAuth() {
 
   // single Google handler (removed duplicate)
   const handleGoogle = useCallback(() => {
-    const apiBase = (import.meta.env.REACT_APP_API_URL || `${window.location.origin}/api`).replace(/\/+$/, '');
+    const apiBase = resolveApiBase();
     const next = '/dashboard';
     window.location.href = `${apiBase}/auth/google?next=${encodeURIComponent(next)}`;
   }, []);

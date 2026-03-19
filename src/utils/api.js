@@ -1,6 +1,7 @@
 // src/utils/api.js
 import { UI } from '../ui/constants';
 import { notify } from '../ui/toast';
+import { resolveApiBase } from './runtimeConfig';
 
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
@@ -77,11 +78,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     ...rest
   } = options;
 
-  const configuredApiUrl = import.meta.env.REACT_APP_API_URL;
-  const apiUrl =
-    typeof configuredApiUrl === 'string' && configuredApiUrl.trim() !== ''
-      ? configuredApiUrl
-      : '/api';
+  const apiUrl = resolveApiBase();
   const url = joinUrl(apiUrl, endpoint);
   const csrfPath = csrfBootstrapPath(apiUrl);
 

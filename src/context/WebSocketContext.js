@@ -10,42 +10,15 @@ import React, {
 } from 'react';
 import { AuthContext } from './AuthContext';
 import { apiFetch } from '../utils/api';
+import { resolveWebSocketBase } from '../utils/runtimeConfig';
 
 // ✅ replace react-toastify usage with your centralized notifier.
 import { notify } from '../ui/toast';
 
 export const WebSocketContext = createContext(null);
 
-function resolveWebSocketBase(raw, apiRaw) {
-  const fallbackOrigin =
-    typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
-
-  try {
-    const wsValue = String(raw || '').trim();
-    const apiValue = String(apiRaw || '').trim();
-    const value = wsValue || apiValue || '/ws';
-    const u = new URL(value || '/ws', fallbackOrigin);
-    if (u.protocol === 'http:') u.protocol = 'ws:';
-    if (u.protocol === 'https:') u.protocol = 'wss:';
-    if (!u.pathname || u.pathname === '/' || /\/dashboard\/?$/i.test(u.pathname)) {
-      u.pathname = '/ws';
-    }
-    if (!/\/ws(\/|$)/i.test(u.pathname)) {
-      u.pathname = '/ws';
-    }
-    u.search = '';
-    u.hash = '';
-    return u.toString().replace(/\/$/, '');
-  } catch {
-    return 'ws://localhost/ws';
-  }
-}
-
 export const WebSocketProvider = ({ children }) => {
-  const websocketUrl = resolveWebSocketBase(
-    import.meta.env.REACT_APP_WEBSOCKET_URL,
-    import.meta.env.REACT_APP_API_URL
-  );
+  const websocketUrl = resolveWebSocketBase();
 
   /* persistent refs ------------------------------------------------------ */
   const wsRef = useRef(null);
