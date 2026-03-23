@@ -259,14 +259,35 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     if (!mapId) return;
     setUiError('');
     try {
-      const created = await MindMapAPI.addNode(mapId, payload || {});
-      setNodes((prev) => [...prev, created]);
+      await MindMapAPI.addNode(mapId, payload || {});
+      const fresh = await MindMapAPI.get(mapId);
+      setNodes(fresh.nodes || []);
+      setEdges(fresh.edges || []);
     } catch (e) {
       setUiError(e?.message || 'Failed to add node.');
     }
+  }, [mapId, setEdges, setNodes]);
+  const onUpdateNode = useCallback(async (id, patch) => {
+    if (!mapId || id == null) return;
+    setUiError('');
+    try {
+      const updated = await MindMapAPI.updateNode(mapId, id, patch || {});
+      setNodes((prev) => prev.map((n) => (String(n.id) === String(id) ? { ...n, ...updated, _pending: false } : n)));
+    } catch (e) {
+      setUiError(e?.message || 'Failed to update node.');
+    }
   }, [mapId, setNodes]);
-  const onUpdateNode = useCallback((id, patch) => updateNode(id, patch), [updateNode]);
-  const onDeleteNode = useCallback((id) => deleteNode(id), [deleteNode]);
+  const onDeleteNode = useCallback(async (id) => {
+    if (!mapId || id == null) return;
+    setUiError('');
+    try {
+      await MindMapAPI.deleteNode(mapId, id);
+      setNodes((prev) => prev.filter((n) => String(n.id) !== String(id)));
+      setEdges((prev) => prev.filter((e) => String(e.fromId) !== String(id) && String(e.toId) !== String(id)));
+    } catch (e) {
+      setUiError(e?.message || 'Failed to delete node.');
+    }
+  }, [mapId, setEdges, setNodes]);
   const onToolbarAddNode = useCallback(() => {
     if (!mapId) return;
     const last = Array.isArray(nodes) && nodes.length ? nodes[nodes.length - 1] : null;
