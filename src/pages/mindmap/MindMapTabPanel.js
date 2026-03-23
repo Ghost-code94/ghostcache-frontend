@@ -116,7 +116,6 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     edges,
     setEdges,
     sendCursor,
-    addNode,
     updateNode,
     deleteNode,
     addEdge: addEdgeWS,
@@ -256,7 +255,16 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   }, [mapId]);
 
   // editing
-  const onAddNode = useCallback((payload) => addNode(payload), [addNode]);
+  const onAddNode = useCallback(async (payload) => {
+    if (!mapId) return;
+    setUiError('');
+    try {
+      const created = await MindMapAPI.addNode(mapId, payload || {});
+      setNodes((prev) => [...prev, created]);
+    } catch (e) {
+      setUiError(e?.message || 'Failed to add node.');
+    }
+  }, [mapId, setNodes]);
   const onUpdateNode = useCallback((id, patch) => updateNode(id, patch), [updateNode]);
   const onDeleteNode = useCallback((id) => deleteNode(id), [deleteNode]);
   const onToolbarAddNode = useCallback(() => {
