@@ -236,6 +236,7 @@ export default function NodesLayer({
         completeAgentJob(runId, {
           source: 'aac',
           question,
+          viewed: prevStatus === '',
           response: summary || 'Execution completed.',
           lastEvent: 'thread.done',
           lastDetail: run?.prUrl ? 'Analysis ready with PR' : 'Analysis ready',
@@ -247,6 +248,7 @@ export default function NodesLayer({
         failAgentJob(runId, {
           source: 'aac',
           question,
+          viewed: prevStatus === '',
           error: failureText || 'AAC run failed',
           lastEvent: 'thread.error',
           lastDetail: failureText || 'AAC run failed',
