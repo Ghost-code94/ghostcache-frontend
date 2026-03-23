@@ -477,6 +477,14 @@ export function useMindMapSocket(mapId) {
 
   const updateNode = useCallback((id, patch) => {
     if (!mapId || id == null) return;
+    const numericId = Number(id);
+    const isPersistedId = Number.isInteger(numericId) && numericId > 0;
+
+    if (!isPersistedId) {
+      setNodes(prev => prev.map(n => n.id === id ? { ...n, ...patch, _pending: true } : n));
+      return;
+    }
+
     const opId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     let prevSnapshot;
@@ -495,7 +503,7 @@ export function useMindMapSocket(mapId) {
       type: 'op',
       mapId,
       opId,
-      payload: { kind: 'node.update', id, ...patch }
+      payload: { kind: 'node.update', id: numericId, ...patch }
     });
   }, [mapId, sendJson]);
 
