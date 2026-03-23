@@ -28,6 +28,10 @@ function parseRollbackSourceRunId(objective) {
   return m ? Number(m[1]) : 0;
 }
 
+function getUiNodeId(id) {
+  return String(id);
+}
+
 function executionVisualCopy(status) {
   const normalized = String(status || '').toLowerCase();
   if (normalized === 'running') {
@@ -72,12 +76,13 @@ export default function NodesLayer({
   );
 
   useEffect(() => {
-    const live = new Set((nodes || []).map((n) => Number(n.id)));
+    const liveNumeric = new Set((nodes || []).map((n) => Number(n.id)));
+    const liveUi = new Set((nodes || []).map((n) => getUiNodeId(n.id)));
     setObjectiveByNode((prev) => {
       const next = {};
       Object.keys(prev).forEach((k) => {
         const id = Number(k);
-        if (live.has(id)) next[id] = prev[k];
+        if (liveNumeric.has(id)) next[id] = prev[k];
       });
       return next;
     });
@@ -85,13 +90,13 @@ export default function NodesLayer({
       const next = {};
       Object.keys(prev).forEach((k) => {
         const id = Number(k);
-        if (live.has(id)) next[id] = prev[k];
+        if (liveNumeric.has(id)) next[id] = prev[k];
       });
       return next;
     });
-    setActionTrayNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
-    setOpenAacNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
-    setEditingNodeId((prev) => (prev != null && !live.has(Number(prev)) ? null : prev));
+    setActionTrayNodeId((prev) => (prev != null && !liveUi.has(String(prev)) ? null : prev));
+    setOpenAacNodeId((prev) => (prev != null && !liveUi.has(String(prev)) ? null : prev));
+    setEditingNodeId((prev) => (prev != null && !liveUi.has(String(prev)) ? null : prev));
   }, [nodes]);
 
   useEffect(() => {
@@ -293,7 +298,7 @@ export default function NodesLayer({
 
   const endTextEdit = (nodeId = editingNodeId) => {
     if (nodeId == null) return;
-    const el = nodeTextareaRefs.current.get(nodeId);
+    const el = nodeTextareaRefs.current.get(String(nodeId));
     el?.blur?.();
     setEditingNodeId((prev) => (prev === nodeId ? null : prev));
   };
@@ -302,6 +307,10 @@ export default function NodesLayer({
     const nodeId = Number(node?.id || 0);
     if (!mapId || !nodeId) return;
     endTextEdit(nodeId);
+    if (node?._pending) {
+      notify.error(`aac-node-pending-${String(node?.id || 'unknown')}`, 'Wait for the node to finish saving, then try again.');
+      return;
+    }
     const objective = String(objectiveByNode[nodeId] || node?.text || '').trim();
     if (!objective) {
       notify.error(`aac-node-objective-${nodeId}`, 'Node objective is required.');
@@ -400,14 +409,15 @@ export default function NodesLayer({
   return (
     <>
       {nodes.map((n) => {
+        const uiNodeId = getUiNodeId(n.id);
         const isRubberTarget = rubber && rubber.toId === n.id;
         const isPendingSel = pendingFromId === n.id;
         const isRoot = n.parentId == null;
         const nodeId = Number(n.id);
         const run = runByNode[nodeId] || null;
-        const isActionTrayOpen = actionTrayNodeId === nodeId;
-        const isOpen = openAacNodeId === nodeId;
-        const isTextEditing = editingNodeId === nodeId;
+        const isActionTrayOpen = actionTrayNodeId === uiNodeId;
+        const isOpen = openAacNodeId === uiNodeId;
+        const isTextEditing = editingNodeId === uiNodeId;
         const isBusy = !!busyByNode[nodeId];
         const objective = objectiveByNode[nodeId] ?? String(run?.objective || n.text || '');
         const objectiveNorm = String(objective || '').trim().toLowerCase();
@@ -439,7 +449,7 @@ export default function NodesLayer({
                 readOnly
                   ? undefined
                   : () => {
-                      setActionTrayNodeId(nodeId);
+                      setActionTrayNodeId(uiNodeId);
                     }
               }
             >
@@ -464,8 +474,8 @@ export default function NodesLayer({
 
               <textarea
                 ref={(el) => {
-                  if (el) nodeTextareaRefs.current.set(nodeId, el);
-                  else nodeTextareaRefs.current.delete(nodeId);
+                  if (el) nodeTextareaRefs.current.set(uiNodeId, el);
+                  else nodeTextareaRefs.current.delete(uiNodeId);
                 }}
                 className={isTouchDevice && !isTextEditing ? 'mm-node__text mm-node__text--tapOnly' : 'mm-node__text'}
                 defaultValue={n.text}
@@ -479,7 +489,7 @@ export default function NodesLayer({
                         const t = e.target;
                         const val = t && typeof t.value === 'string' ? t.value.slice(0, 2000) : '';
                         if (onUpdateNode) onUpdateNode(n.id, { text: val });
-                        if (isTouchDevice) setEditingNodeId((prev) => (prev === nodeId ? null : prev));
+                        if (isTouchDevice) setEditingNodeId((prev) => (prev === uiNodeId ? null : prev));
                       }
                 }
               />
@@ -506,7 +516,7 @@ export default function NodesLayer({
                         <button
                           type="button"
                           className="mm-node__actionBtn"
-                          onClick={() => beginTextEdit(nodeId)}
+                          onClick={() => beginTextEdit(uiNodeId)}
                         >
                           Edit Text
                         </button>
@@ -515,8 +525,8 @@ export default function NodesLayer({
                         type="button"
                         className="mm-node__actionBtn"
                         onClick={() => {
-                          endTextEdit(nodeId);
-                          toggleAacTray(nodeId);
+                          endTextEdit(uiNodeId);
+                          toggleAacTray(uiNodeId);
                         }}
                       >
                         {isOpen ? 'Hide AAC' : 'Open AAC'}
@@ -525,7 +535,7 @@ export default function NodesLayer({
                         type="button"
                         className="mm-node__actionBtn mm-node__actionBtn--danger"
                         onClick={() => {
-                          endTextEdit(nodeId);
+                          endTextEdit(uiNodeId);
                           onDeleteNode && onDeleteNode(n.id);
                         }}
                       >
@@ -555,12 +565,12 @@ export default function NodesLayer({
 
                       <div className="mm-node__aacActions">
                         <button
-                          type="button"
-                          className="mm-node__aacBtn mm-node__aacBtn--primary"
-                          disabled={executeDisabled}
-                          onClick={() => executeNode(n)}
-                        >
-                          {isBusy ? 'Working…' : (isCompletedObjective ? 'Completed' : 'Execute')}
+                            type="button"
+                            className="mm-node__aacBtn mm-node__aacBtn--primary"
+                            disabled={executeDisabled || n._pending}
+                            onClick={() => executeNode(n)}
+                          >
+                          {n._pending ? 'Saving…' : (isBusy ? 'Working…' : (isCompletedObjective ? 'Completed' : 'Execute'))}
                         </button>
                         {run?.status === 'needs_approval' && (
                           <button
