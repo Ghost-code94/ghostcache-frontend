@@ -87,32 +87,34 @@ export function markAgentJobProgress(runId, patch = {}) {
 
 export function completeAgentJob(runId, patch = {}) {
   const now = Date.now();
-  return upsert(runId, {
+  const nextPatch = {
     status: 'completed',
     completedAt: now,
-    viewed: false,
     response: patch?.response || '',
     lastEvent: patch?.lastEvent || 'assistant.done',
     lastDetail: patch?.lastDetail || 'Completed',
     threadId: patch?.threadId || '',
     source: patch?.source || '',
     question: patch?.question || '',
-  });
+  };
+  if (Object.prototype.hasOwnProperty.call(patch, 'viewed')) nextPatch.viewed = patch.viewed;
+  return upsert(runId, nextPatch);
 }
 
 export function failAgentJob(runId, patch = {}) {
   const now = Date.now();
-  return upsert(runId, {
+  const nextPatch = {
     status: 'failed',
     completedAt: now,
-    viewed: false,
     error: patch?.error || 'Run failed',
     lastEvent: patch?.lastEvent || 'thread.error',
     lastDetail: patch?.lastDetail || patch?.error || 'Run failed',
     threadId: patch?.threadId || '',
     source: patch?.source || '',
     question: patch?.question || '',
-  });
+  };
+  if (Object.prototype.hasOwnProperty.call(patch, 'viewed')) nextPatch.viewed = patch.viewed;
+  return upsert(runId, nextPatch);
 }
 
 export function markAgentJobViewed(runId) {
@@ -168,4 +170,3 @@ export function subscribeAgentJobs(listener) {
     window.removeEventListener('storage', onChange);
   };
 }
-
