@@ -87,9 +87,6 @@ export default function AgentResponsesPopup({
                   <span>{job.lastDetail || 'Still working...'}</span>
                 </div>
                 <div className="gc-topbar__jobActions">
-                  <button type="button" className="gc-topbar__markAll" onClick={onOpenAskAi}>
-                    Open Ask AI
-                  </button>
                   <button type="button" className="gc-topbar__markRead" onClick={() => onDismissJob(job.runId)}>
                     Dismiss
                   </button>
