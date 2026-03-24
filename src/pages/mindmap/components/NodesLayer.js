@@ -48,6 +48,22 @@ function executionVisualCopy(status) {
   };
 }
 
+function mergeRunForUi(existing, incoming) {
+  if (!incoming) return existing || null;
+  if (!existing) return incoming;
+
+  const existingStatus = String(existing?.status || '').toLowerCase();
+  const incomingStatus = String(incoming?.status || '').toLowerCase();
+
+  // Once the UI has observed a run as running, do not regress it back to
+  // approved on a stale poll response. Terminal states still win.
+  if (existingStatus === 'running' && incomingStatus === 'approved') {
+    return { ...incoming, status: 'running' };
+  }
+
+  return incoming;
+}
+
 export default function NodesLayer({
   mapId,
   nodes,
@@ -134,7 +150,7 @@ export default function NodesLayer({
             const nodeId = Number(key);
             const existing = next[nodeId];
             if (!existing || Number(incoming?.runId || 0) >= Number(existing?.runId || 0)) {
-              next[nodeId] = incoming;
+              next[nodeId] = mergeRunForUi(existing, incoming);
             }
           });
           return next;
@@ -171,7 +187,7 @@ export default function NodesLayer({
           setRunByNode((prev) => {
             const next = { ...prev };
             updates.forEach(([nodeId, run]) => {
-              if (run) next[nodeId] = run;
+              if (run) next[nodeId] = mergeRunForUi(prev[nodeId], run);
             });
             return next;
           });
@@ -362,8 +378,22 @@ export default function NodesLayer({
     setNodeBusy(nodeId, true);
     try {
       await approveAacRun(runId);
+      setRunByNode((prev) => {
+        const current = prev[nodeId];
+        if (!current) return prev;
+        return {
+          ...prev,
+          [nodeId]: {
+            ...current,
+            status: 'running',
+          },
+        };
+      });
       const fresh = await getAacRun(runId);
-      setRunByNode((prev) => ({ ...prev, [nodeId]: fresh || prev[nodeId] }));
+      setRunByNode((prev) => ({
+        ...prev,
+        [nodeId]: mergeRunForUi(prev[nodeId], fresh || prev[nodeId]),
+      }));
       notify.success(`aac-node-approve-${nodeId}`, `Run #${runId} approved.`);
     } catch (err) {
       notify.error(`aac-node-approve-fail-${nodeId}`, err?.message || 'Failed to approve run.');
