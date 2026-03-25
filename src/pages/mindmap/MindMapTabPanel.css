@@ -339,11 +339,17 @@
       max-width: 100%;
     }
     .mmt-collabDropdown {
-      right: 0;
-      left: auto;
-      width: min(92vw, 360px);
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      right: auto;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 380px);
       max-width: calc(100vw - 16px);
-      max-height: min(68vh, 520px);
+      max-height: min(78vh, 560px);
+      z-index: 2147483646;
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.46);
     }
     .mmt-settings-card {
       right: 0;
