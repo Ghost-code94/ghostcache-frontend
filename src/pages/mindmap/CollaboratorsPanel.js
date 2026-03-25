@@ -60,7 +60,13 @@ function Avatar({ user, size = 24, className = '' }) {
 }
 /* -------------------------------------------------------- */
 
-export default function CollaboratorsPanel({ mapId, currentCollaborators = [], onChange }) {
+export default function CollaboratorsPanel({
+  mapId,
+  currentCollaborators = [],
+  onChange,
+  hideToggle = false,
+  className = '',
+}) {
   const [open, setOpen] = useState(false);
   const [connections, setConnections] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -138,14 +144,8 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
     }
   };
 
-  return (
-    <div className="collab-panel">
-      <button className="collab-toggle" onClick={() => setOpen((v) => !v)}>
-        {open ? 'Close' : 'Collaborators'}
-      </button>
-
-      {open && (
-        <div className="collab-card">
+  const renderCard = () => (
+    <div className={`collab-card ${className}`.trim()}>
           {(uiError || uiMessage) && (
             <div
               className={`collab-banner ${uiError ? 'collab-banner--error' : 'collab-banner--info'}`}
@@ -210,15 +210,31 @@ export default function CollaboratorsPanel({ mapId, currentCollaborators = [], o
               <ul className="collab-list">
                 {currentCollaborators.map((c) => (
                   <li key={c.userId} className="collab-item collab-item--compact">
-                    <span className="collab-name">{c.name || c.email || c.userId}</span>
+                    <Avatar user={c} size={24} />
+                    <div className="collab-ident">
+                      <span className="collab-name">{c.name || c.email || c.userId}</span>
+                      {c.name && c.email ? <span className="collab-email">{c.email}</span> : null}
+                    </div>
                     <span className="collab-role">{String(c.role).toLowerCase?.() || c.role}</span>
                   </li>
                 ))}
               </ul>
             </>
           )}
-        </div>
-      )}
+    </div>
+  );
+
+  if (hideToggle) {
+    return renderCard();
+  }
+
+  return (
+    <div className="collab-panel">
+      <button className="collab-toggle" onClick={() => setOpen((v) => !v)}>
+        {open ? 'Close' : 'Collaborators'}
+      </button>
+
+      {open && renderCard()}
     </div>
   );
 }
