@@ -520,10 +520,12 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         <div className="mmt-title">
           <h2 className="mmt-title__text">{mapTitle}</h2>
           <div className="mmt-title__meta" aria-live="polite">
-            <span title="WebSocket status">WS: {status}</span>
-            <span title="Connected peers">Peers: {peers.length}</span>
+            <div className="mmt-metaStats">
+              <span title="WebSocket status">WS: {status}</span>
+              <span title="Connected peers">Peers: {peers.length}</span>
+            </div>
             {!!mapId && (
-              <>
+              <div className="mmt-metaActions">
                 <button
                   type="button"
                   className="mmt-meta-btn"
@@ -714,7 +716,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                     </div>
                   )}
                 </div>
-              </>
+              </div>
             )}
           </div>
           <Banner />

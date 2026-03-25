@@ -33,9 +33,24 @@
   .mmt-title__meta {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     color: rgba(255,255,255,0.7);
     font-size: 0.9rem;
+  }
+
+  .mmt-metaStats {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .mmt-metaActions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
   }
 
   .mmt-meta-btn {
@@ -299,8 +314,21 @@
       align-items: flex-start;
     }
     .mmt-title__meta {
-      flex-wrap: wrap;
+      display: flex;
+      width: 100%;
+      align-items: flex-start;
+      justify-content: space-between;
       row-gap: 8px;
+      column-gap: 10px;
+    }
+    .mmt-metaStats {
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .mmt-metaActions {
+      margin-left: auto;
+      justify-content: flex-end;
+      max-width: 100%;
     }
     .mmt-collabDropdown {
       right: auto;
