@@ -331,9 +331,10 @@
       max-width: 100%;
     }
     .mmt-collabDropdown {
-      right: auto;
-      left: 0;
-      width: min(92vw, 420px);
+      right: 0;
+      left: auto;
+      width: min(92vw, 360px);
+      max-width: calc(100vw - 16px);
     }
     .mmt-settings-card {
       right: 0;
@@ -511,6 +512,38 @@
     .mmt-collabCard .collab-actions {
       width: 100%;
       justify-content: flex-start;
+    }
+
+    .mmt-settings-card .collab-item,
+    .mmt-collabCard .collab-item {
+      align-items: flex-start;
+      flex-wrap: wrap;
+      row-gap: 10px;
+    }
+
+    .mmt-settings-card .collab-ident,
+    .mmt-collabCard .collab-ident {
+      min-width: 0;
+      flex: 1 1 calc(100% - 48px);
+    }
+
+    .mmt-settings-card .collab-actions,
+    .mmt-collabCard .collab-actions {
+      flex: 1 1 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .mmt-settings-card .collab-actions .mmt-btn,
+    .mmt-collabCard .collab-actions .mmt-btn {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .mmt-settings-card .collab-role,
+    .mmt-collabCard .collab-role {
+      margin-left: auto;
     }
   }
   
