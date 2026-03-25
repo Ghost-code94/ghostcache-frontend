@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import MindMapCanvas from './MindMapCanvas';
 import MyMapsPicker from './MyMapsPicker';
 import CollaboratorsPanel from './CollaboratorsPanel';
@@ -14,46 +13,6 @@ import { useGithubIntegration } from '../openai-query/useGithubIntegration';
 import './MindMapTabPanel.css';
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
-
-/** Tiny portal so we can render the gear/settings outside the canvas stacking context (Safari fix) */
-function Portal({ children, container }) {
-  const hostRef = useRef(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const root = container || document.body;
-    const el = document.createElement('div');
-    hostRef.current = el;
-    root.appendChild(el);
-    setMounted(true);
-    return () => {
-      try {
-        root.removeChild(el);
-      } catch {}
-    };
-  }, [container]);
-
-  if (!mounted || !hostRef.current) return null;
-  return createPortal(children, hostRef.current);
-}
-
-function useIsDesktop(bp = '(min-width: 1200px)') {
-  const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia(bp).matches;
-  });
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mql = window.matchMedia(bp);
-    const handler = () => setIsDesktop(mql.matches);
-    handler();
-    mql.addEventListener ? mql.addEventListener('change', handler) : mql.addListener(handler);
-    return () => {
-      mql.removeEventListener ? mql.removeEventListener('change', handler) : mql.removeListener(handler);
-    };
-  }, [bp]);
-  return isDesktop;
-}
 
 export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }) {
   const [mapId, setMapId] = useState(() => {
@@ -90,7 +49,6 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const gearBtnRef = useRef(null);
   const collaboratorsCardRef = useRef(null);
   const collaboratorsBtnRef = useRef(null);
-  const isDesktop = useIsDesktop();
 
   const setAndCacheMapId = useCallback((id) => {
     setMapId(id);
@@ -628,268 +586,139 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                     </div>
                   )}
                 </div>
+                <div className="mmt-settings">
+                  <button
+                    ref={gearBtnRef}
+                    type="button"
+                    className={`mmt-meta-btn mmt-meta-btn--settings ${showSettings ? 'is-open' : ''}`}
+                    aria-haspopup="dialog"
+                    aria-expanded={showSettings}
+                    aria-label={showSettings ? 'Hide settings' : 'Show settings'}
+                    onClick={() => {
+                      setShowSettings((v) => !v);
+                      setShowCollaborators(false);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
+                      <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
+                    </svg>
+                    <span>Settings</span>
+                  </button>
+
+                  {showSettings && (
+                    <div ref={settingsCardRef} className="mmt-settings-card" role="dialog" aria-label="Mind map settings">
+                      <div className="mmt-actions">
+                        <button className="mmt-btn" onClick={openPicker}>
+                          My Maps
+                        </button>
+                        {!mapId && (
+                          <button className="mmt-btn" onClick={createMap}>
+                            Create Map
+                          </button>
+                        )}
+
+                        {!!mapId && (
+                          <>
+                            <button className="mmt-btn" onClick={onSave}>
+                              Save
+                            </button>
+                            <button className="mmt-btn" onClick={renameCurrent}>
+                              Rename
+                            </button>
+                            <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
+                              Delete
+                            </button>
+                            <div className="mmt-divider" />
+                            <div className="mmt-fieldset">
+                              <h4 className="mmt-subtitle">GitHub Context</h4>
+                              <div className="mmt-github-state">
+                                {gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'GitHub not connected'}
+                              </div>
+                              <label className="mmt-field-label" htmlFor="map-github-repo-inline">Repository</label>
+                              <select
+                                id="map-github-repo-inline"
+                                className="mmt-input"
+                                value={gh.repo}
+                                onChange={(e) => handleGithubRepoSelect(e.target.value)}
+                                disabled={!gh.connected || gh.isLoadingRepos}
+                              >
+                                {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
+                                  <option value={gh.repo}>{gh.repo}</option>
+                                )}
+                                <option value="">
+                                  {!gh.connected
+                                    ? 'Connect GitHub first'
+                                    : gh.isLoadingRepos
+                                      ? 'Loading repositories...'
+                                      : 'Select a repository'}
+                                </option>
+                                {gh.repos.map((r) => (
+                                  <option key={r.fullName} value={r.fullName}>
+                                    {r.fullName}{r.privateRepo ? ' (private)' : ''}
+                                  </option>
+                                ))}
+                              </select>
+                              <label className="mmt-field-label" htmlFor="map-github-branch-inline">Branch</label>
+                              <input
+                                id="map-github-branch-inline"
+                                className="mmt-input"
+                                type="text"
+                                placeholder="main"
+                                value={gh.branch}
+                                onChange={(e) => gh.setBranch(e.target.value)}
+                              />
+                              <div className="mmt-actions mmt-actions--github">
+                                <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
+                                  {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
+                                </button>
+                                <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
+                                  {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
+                                </button>
+                                <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
+                                  {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+                                </button>
+                              </div>
+                              <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
+                                {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
+                              </button>
+                            </div>
+                            <div className="mmt-divider" />
+                            <button className="mmt-btn" onClick={onShare}>
+                              Share
+                            </button>
+                            <button className="mmt-btn" onClick={onRevoke}>
+                              Revoke Share
+                            </button>
+                            <button className="mmt-btn" onClick={onExport}>
+                              Export Markdown
+                            </button>
+                            <div className="mmt-divider" />
+                            <button
+                              className="mmt-btn"
+                              onClick={() => {
+                                setAndCacheMapId(null);
+                                setMapTitle('Mind Map');
+                                gh.setRepo('');
+                                gh.setBranch('main');
+                                setCollaborators([]);
+                                setPickerOpen(true);
+                                setUiMessage('Select a map to open…');
+                                setUiError('');
+                              }}
+                            >
+                              Close Map
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </>
             )}
           </div>
           <Banner />
         </div>
-
-        {!isDesktop ? (
-          <div className="mmt-settings">
-            <button
-              ref={gearBtnRef}
-              type="button"
-              className="mmt-gear-btn"
-              aria-haspopup="dialog"
-              aria-expanded={showSettings}
-              aria-label={showSettings ? 'Hide settings' : 'Show settings'}
-              onClick={() => setShowSettings((v) => !v)}
-            >
-              <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
-                <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
-              </svg>
-            </button>
-
-            {showSettings && (
-              <div ref={settingsCardRef} className="mmt-settings-card" role="dialog" aria-label="Mind map settings">
-                <div className="mmt-actions">
-                  <button className="mmt-btn" onClick={openPicker}>
-                    My Maps
-                  </button>
-                  {!mapId && (
-                    <button className="mmt-btn" onClick={createMap}>
-                      Create Map
-                    </button>
-                  )}
-
-                  {!!mapId && (
-                    <>
-                      <button className="mmt-btn" onClick={onSave}>
-                        Save
-                      </button>
-                      <button className="mmt-btn" onClick={renameCurrent}>
-                        Rename
-                      </button>
-                        <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
-                          Delete
-                        </button>
-                      <div className="mmt-divider" />
-                      <div className="mmt-fieldset">
-                        <h4 className="mmt-subtitle">GitHub Context</h4>
-                        <div className="mmt-github-state">
-                          {gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'GitHub not connected'}
-                        </div>
-                        <label className="mmt-field-label" htmlFor="map-github-repo-mobile">Repository</label>
-                        <select
-                          id="map-github-repo-mobile"
-                          className="mmt-input"
-                          value={gh.repo}
-                          onChange={(e) => handleGithubRepoSelect(e.target.value)}
-                          disabled={!gh.connected || gh.isLoadingRepos}
-                        >
-                          {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
-                            <option value={gh.repo}>{gh.repo}</option>
-                          )}
-                          <option value="">
-                            {!gh.connected
-                              ? 'Connect GitHub first'
-                              : gh.isLoadingRepos
-                                ? 'Loading repositories...'
-                                : 'Select a repository'}
-                          </option>
-                          {gh.repos.map((r) => (
-                            <option key={r.fullName} value={r.fullName}>
-                              {r.fullName}{r.privateRepo ? ' (private)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                        <label className="mmt-field-label" htmlFor="map-github-branch-mobile">Branch</label>
-                        <input
-                          id="map-github-branch-mobile"
-                          className="mmt-input"
-                          type="text"
-                          placeholder="main"
-                          value={gh.branch}
-                          onChange={(e) => gh.setBranch(e.target.value)}
-                        />
-                        <div className="mmt-actions mmt-actions--github">
-                          <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
-                            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
-                          </button>
-                          <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
-                            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
-                          </button>
-                          <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
-                            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
-                          </button>
-                        </div>
-                        <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
-                          {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
-                        </button>
-                      </div>
-                      <div className="mmt-divider" />
-                      <button className="mmt-btn" onClick={onShare}>
-                        Share
-                      </button>
-                      <button className="mmt-btn" onClick={onRevoke}>
-                        Revoke Share
-                      </button>
-                      <button className="mmt-btn" onClick={onExport}>
-                        Export Markdown
-                      </button>
-                      <div className="mmt-divider" />
-                      <button
-                        className="mmt-btn"
-                        onClick={() => {
-                          setAndCacheMapId(null);
-                          setMapTitle('Mind Map');
-                          gh.setRepo('');
-                          gh.setBranch('main');
-                          setCollaborators([]);
-                          setPickerOpen(true);
-                          setUiMessage('Select a map to open…');
-                          setUiError('');
-                        }}
-                      >
-                        Close Map
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <Portal>
-            <button
-              ref={gearBtnRef}
-              type="button"
-              className="mmt-gear-btn mmt-gear-btn--fixed"
-              aria-haspopup="dialog"
-              aria-expanded={showSettings}
-              aria-label={showSettings ? 'Hide settings' : 'Show settings'}
-              onClick={() => setShowSettings((v) => !v)}
-            >
-              <svg viewBox="0 0 24 24" className="mmt-gear-icon" aria-hidden="true">
-                <path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.53 7.53 0 00-.06-.99l2.12-1.65-2-3.46-2.5.64a7.7 7.7 0 00-1.7-.99l-.38-2.57H9.12l-.38 2.57c-.6.24-1.16.56-1.7.99l-2.5-.64-2 3.46L4.66 11c-.04.33-.06.66-.06 1 0 .34.02.67.06 1l-2.12 1.65 2 3.46 2.5-.64c.54.42 1.1.75 1.7.99l.38 2.57h5.08l.38-2.57c.6-.24 1.16-.57 1.7-.99l2.5.64 2-3.46L21.34 13c.04-.33.06-.66.06-1z" />
-              </svg>
-            </button>
-
-            {showSettings && (
-              <div
-                ref={settingsCardRef}
-                className="mmt-settings-card mmt-settings-card--fixed"
-                role="dialog"
-                aria-label="Mind map settings"
-              >
-                <div className="mmt-actions">
-                  <button className="mmt-btn" onClick={openPicker}>
-                    My Maps
-                  </button>
-                  {!mapId && (
-                    <button className="mmt-btn" onClick={createMap}>
-                      Create Map
-                    </button>
-                  )}
-
-                  {!!mapId && (
-                    <>
-                      <button className="mmt-btn" onClick={onSave}>
-                        Save
-                      </button>
-                      <button className="mmt-btn" onClick={renameCurrent}>
-                        Rename
-                      </button>
-                      <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
-                        Delete
-                      </button>
-                      <div className="mmt-divider" />
-                      <div className="mmt-fieldset">
-                        <h4 className="mmt-subtitle">GitHub Context</h4>
-                        <div className="mmt-github-state">
-                          {gh.connected ? `Connected as ${gh.login || 'GitHub user'}` : 'GitHub not connected'}
-                        </div>
-                        <label className="mmt-field-label" htmlFor="map-github-repo-desktop">Repository</label>
-                        <select
-                          id="map-github-repo-desktop"
-                          className="mmt-input"
-                          value={gh.repo}
-                          onChange={(e) => handleGithubRepoSelect(e.target.value)}
-                          disabled={!gh.connected || gh.isLoadingRepos}
-                        >
-                          {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
-                            <option value={gh.repo}>{gh.repo}</option>
-                          )}
-                          <option value="">
-                            {!gh.connected
-                              ? 'Connect GitHub first'
-                              : gh.isLoadingRepos
-                                ? 'Loading repositories...'
-                                : 'Select a repository'}
-                          </option>
-                          {gh.repos.map((r) => (
-                            <option key={r.fullName} value={r.fullName}>
-                              {r.fullName}{r.privateRepo ? ' (private)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                        <label className="mmt-field-label" htmlFor="map-github-branch-desktop">Branch</label>
-                        <input
-                          id="map-github-branch-desktop"
-                          className="mmt-input"
-                          type="text"
-                          placeholder="main"
-                          value={gh.branch}
-                          onChange={(e) => gh.setBranch(e.target.value)}
-                        />
-                        <div className="mmt-actions mmt-actions--github">
-                          <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
-                            {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
-                          </button>
-                          <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
-                            {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
-                          </button>
-                          <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
-                            {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
-                          </button>
-                        </div>
-                        <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
-                          {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
-                        </button>
-                      </div>
-                      <div className="mmt-divider" />
-                      <button className="mmt-btn" onClick={onShare}>
-                        Share
-                      </button>
-                      <button className="mmt-btn" onClick={onRevoke}>
-                        Revoke Share
-                      </button>
-                      <button className="mmt-btn" onClick={onExport}>
-                        Export Markdown
-                      </button>
-                      <div className="mmt-divider" />
-                      <button
-                        className="mmt-btn"
-                        onClick={() => {
-                          setAndCacheMapId(null);
-                          setMapTitle('Mind Map');
-                          gh.setRepo('');
-                          gh.setBranch('main');
-                          setCollaborators([]);
-                          setPickerOpen(true);
-                          setUiMessage('Select a map to open…');
-                          setUiError('');
-                        }}
-                      >
-                        Close Map
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </Portal>
-        )}
       </div>
 
       {pickerOpen && (
