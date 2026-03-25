@@ -89,7 +89,7 @@ export default function CollaboratorsPanel({
   }, [uiError]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !hideToggle) return;
 
     let alive = true;
     (async () => {
@@ -108,7 +108,7 @@ export default function CollaboratorsPanel({
     return () => {
       alive = false;
     };
-  }, [open]);
+  }, [hideToggle, open]);
 
   const alreadyOnMap = new Set(currentCollaborators.map((c) => c.userId));
 
