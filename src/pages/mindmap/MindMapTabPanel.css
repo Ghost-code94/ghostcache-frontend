@@ -169,39 +169,26 @@
   /* Settings trigger + popover */
   .mmt-settings {
     position: relative;
-  
-    /* raise above canvas/minimap and ensure clicks pass through */
+    display: inline-flex;
+    align-items: center;
     z-index: 5001;
     pointer-events: auto;
   }
   
-  .mmt-gear-btn {
-    /* force visible/clickable on desktop in case of global rules */
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    position: relative;
-    z-index: 1000;
-    pointer-events: auto;
-  
+  .mmt-meta-btn--settings {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    border: 1px solid rgba(120, 140, 200, 0.4);
-    background: rgba(17, 24, 43, 0.7);
-    cursor: pointer;
-    transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    gap: 8px;
   }
-  .mmt-gear-btn:hover {
-    transform: rotate(10deg) scale(1.02);
+
+  .mmt-meta-btn--settings.is-open {
     background: rgba(17, 24, 43, 0.9);
-    border-color: rgba(150, 170, 220, 0.7);
+    border-color: rgba(160, 180, 240, 0.7);
   }
+
   .mmt-gear-icon {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
     fill: rgba(220, 230, 255, 0.9);
   }
   
@@ -211,7 +198,8 @@
     right: 0;
     top: calc(100% + 8px);
     min-width: 280px;
-    max-width: min(90vw, 420px);
+    width: min(92vw, 420px);
+    max-width: min(92vw, 420px);
     padding: 12px;
     border-radius: 12px;
     border: 1px solid rgba(120, 140, 200, 0.35);
@@ -296,20 +284,12 @@
     pointer-events: auto;
   }
   
-  /* Optional: show a small “Settings” label next to the icon on wide screens */
-  @media (min-width: 960px) {
-    .mmt-gear-btn .mmt-gear-label {
-      display: inline-block;
-      margin-left: 8px;
-      font-size: 0.95rem;
-      color: #e6ebff;
-    }
-  }
-  
   /* Responsive: stack actions on narrow screens */
   @media (max-width: 520px) {
     .mmt-settings-card {
       min-width: 240px;
+      width: min(92vw, 360px);
+      max-width: min(92vw, 360px);
     }
     .mmt-actions {
       grid-template-columns: 1fr;
@@ -327,29 +307,13 @@
       left: 0;
       width: min(92vw, 420px);
     }
-  }
-  
-  /* ===== Fixed, portaled gear/settings for desktop (Safari-safe) ===== */
-  @media (min-width: 1200px) {
-    .mmt-gear-btn--fixed {
-      position: fixed;
-      right: max(12px, env(safe-area-inset-right));
-      top: calc(var(--top-bar-height, 56px) + 12px);
-      z-index: 2147483646; /* well above transformed canvas/minimap */
-      transform: none;     /* avoid inherited transforms */
-    }
-    .mmt-settings-card--fixed {
-      position: fixed;
-      right: max(12px, env(safe-area-inset-right));
-      top: calc(var(--top-bar-height, 56px) + 60px);
-      z-index: 2147483646;
-      max-width: min(90vw, 420px);
-      max-height: min(60vh, 520px);
-      overflow: auto;
+    .mmt-settings-card {
+      right: 0;
+      left: auto;
     }
   }
   
-  /* Keep existing desktop minimap lower than fixed gear */
+  /* Keep desktop minimap below toolbar popovers */
   @media (min-width: 1200px) {
     .mm-minimap { z-index: 4000; }
   }
