@@ -355,8 +355,8 @@
   
 /* ===== CollaboratorsPanel layout fixes (scoped inside settings card) ===== */
 
-.mmt-settings-card .collab-card,
-.mmt-collabCard {
+  .mmt-settings-card .collab-card,
+  .mmt-collabCard {
     margin-top: 12px;
     border: 1px solid rgba(120,140,200,0.25);
     border-radius: 14px;
@@ -370,6 +370,7 @@
     word-break: keep-all;
     overflow-wrap: normal;
     hyphens: none;
+    overflow: hidden;
   }
   
   .mmt-settings-card .collab-heading,
@@ -506,8 +507,7 @@
     border-color: rgba(236, 108, 132, 0.3);
   }
   
-  /* ultra-narrow: let buttons wrap as whole pills */
-  @media (max-width: 420px) {
+  @media (max-width: 560px) {
     .mmt-settings-card .collab-actions,
     .mmt-collabCard .collab-actions {
       width: 100%;
@@ -539,6 +539,11 @@
     .mmt-collabCard .collab-actions .mmt-btn {
       width: 100%;
       min-width: 0;
+      white-space: normal;
+      line-height: 1.2;
+      height: auto;
+      min-height: 34px;
+      padding: 8px 12px;
     }
 
     .mmt-settings-card .collab-role,
