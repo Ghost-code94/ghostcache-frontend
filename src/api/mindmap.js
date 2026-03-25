@@ -370,7 +370,10 @@ export async function listCollaborators(mapId) {
   }
   // fallback if your backend exposes /maps/{id}/collaborators
   try {
-    return await MindMapAPI.listCollaborators(mapId);
+    const res = await MindMapAPI.listCollaborators(mapId);
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.collaborators)) return res.collaborators;
+    return [];
   } catch {
     return [];
   }
