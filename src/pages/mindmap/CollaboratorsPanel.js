@@ -17,6 +17,13 @@ function getInitials(nameOrEmail = '') {
   const b = parts[1]?.[0] || '';
   return (a + b).toUpperCase();
 }
+function getDisplayName(user = {}) {
+  const named = String(user?.name || '').trim();
+  if (named) return named;
+  const email = String(user?.email || '').trim();
+  if (email.includes('@')) return email.split('@')[0];
+  return email || String(user?.id || user?.userId || 'User');
+}
 function withBust(url, bust) {
   if (!url) return url;
   if (!bust) return url;
@@ -28,7 +35,7 @@ function Avatar({ user, size = 24, className = '' }) {
   const [showImg, setShowImg] = useState(Boolean(user?.avatarUrl));
   const src = withBust(user?.avatarUrl, cacheBustValues?.avatars);
 
-  const initials = getInitials(user?.name || user?.email || user?.id);
+  const initials = getInitials(getDisplayName(user));
   const bg = hashToHsl(user?.id || user?.email || user?.name || '');
 
   return (
@@ -166,17 +173,16 @@ export default function CollaboratorsPanel({
                 const onMap = alreadyOnMap.has(u.id);
                 return (
                   <li key={u.id} className="collab-item">
-                    <Avatar user={u} size={24} />
+                    <Avatar user={u} size={36} />
 
                     <div className="collab-ident">
-                      <span className="collab-name">{u.name || u.email}</span>
-                      {u.name && <span className="collab-email">{u.email}</span>}
+                      <span className="collab-name">{getDisplayName(u)}</span>
                     </div>
 
                     {onMap ? (
                       <div className="collab-actions">
                         <button
-                          className="mmt-btn"
+                          className="mmt-btn collab-action-btn collab-action-btn--remove"
                           disabled={busy}
                           onClick={() => handleRemove({ userId: u.id, name: u.name, email: u.email })}
                         >
@@ -185,13 +191,13 @@ export default function CollaboratorsPanel({
                       </div>
                     ) : (
                       <div className="collab-actions">
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>
+                        <button className="mmt-btn collab-action-btn collab-action-btn--viewer" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>
                           Add Viewer
                         </button>
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>
+                        <button className="mmt-btn collab-action-btn collab-action-btn--commenter" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>
                           Add Commenter
                         </button>
-                        <button className="mmt-btn" disabled={busy} onClick={() => handleAdd(u, 'editor')}>
+                        <button className="mmt-btn collab-action-btn collab-action-btn--editor" disabled={busy} onClick={() => handleAdd(u, 'editor')}>
                           Add Editor
                         </button>
                       </div>
@@ -210,10 +216,9 @@ export default function CollaboratorsPanel({
               <ul className="collab-list">
                 {currentCollaborators.map((c) => (
                   <li key={c.userId} className="collab-item collab-item--compact">
-                    <Avatar user={c} size={24} />
+                    <Avatar user={c} size={32} />
                     <div className="collab-ident">
-                      <span className="collab-name">{c.name || c.email || c.userId}</span>
-                      {c.name && c.email ? <span className="collab-email">{c.email}</span> : null}
+                      <span className="collab-name">{getDisplayName(c)}</span>
                     </div>
                     <span className="collab-role">{String(c.role).toLowerCase?.() || c.role}</span>
                   </li>

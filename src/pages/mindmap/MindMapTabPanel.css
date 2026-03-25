@@ -354,11 +354,16 @@
   
 /* ===== CollaboratorsPanel layout fixes (scoped inside settings card) ===== */
 
-.mmt-settings-card .collab-card {
+.mmt-settings-card .collab-card,
+.mmt-collabCard {
     margin-top: 12px;
     border: 1px solid rgba(120,140,200,0.25);
-    border-radius: 8px;
-    padding: 12px;
+    border-radius: 14px;
+    padding: 14px;
+    background:
+      linear-gradient(180deg, rgba(18, 27, 52, 0.92), rgba(10, 16, 31, 0.96)),
+      rgba(11, 16, 32, 0.95);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   
     /* stop the per-character wrapping in this area */
     word-break: keep-all;
@@ -366,50 +371,76 @@
     hyphens: none;
   }
   
-  .mmt-settings-card .collab-heading {
+  .mmt-settings-card .collab-heading,
+  .mmt-collabCard .collab-heading {
     font-weight: 600;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
+    color: #f4f7ff;
+    letter-spacing: 0.01em;
   }
   
-  .mmt-settings-card .collab-empty {
+  .mmt-settings-card .collab-empty,
+  .mmt-collabCard .collab-empty {
     opacity: 0.7;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
   }
   
-  .mmt-settings-card .collab-list {
+  .mmt-settings-card .collab-list,
+  .mmt-collabCard .collab-list {
     list-style: none;
     padding: 0;
     margin: 0;
   }
   
-  .mmt-settings-card .collab-item {
+  .mmt-settings-card .collab-item,
+  .mmt-collabCard .collab-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 0;
+    gap: 12px;
+    padding: 10px 12px;
     min-width: 0; /* lets children ellipsis */
+    border-radius: 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(126, 147, 212, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+
+  .mmt-settings-card .collab-item + .collab-item,
+  .mmt-collabCard .collab-item + .collab-item {
+    margin-top: 10px;
   }
   
-  .mmt-settings-card .collab-item--compact {
-    padding: 4px 0;
+  .mmt-settings-card .collab-item--compact,
+  .mmt-collabCard .collab-item--compact {
+    padding: 8px 10px;
+    gap: 10px;
   }
   
-  .mmt-settings-card .collab-ident {
+  .mmt-settings-card .collab-ident,
+  .mmt-collabCard .collab-ident {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 2px;
   }
   
   .mmt-settings-card .collab-name,
-  .mmt-settings-card .collab-email {
+  .mmt-settings-card .collab-email,
+  .mmt-collabCard .collab-name,
+  .mmt-collabCard .collab-email {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
   }
   
-  .mmt-settings-card .collab-name {
+  .mmt-settings-card .collab-name,
+  .mmt-collabCard .collab-name {
     font-weight: 600;
+    color: #f7f9ff;
   }
   
   .mmt-settings-card .collab-email {
@@ -417,11 +448,20 @@
     opacity: 0.7;
   }
   
-  .mmt-settings-card .collab-role {
-    opacity: 0.7;
+  .mmt-settings-card .collab-role,
+  .mmt-collabCard .collab-role {
+    opacity: 0.88;
+    color: #d8e1ff;
+    background: rgba(89, 111, 196, 0.18);
+    border: 1px solid rgba(121, 145, 235, 0.22);
+    border-radius: 999px;
+    padding: 4px 10px;
+    text-transform: capitalize;
+    font-size: 0.76rem;
   }
   
-  .mmt-settings-card .collab-actions {
+  .mmt-settings-card .collab-actions,
+  .mmt-collabCard .collab-actions {
     display: flex;
     flex-wrap: wrap;       /* wrap by button, not letters */
     gap: 8px;
@@ -429,32 +469,64 @@
     justify-content: flex-end;
   }
   
-  .mmt-settings-card .collab-actions .mmt-btn {
+  .mmt-settings-card .collab-actions .mmt-btn,
+  .mmt-collabCard .collab-actions .mmt-btn {
     white-space: nowrap;   /* keep text on one line */
     min-width: 112px;      /* fits 'Add Commenter' without breaking */
     height: 34px;
     line-height: 34px;
-    padding: 0 10px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .mmt-settings-card .collab-action-btn--viewer,
+  .mmt-collabCard .collab-action-btn--viewer {
+    background: rgba(48, 88, 170, 0.22);
+    border-color: rgba(93, 137, 238, 0.3);
+  }
+
+  .mmt-settings-card .collab-action-btn--commenter,
+  .mmt-collabCard .collab-action-btn--commenter {
+    background: rgba(72, 112, 85, 0.22);
+    border-color: rgba(116, 182, 136, 0.3);
+  }
+
+  .mmt-settings-card .collab-action-btn--editor,
+  .mmt-collabCard .collab-action-btn--editor {
+    background: rgba(121, 79, 31, 0.22);
+    border-color: rgba(237, 177, 92, 0.3);
+  }
+
+  .mmt-settings-card .collab-action-btn--remove,
+  .mmt-collabCard .collab-action-btn--remove {
+    background: rgba(122, 39, 55, 0.24);
+    border-color: rgba(236, 108, 132, 0.3);
   }
   
   /* ultra-narrow: let buttons wrap as whole pills */
   @media (max-width: 420px) {
-    .mmt-settings-card .collab-actions {
+    .mmt-settings-card .collab-actions,
+    .mmt-collabCard .collab-actions {
       width: 100%;
       justify-content: flex-start;
     }
   }
   
   /* Avatar wrapper keeps layout stable whether image or fallback */
-.mmt-settings-card .collab-avatar-wrap {
+.mmt-settings-card .collab-avatar-wrap,
+.mmt-collabCard .collab-avatar-wrap {
     position: relative;
     border-radius: 999px;
     overflow: hidden;
     flex: 0 0 auto;
+    box-shadow: 0 0 0 2px rgba(126, 147, 212, 0.16);
   }
   
   /* Real image */
-  .mmt-settings-card .collab-avatar {
+  .mmt-settings-card .collab-avatar,
+  .mmt-collabCard .collab-avatar {
     display: block;
     width: 100%;
     height: 100%;
@@ -462,7 +534,8 @@
   }
   
   /* Fallback: initials chip */
-.mmt-settings-card .collab-avatar-fallback {
+.mmt-settings-card .collab-avatar-fallback,
+.mmt-collabCard .collab-avatar-fallback {
     border-radius: 999px;
     text-align: center;
     font-weight: 700;
@@ -470,6 +543,7 @@
     color: #e6ebff;
     letter-spacing: 0.5px;
     user-select: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
   }
 
 .mmt-fieldset {
