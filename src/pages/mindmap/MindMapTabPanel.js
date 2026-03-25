@@ -85,8 +85,11 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
 
   // Settings UI
   const [showSettings, setShowSettings] = useState(false);
+  const [showCollaborators, setShowCollaborators] = useState(false);
   const settingsCardRef = useRef(null);
   const gearBtnRef = useRef(null);
+  const collaboratorsCardRef = useRef(null);
+  const collaboratorsBtnRef = useRef(null);
   const isDesktop = useIsDesktop();
 
   const setAndCacheMapId = useCallback((id) => {
@@ -510,19 +513,29 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     }
   }, [createDefault, refreshMapsList]);
 
-  // Close settings on outside click or Escape
+  const collaboratorPreview = collaborators.slice(0, 3);
+
+  // Close popovers on outside click or Escape
   useEffect(() => {
-    if (!showSettings) return;
+    if (!showSettings && !showCollaborators) return;
     const onDocClick = (e) => {
       const card = settingsCardRef.current;
       const gear = gearBtnRef.current;
+      const collabCard = collaboratorsCardRef.current;
+      const collabBtn = collaboratorsBtnRef.current;
       const target = e.target;
       if (card && card.contains(target)) return;
       if (gear && gear.contains(target)) return;
+      if (collabCard && collabCard.contains(target)) return;
+      if (collabBtn && collabBtn.contains(target)) return;
       setShowSettings(false);
+      setShowCollaborators(false);
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') setShowSettings(false);
+      if (e.key === 'Escape') {
+        setShowSettings(false);
+        setShowCollaborators(false);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
@@ -530,7 +543,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKey);
     };
-  }, [showSettings]);
+  }, [showCollaborators, showSettings]);
 
   const Banner = () =>
     uiError || uiMessage ? (
@@ -552,13 +565,70 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
             <span title="WebSocket status">WS: {status}</span>
             <span title="Connected peers">Peers: {peers.length}</span>
             {!!mapId && (
-              <button
-                type="button"
-                className="mmt-meta-btn"
-                onClick={onToolbarAddNode}
-              >
-                Add Node
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="mmt-meta-btn"
+                  onClick={onToolbarAddNode}
+                >
+                  Add Node
+                </button>
+                <div className="mmt-collabMenu">
+                  <button
+                    ref={collaboratorsBtnRef}
+                    type="button"
+                    className={`mmt-meta-btn mmt-meta-btn--collab ${showCollaborators ? 'is-open' : ''}`}
+                    aria-haspopup="dialog"
+                    aria-expanded={showCollaborators}
+                    onClick={() => {
+                      setShowCollaborators((v) => !v);
+                      setShowSettings(false);
+                    }}
+                  >
+                    <span>Collaborators</span>
+                    <span className="mmt-collabBadge">{collaborators.length}</span>
+                    {collaboratorPreview.length > 0 && (
+                      <span className="mmt-collabStack" aria-hidden="true">
+                        {collaboratorPreview.map((c) => {
+                          const label = String(c?.name || c?.email || '?').trim();
+                          const initial = label.charAt(0).toUpperCase() || '?';
+                          return (
+                            <span key={c.userId} className="mmt-collabStackItem">
+                              {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span>{initial}</span>}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    )}
+                  </button>
+
+                  {showCollaborators && !!mapId && (
+                    <div
+                      ref={collaboratorsCardRef}
+                      className="mmt-collabDropdown"
+                      role="dialog"
+                      aria-label="Collaborators"
+                    >
+                      <div className="mmt-collabDropdownHeader">
+                        <div>
+                          <div className="mmt-collabDropdownEyebrow">Map Access</div>
+                          <h3 className="mmt-collabDropdownTitle">Collaborators</h3>
+                        </div>
+                        <div className="mmt-collabDropdownCount">
+                          {collaborators.length} {collaborators.length === 1 ? 'person' : 'people'}
+                        </div>
+                      </div>
+                      <CollaboratorsPanel
+                        mapId={mapId}
+                        currentCollaborators={collaborators}
+                        onChange={refreshCollaborators}
+                        hideToggle
+                        className="mmt-collabCard"
+                      />
+                    </div>
+                  )}
+                </div>
+              </>
             )}
           </div>
           <Banner />
@@ -686,17 +756,6 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                     </>
                   )}
                 </div>
-
-                {!!mapId && (
-                  <div className="mmt-collab">
-                    <h4 className="mmt-subtitle">Collaborators</h4>
-                    <CollaboratorsPanel
-                      mapId={mapId}
-                      currentCollaborators={collaborators}
-                      onChange={refreshCollaborators}
-                    />
-                  </div>
-                )}
               </div>
             )}
           </div>
@@ -827,17 +886,6 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                     </>
                   )}
                 </div>
-
-                {!!mapId && (
-                  <div className="mmt-collab">
-                    <h4 className="mmt-subtitle">Collaborators</h4>
-                    <CollaboratorsPanel
-                      mapId={mapId}
-                      currentCollaborators={collaborators}
-                      onChange={refreshCollaborators}
-                    />
-                  </div>
-                )}
               </div>
             )}
           </Portal>
