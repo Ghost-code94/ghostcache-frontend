@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
+import { getAcceptedConnectionsSnapshot } from '../../utils/acceptedConnectionsCache';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 // 🔔 UI toasts (success/info/warn at the feature level)
@@ -139,10 +140,20 @@ export function useAcceptedConnections() {
     async ({ nextPage = 1, append = false } = {}) => {
       if (authLoading) return;
 
-      if (!user) {
-        setLoading(false);
-        navigate('/login');
-        return;
+    if (!user) {
+      setLoading(false);
+      navigate('/login');
+      return;
+    }
+
+      if (!append && nextPage === 1) {
+        const cached = await getAcceptedConnectionsSnapshot();
+        if (Array.isArray(cached) && cached.length > 0) {
+          setConnections(cached.slice(0, limit));
+          setHasMore(cached.length > limit);
+          setInitialLoaded(true);
+          setError('');
+        }
       }
 
       setLoading(true);
