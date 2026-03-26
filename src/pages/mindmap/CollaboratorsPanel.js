@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useContext } from 'react';
-import { listAcceptedConnections, addCollaborator, removeCollaborator } from '../../api/mindmap';
+import { addCollaborator, removeCollaborator } from '../../api/mindmap';
 import { WebSocketContext } from '../../context/WebSocketContext';
+import { refreshAcceptedConnectionsCached } from '../../utils/acceptedConnectionsCache';
 
 /* ------- Small, local Avatar with robust fallback ------- */
 function hashToHsl(seed = 'x') {
@@ -103,7 +104,7 @@ export default function CollaboratorsPanel({
       setUiError('');
       setUiMessage('');
       try {
-        const list = await listAcceptedConnections();
+        const list = await refreshAcceptedConnectionsCached();
         if (!alive) return;
         setConnections(Array.isArray(list) ? list : []);
       } catch (e) {

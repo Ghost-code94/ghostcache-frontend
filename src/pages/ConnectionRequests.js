@@ -4,6 +4,7 @@ import styles from './ConnectionRequests.module.css';
 import { AuthContext } from '../context/AuthContext';
 import { WebSocketContext } from '../context/WebSocketContext';
 import { apiFetch } from '../utils/api';
+import { refreshAcceptedConnectionsCached } from '../utils/acceptedConnectionsCache';
 import ImageWithFallback from '../utils/ImageWithFallback';
 
 // ✅ centralized notifier (swap path if yours is ../ui/toast)
@@ -58,6 +59,7 @@ function ConnectionRequests() {
           method: 'POST',
           body: { requesterId: Number(id) },
         });
+        await refreshAcceptedConnectionsCached();
         removeRequestById(id);
         notify.success('conn-req-approved', 'Connection request approved!');
       } catch (error) {
