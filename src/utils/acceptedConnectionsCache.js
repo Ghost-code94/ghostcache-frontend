@@ -3,8 +3,9 @@ import { getStorageOwner } from './accountStorageIsolation';
 
 const DB_NAME = 'ghostcache-cache';
 const STORE_NAME = 'accepted-connections';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const DEFAULT_MAX_AGE_MS = 5 * 60 * 1000;
+const SHARED_STORES = ['accepted-connections', 'accessible-maps'];
 
 const refreshInflight = new Map();
 
@@ -19,9 +20,11 @@ function openDb() {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: 'key' });
-        }
+        SHARED_STORES.forEach((storeName) => {
+          if (!db.objectStoreNames.contains(storeName)) {
+            db.createObjectStore(storeName, { keyPath: 'key' });
+          }
+        });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('Failed to open accepted connections cache.'));
