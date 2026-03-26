@@ -1,5 +1,6 @@
 // src/api/mindmap.js
 import { apiFetch } from '../utils/api';
+import { getAcceptedConnectionsCached } from '../utils/acceptedConnectionsCache';
 
 /**
  * MindMap REST wrapper (idempotent-safe).
@@ -343,9 +344,7 @@ export async function resolveMapIdFromToken(token) {
 
 /** List accepted connections to choose from when adding collaborators. */
 export async function listAcceptedConnections() {
-  // returns { acceptedConnections: ConnectedUser[] }
-  return apiFetch('connections/accepted', { method: 'GET' })
-    .then(r => r.acceptedConnections || []);
+  return getAcceptedConnectionsCached();
 }
 
 /** Add / remove collaborators on a map (UI-friendly wrappers). */

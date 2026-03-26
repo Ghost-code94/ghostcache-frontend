@@ -84,8 +84,8 @@ export async function purgeAccountScopedClientStorage() {
 
   await Promise.all(E2EE_IDB_KEYS.map((k) => idbDel(k).catch(() => {})));
   await Promise.all([
+    deleteDatabase('ghostcache-cache'),
     deleteDatabase('e2ee-store'),
     deleteDatabase('e2ee-db'),
   ]);
 }
-
