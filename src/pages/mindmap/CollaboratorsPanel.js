@@ -74,6 +74,7 @@ export default function CollaboratorsPanel({
   onChange,
   hideToggle = false,
   className = '',
+  canManage = true,
 }) {
   const [open, setOpen] = useState(false);
   const [connections, setConnections] = useState([]);
@@ -164,49 +165,53 @@ export default function CollaboratorsPanel({
             </div>
           )}
 
-          <div className="collab-heading">Accepted connections</div>
+          {canManage && (
+            <>
+              <div className="collab-heading">Accepted connections</div>
 
-          {connections.length === 0 ? (
-            <div className="collab-empty">No accepted connections yet.</div>
-          ) : (
-            <ul className="collab-list">
-              {connections.map((u) => {
-                const onMap = alreadyOnMap.has(u.id);
-                return (
-                  <li key={u.id} className="collab-item">
-                    <Avatar user={u} size={36} />
+              {connections.length === 0 ? (
+                <div className="collab-empty">No accepted connections yet.</div>
+              ) : (
+                <ul className="collab-list">
+                  {connections.map((u) => {
+                    const onMap = alreadyOnMap.has(u.id);
+                    return (
+                      <li key={u.id} className="collab-item">
+                        <Avatar user={u} size={36} />
 
-                    <div className="collab-ident">
-                      <span className="collab-name">{getDisplayName(u)}</span>
-                    </div>
+                        <div className="collab-ident">
+                          <span className="collab-name">{getDisplayName(u)}</span>
+                        </div>
 
-                    {onMap ? (
-                      <div className="collab-actions">
-                        <button
-                          className="mmt-btn collab-action-btn collab-action-btn--remove"
-                          disabled={busy}
-                          onClick={() => handleRemove({ userId: u.id, name: u.name, email: u.email })}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="collab-actions">
-                        <button className="mmt-btn collab-action-btn collab-action-btn--viewer" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>
-                          Add Viewer
-                        </button>
-                        <button className="mmt-btn collab-action-btn collab-action-btn--commenter" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>
-                          Add Commenter
-                        </button>
-                        <button className="mmt-btn collab-action-btn collab-action-btn--editor" disabled={busy} onClick={() => handleAdd(u, 'editor')}>
-                          Add Editor
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                        {onMap ? (
+                          <div className="collab-actions">
+                            <button
+                              className="mmt-btn collab-action-btn collab-action-btn--remove"
+                              disabled={busy}
+                              onClick={() => handleRemove({ userId: u.id, name: u.name, email: u.email })}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="collab-actions">
+                            <button className="mmt-btn collab-action-btn collab-action-btn--viewer" disabled={busy} onClick={() => handleAdd(u, 'viewer')}>
+                              Add Viewer
+                            </button>
+                            <button className="mmt-btn collab-action-btn collab-action-btn--commenter" disabled={busy} onClick={() => handleAdd(u, 'commenter')}>
+                              Add Commenter
+                            </button>
+                            <button className="mmt-btn collab-action-btn collab-action-btn--editor" disabled={busy} onClick={() => handleAdd(u, 'editor')}>
+                              Add Editor
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           )}
 
           {currentCollaborators.length > 0 && (

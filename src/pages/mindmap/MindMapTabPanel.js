@@ -22,6 +22,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const [pickerOpen, setPickerOpen] = useState(() => !localStorage.getItem(STORAGE_KEY));
   const [mapsList, setMapsList] = useState([]);
   const [mapTitle, setMapTitle] = useState('Mind Map');
+  const [mapRole, setMapRole] = useState('owner');
   const [collaborators, setCollaborators] = useState([]);
   const [savingMapSettings, setSavingMapSettings] = useState(false);
   const gh = useGithubIntegration();
@@ -119,6 +120,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (!alive) return;
 
         setMapTitle(dto.title || 'Mind Map');
+        setMapRole(String(dto.role || 'viewer').toLowerCase());
         gh.setRepo(String(dto.githubRepo || ''));
         gh.setBranch(String(dto.githubBranch || 'main'));
         setNodes(dto.nodes || []);
@@ -144,6 +146,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
         if (e?.status === 403 || e?.status === 404) {
           setAndCacheMapId(null);
           setMapTitle('Mind Map');
+          setMapRole('owner');
           gh.setRepo('');
           gh.setBranch('main');
           setCollaborators([]);
@@ -158,6 +161,9 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       alive = false;
     };
   }, [mapId, setNodes, setEdges, setAndCacheMapId, gh.setRepo, gh.setBranch]);
+
+  const canEditMap = mapRole === 'owner' || mapRole === 'editor';
+  const canManageCollaborators = mapRole === 'owner';
 
   const saveMapSettings = useCallback(async () => {
     if (!mapId) return;
@@ -536,6 +542,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                   type="button"
                   className="mmt-meta-btn"
                   onClick={onToolbarAddNode}
+                  disabled={!canEditMap}
                 >
                   Add Node
                 </button>
@@ -588,6 +595,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                         mapId={mapId}
                         currentCollaborators={collaborators}
                         onChange={refreshCollaborators}
+                        canManage={canManageCollaborators}
                         hideToggle
                         className="mmt-collabCard"
                       />
@@ -629,13 +637,13 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
 
                       {!!mapId && (
                         <>
-                          <button className="mmt-btn" onClick={onSave}>
+                          <button className="mmt-btn" onClick={onSave} disabled={!canEditMap}>
                             Save
                           </button>
-                          <button className="mmt-btn" onClick={renameCurrent}>
+                          <button className="mmt-btn" onClick={renameCurrent} disabled={!canEditMap}>
                             Rename
                           </button>
-                          <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent}>
+                          <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent} disabled={!canManageCollaborators}>
                             Delete
                           </button>
                           <div className="mmt-divider" />
@@ -650,7 +658,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                               className="mmt-input"
                               value={gh.repo}
                               onChange={(e) => handleGithubRepoSelect(e.target.value)}
-                              disabled={!gh.connected || gh.isLoadingRepos}
+                              disabled={!canEditMap || !gh.connected || gh.isLoadingRepos}
                             >
                               {gh.repo && !gh.repos.some((r) => r.fullName === gh.repo) && (
                                 <option value={gh.repo}>{gh.repo}</option>
@@ -676,27 +684,28 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                               placeholder="main"
                               value={gh.branch}
                               onChange={(e) => gh.setBranch(e.target.value)}
+                              disabled={!canEditMap}
                             />
                             <div className="mmt-actions mmt-actions--github">
                               <button className="mmt-btn" onClick={gh.connect} disabled={gh.isConnecting || gh.isLoadingStatus}>
                                 {gh.connected ? 'Reconnect GitHub' : 'Connect GitHub'}
                               </button>
-                              <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!gh.connected || gh.isSavingRepo}>
+                              <button className="mmt-btn" onClick={gh.saveRepoSettings} disabled={!canEditMap || !gh.connected || gh.isSavingRepo}>
                                 {gh.isSavingRepo ? 'Saving…' : 'Save Repo Settings'}
                               </button>
                               <button className="mmt-btn" onClick={gh.disconnect} disabled={!gh.connected || gh.isDisconnecting}>
                                 {gh.isDisconnecting ? 'Disconnecting…' : 'Disconnect'}
                               </button>
                             </div>
-                            <button className="mmt-btn" onClick={saveMapSettings} disabled={savingMapSettings}>
+                            <button className="mmt-btn" onClick={saveMapSettings} disabled={!canEditMap || savingMapSettings}>
                               {savingMapSettings ? 'Saving…' : 'Save GitHub Context'}
                             </button>
                           </div>
                           <div className="mmt-divider" />
-                          <button className="mmt-btn" onClick={onShare}>
+                          <button className="mmt-btn" onClick={onShare} disabled={!canManageCollaborators}>
                             Share
                           </button>
-                          <button className="mmt-btn" onClick={onRevoke}>
+                          <button className="mmt-btn" onClick={onRevoke} disabled={!canManageCollaborators}>
                             Revoke Share
                           </button>
                           <button className="mmt-btn" onClick={onExport}>
@@ -751,6 +760,7 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
           onDeleteNode={onDeleteNode}
           onAddEdge={onAddEdge}
           sendCursor={sendCursor}
+          readOnly={!canEditMap}
         />
       )}
     </div>
