@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
-import { getAcceptedConnectionsSnapshot } from '../../utils/acceptedConnectionsCache';
+import { clearAcceptedConnectionsCache, getAcceptedConnectionsSnapshot } from '../../utils/acceptedConnectionsCache';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 // 🔔 UI toasts (success/info/warn at the feature level)
@@ -254,6 +254,7 @@ export function useAcceptedConnections() {
     async (targetUserId) => {
       try {
         await apiFetch('connections/remove', { method: 'DELETE', body: { targetUserId } });
+        await clearAcceptedConnectionsCache();
         setMenuOpenFor(null);
 
         notify.success('conn-removed', 'Connection successfully removed.');
