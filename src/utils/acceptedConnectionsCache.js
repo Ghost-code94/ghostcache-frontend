@@ -61,6 +61,12 @@ function writeRecord(record) {
     .catch(() => {});
 }
 
+async function readAcceptedConnectionsSnapshot(key = getCurrentUserKey()) {
+  if (!key) return null;
+  const cached = await readRecord(key);
+  return Array.isArray(cached?.acceptedConnections) ? cached.acceptedConnections : null;
+}
+
 export async function clearAcceptedConnectionsCache(userId = getStorageOwner()) {
   if (!userId) return;
   const key = `user:${userId}`;
@@ -131,4 +137,8 @@ export async function refreshAcceptedConnectionsCached() {
     return fetchAcceptedConnectionsFromApi();
   }
   return refreshAcceptedConnections(key);
+}
+
+export async function getAcceptedConnectionsSnapshot() {
+  return readAcceptedConnectionsSnapshot();
 }
