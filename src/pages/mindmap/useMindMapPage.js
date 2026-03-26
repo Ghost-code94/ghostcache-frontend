@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
-import { apiFetch } from '../../utils/api';
+import { getAcceptedConnectionsCached } from '../../utils/acceptedConnectionsCache';
 
 export function useMindMapPage() {
   const navigate = useNavigate();
@@ -23,8 +23,8 @@ export function useMindMapPage() {
 
     (async () => {
       try {
-        const data = await apiFetch('connections/accepted', { method: 'GET' });
-        const mapped = (data.acceptedConnections || []).map((c) => ({
+        const acceptedConnections = await getAcceptedConnectionsCached();
+        const mapped = acceptedConnections.map((c) => ({
           id: Number(c.id),
           name: c.name,
           email: c.email,

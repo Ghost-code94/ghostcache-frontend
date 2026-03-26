@@ -8,7 +8,7 @@ import { WebSocketContext } from '../context/WebSocketContext';
 import { AuthContext } from '../context/AuthContext';
 
 // Utils
-import { apiFetch } from '../utils/api';
+import { getAcceptedConnectionsCached } from '../utils/acceptedConnectionsCache';
 
 // Hooks
 import { useFilePicker } from '../hooks/useFilePicker';
@@ -99,7 +99,7 @@ function Dashboard() {
     let ignore = false;
     (async () => {
       try {
-        const data = await apiFetch('connections/accepted', { method: 'GET' });
+        const data = { acceptedConnections: await getAcceptedConnectionsCached() };
         if (ignore) return;
         if (Array.isArray(data.acceptedConnections)) {
           const formatted = data.acceptedConnections.map((conn) => ({
