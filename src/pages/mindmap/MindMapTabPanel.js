@@ -215,6 +215,11 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
     }
   }, [mapId]);
 
+  useEffect(() => {
+    if (!showCollaborators || !mapId) return;
+    refreshCollaborators();
+  }, [mapId, refreshCollaborators, showCollaborators]);
+
   // editing
   const onAddNode = useCallback(async (payload) => {
     if (!mapId) return;
