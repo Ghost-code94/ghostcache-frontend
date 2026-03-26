@@ -1,6 +1,7 @@
 // src/api/mindmap.js
 import { apiFetch } from '../utils/api';
 import { getAcceptedConnectionsCached } from '../utils/acceptedConnectionsCache';
+import { clearAccessibleMapsCache, getAccessibleMapsCached, refreshAccessibleMapsCached } from '../utils/mapsCache';
 
 /**
  * MindMap REST wrapper (idempotent-safe).
@@ -83,10 +84,12 @@ export const MindMapAPI = {
   },
 
   async create(title = 'My Map', rootText = 'Central Idea') {
-    return apiFetch('maps', {
+    const created = await apiFetch('maps', {
       method: 'POST',
       json: { title, rootText },
     });
+    refreshAccessibleMapsCached().catch(() => {});
+    return created;
   },
 
   async get(id) {
@@ -94,10 +97,12 @@ export const MindMapAPI = {
   },
 
   async updateTitle(id, title) {
-    return apiFetch(`maps/${id}`, {
+    const updated = await apiFetch(`maps/${id}`, {
       method: 'PUT',
       json: { title },
     });
+    refreshAccessibleMapsCached().catch(() => {});
+    return updated;
   },
 
   async updateSettings(id, settings = {}) {
@@ -108,7 +113,9 @@ export const MindMapAPI = {
   },
 
   async delete(id) {
-    return apiFetch(`maps/${id}`, { method: 'DELETE' });
+    const deleted = await apiFetch(`maps/${id}`, { method: 'DELETE' });
+    refreshAccessibleMapsCached().catch(() => {});
+    return deleted;
   },
 
   async addNode(id, { text, x = 0, y = 0, parentId = null }) {
@@ -325,9 +332,10 @@ export const MindMapAPI = {
  * Expecting server route GET /api/maps to return { maps: MapSummaryDTO[] }.
  */
 export async function listAccessibleMaps() {
-  const res = await apiFetch('maps', { method: 'GET' });
-  return res?.maps || [];
+  return getAccessibleMapsCached();
 }
+
+export { clearAccessibleMapsCache };
 
 /** For completeness if you still use tokens elsewhere */
 export async function resolveMapIdFromToken(token) {
