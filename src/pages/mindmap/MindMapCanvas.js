@@ -565,7 +565,9 @@ export default function MindMapCanvas({
   }, [setViewRaf]);
 
   const onCanvasPointerDown = useCallback((e) => {
-    if (e.target !== e.currentTarget) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest(INTERACTIVE_TARGET_SELECTOR)) return;
+    if (!readOnly && e.target !== e.currentTarget) return;
 
     const g = gestureRef.current;
     g.pointerId   = e.pointerId;
@@ -584,7 +586,7 @@ export default function MindMapCanvas({
     g.target = 'canvas';
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     beginPan();
-  }, [beginPan, isTouchDevice]);
+  }, [beginPan, isTouchDevice, readOnly]);
 
   const onCanvasPointerMove = useCallback((e) => {
     const g = gestureRef.current;
@@ -609,10 +611,10 @@ export default function MindMapCanvas({
 
   const onCanvasPointerUp = useCallback((e) => {
     const g = gestureRef.current;
-    if (e.target !== e.currentTarget) return;
+    if (!readOnly && e.target !== e.currentTarget) return;
 
     gestureRef.current.target = 'none';
-  }, []);
+  }, [readOnly]);
 
   const onPointerCancel = useCallback(() => {
     setRubber(null);
