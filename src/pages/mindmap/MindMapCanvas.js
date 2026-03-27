@@ -565,7 +565,6 @@ export default function MindMapCanvas({
   }, [setViewRaf]);
 
   const onCanvasPointerDown = useCallback((e) => {
-    if (readOnly) return;
     if (e.target !== e.currentTarget) return;
 
     const g = gestureRef.current;
@@ -585,11 +584,10 @@ export default function MindMapCanvas({
     g.target = 'canvas';
     e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     beginPan();
-  }, [beginPan, readOnly, isTouchDevice]);
+  }, [beginPan, isTouchDevice]);
 
   const onCanvasPointerMove = useCallback((e) => {
     const g = gestureRef.current;
-    if (readOnly) return;
     if (g.pointerId !== e.pointerId) return;
 
     const dx = e.clientX - g.startX;
@@ -607,15 +605,14 @@ export default function MindMapCanvas({
     }
 
     if (sendCursor) sendCursor({ x: e.clientX, y: e.clientY });
-  }, [readOnly, sendCursor, setViewRaf]);
+  }, [sendCursor, setViewRaf]);
 
   const onCanvasPointerUp = useCallback((e) => {
     const g = gestureRef.current;
-    if (readOnly) return;
     if (e.target !== e.currentTarget) return;
 
     gestureRef.current.target = 'none';
-  }, [readOnly]);
+  }, []);
 
   const onPointerCancel = useCallback(() => {
     setRubber(null);
@@ -632,7 +629,6 @@ export default function MindMapCanvas({
 
   // ───────────── wheel zoom ─────────────
   const onWheel = useCallback((e) => {
-    if (readOnly) return;
     e.preventDefault();
 
     const local = toLocal(e.clientX, e.clientY);
@@ -646,14 +642,13 @@ export default function MindMapCanvas({
     const tx = local.x - s1 * w.x;
     const ty = local.y - s1 * w.y;
     setView({ scale: s1, tx, ty });
-  }, [localToWorld, readOnly, setView, toLocal]);
+  }, [localToWorld, setView, toLocal]);
 
   // ───────────── pinch (capture) ─────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
   const touchPinchRef = useRef({ active: false, start: null });
 
   const onContainerPointerDownCapture = useCallback((e) => {
-    if (readOnly) return;
     if (e.pointerType !== 'touch') return;
 
     const local = toLocal(e.clientX, e.clientY);
@@ -663,10 +658,9 @@ export default function MindMapCanvas({
         const pts = Array.from(activeTouchesRef.current.values());
         beginPinch(pts[0], pts[1]);
     }
-  }, [beginPinch, readOnly, toLocal]);
+  }, [beginPinch, toLocal]);
 
   const onContainerPointerMoveCapture = useCallback((e) => {
-    if (readOnly) return;
     if (e.pointerType !== 'touch') return;
     if (!activeTouchesRef.current.has(e.pointerId)) return;
 
@@ -678,10 +672,9 @@ export default function MindMapCanvas({
       applyPinch(pts[0], pts[1]);
       e.preventDefault();
     }
-  }, [applyPinch, readOnly, toLocal]);
+  }, [applyPinch, toLocal]);
 
   const onContainerPointerUpCapture = useCallback((e) => {
-    if (readOnly) return;
     if (e.pointerType !== 'touch') return;
 
     activeTouchesRef.current.delete(e.pointerId);
@@ -690,12 +683,12 @@ export default function MindMapCanvas({
       gestureRef.current.target = 'none';
       gestureRef.current.pinchStart = null;
     }
-  }, [readOnly]);
+  }, []);
 
   // ───────────── pinch fallback (native touch events) ─────────────
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || readOnly) return;
+    if (!el) return;
 
     const getLocal = (touch) => toLocal(touch.clientX, touch.clientY);
 
@@ -755,7 +748,7 @@ export default function MindMapCanvas({
       el.removeEventListener('touchend', onTouchEndNative);
       el.removeEventListener('touchcancel', onTouchEndNative);
     };
-  }, [localToWorld, readOnly, setViewRaf, toLocal]);
+  }, [localToWorld, setViewRaf, toLocal]);
 
   // ───────────── fit/reset helpers ─────────────
   const contentBounds = useMemo(() => {
