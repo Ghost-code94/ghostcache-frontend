@@ -5,8 +5,10 @@ import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
 import { ThemeContext } from '../../context/ThemeContext';
 import {
+  completeAgentJob,
   clearCompletedAgentJobs,
   deleteAgentJob,
+  failAgentJob,
   getAgentJobs,
   markAgentJobViewed,
   markAllCompletedJobsViewed,
@@ -37,6 +39,27 @@ export default function useTopBar(onSearchUsers) {
     const title = String(notification?.title || '').trim();
     const message = String(notification?.message || '').trim();
     return /\baac\s+run\s*#?\d+\b/i.test(`${title} ${message}`);
+  };
+
+  const parseAacNotification = (notification) => {
+    const title = String(notification?.title || '').trim();
+    const message = String(notification?.message || '').trim();
+    const text = `${title} ${message}`;
+    const runMatch = text.match(/\baac\s+run\s*#?(\d+)\b/i);
+    if (!runMatch?.[1]) return null;
+
+    const runId = runMatch[1];
+    const lowered = text.toLowerCase();
+    const status = lowered.includes('failed') ? 'failed' : lowered.includes('completed') ? 'completed' : '';
+    if (!status) return null;
+
+    return {
+      runId,
+      status,
+      question: `AAC run #${runId}`,
+      viewed: Boolean(notification?.read),
+      summary: message,
+    };
   };
 
   const notifications = useMemo(
@@ -82,6 +105,34 @@ export default function useTopBar(onSearchUsers) {
   }, []);
 
   useEffect(() => subscribeAgentJobs(setAgentJobs), []);
+
+  useEffect(() => {
+    rawNotifications.forEach((notification) => {
+      const parsed = parseAacNotification(notification);
+      if (!parsed) return;
+
+      if (parsed.status === 'failed') {
+        failAgentJob(parsed.runId, {
+          source: 'aac',
+          question: parsed.question,
+          viewed: parsed.viewed,
+          error: parsed.summary || 'AAC run failed',
+          lastEvent: 'thread.error',
+          lastDetail: parsed.summary || 'AAC run failed',
+        });
+        return;
+      }
+
+      completeAgentJob(parsed.runId, {
+        source: 'aac',
+        question: parsed.question,
+        viewed: parsed.viewed,
+        response: parsed.summary || 'Analysis ready',
+        lastEvent: 'thread.done',
+        lastDetail: parsed.summary || 'Analysis ready',
+      });
+    });
+  }, [rawNotifications]);
   
 
   // Outside-click (notifications)
