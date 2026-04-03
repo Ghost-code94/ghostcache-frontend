@@ -62,6 +62,18 @@ export default function useTopBar(onSearchUsers) {
     };
   };
 
+  const getAacNotificationsForRun = (runId) =>
+    rawNotifications.filter((notification) => {
+      const parsed = parseAacNotification(notification);
+      return parsed && String(parsed.runId) === String(runId || '').trim();
+    });
+
+  const getTerminalAacNotifications = () =>
+    rawNotifications.filter((notification) => {
+      const parsed = parseAacNotification(notification);
+      return parsed && (parsed.status === 'completed' || parsed.status === 'failed');
+    });
+
   const notifications = useMemo(
     () => rawNotifications.filter((notification) => !isAacNotification(notification)),
     [rawNotifications]
@@ -218,11 +230,47 @@ export default function useTopBar(onSearchUsers) {
       setAgentResponsesActive(false);
     }
   };
-  const handleDismissAgentRun = (runId) => {
+  const handleDismissAgentRun = async (runId) => {
     deleteAgentJob(runId);
+    const notificationsToDelete = getAacNotificationsForRun(runId);
+    if (!notificationsToDelete.length) return;
+
+    const ids = notificationsToDelete
+      .map((notification) => Number(notification?.id || 0))
+      .filter((id) => id > 0);
+
+    setNotifications((prev) => prev.filter((notification) => !ids.includes(Number(notification?.id || 0))));
+
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await apiFetch(`notifications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        } catch (_) {
+          // best-effort; stale backend notifications can be removed next refresh
+        }
+      })
+    );
   };
-  const handleClearCompletedRuns = () => {
+  const handleClearCompletedRuns = async () => {
     clearCompletedAgentJobs();
+    const notificationsToDelete = getTerminalAacNotifications();
+    if (!notificationsToDelete.length) return;
+
+    const ids = notificationsToDelete
+      .map((notification) => Number(notification?.id || 0))
+      .filter((id) => id > 0);
+
+    setNotifications((prev) => prev.filter((notification) => !ids.includes(Number(notification?.id || 0))));
+
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await apiFetch(`notifications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        } catch (_) {
+          // best-effort; stale backend notifications can be removed next refresh
+        }
+      })
+    );
   };
   const handleMarkAllAgentViewed = () => {
     markAllCompletedJobsViewed();
