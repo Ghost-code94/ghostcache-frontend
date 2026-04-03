@@ -36,14 +36,50 @@ const normalizeUser = (data) => {
   }
 };
 
+const mergeUserState = (previousUser, nextInput) => {
+  const normalizedNext = normalizeUser(nextInput);
+  if (!normalizedNext) return null;
+  if (!previousUser || previousUser.id !== normalizedNext.id) return normalizedNext;
+
+  return {
+    ...previousUser,
+    ...normalizedNext,
+    hasSubscription:
+      normalizedNext.hasSubscription !== undefined
+        ? normalizedNext.hasSubscription
+        : previousUser.hasSubscription,
+    planTier: normalizedNext.planTier || previousUser.planTier || null,
+    tier: normalizedNext.tier || previousUser.tier || null,
+    subscriptionId: normalizedNext.subscriptionId || previousUser.subscriptionId || null,
+    entitlements: normalizedNext.entitlements || previousUser.entitlements || null,
+    stripeCustomerId: normalizedNext.stripeCustomerId || previousUser.stripeCustomerId || null,
+  };
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null); 
+  const [user, setRawUser] = useState(null); 
   const [loading, setLoading] = useState(true); 
   const [authKnown, setAuthKnown] = useState(false);
   const authCheckSeq = useRef(0);
   const storageSyncSeq = useRef(0);
   const hadAuthenticatedRef = useRef(false);
   const navigate = useNavigate();
+
+  const setUser = React.useCallback((next) => {
+    if (typeof next === 'function') {
+      setRawUser((prev) => {
+        const computed = next(prev);
+        if (computed == null) return null;
+        return mergeUserState(prev, computed);
+      });
+      return;
+    }
+    if (next == null) {
+      setRawUser(null);
+      return;
+    }
+    setRawUser((prev) => mergeUserState(prev, next));
+  }, []);
 
   // Check auth status & fetch user info
   const checkAuth = async ({ strict = false } = {}) => {
@@ -57,7 +93,7 @@ export const AuthProvider = ({ children }) => {
           const data = await apiFetch('user-info', { method: 'GET', suppressAuthToast: true });
           const normalizedUser = normalizeUser(data);
           if (requestSeq !== authCheckSeq.current) return normalizedUser;
-          setUser(normalizedUser);
+          setRawUser(normalizedUser);
           hadAuthenticatedRef.current = !!normalizedUser?.id;
           setAuthKnown(true);
           return normalizedUser;
@@ -75,7 +111,7 @@ export const AuthProvider = ({ children }) => {
               );
               hadAuthenticatedRef.current = false;
             }
-            setUser(null);
+            setRawUser(null);
             setAuthKnown(true);
             return null;
           }
@@ -89,7 +125,7 @@ export const AuthProvider = ({ children }) => {
         return user;
       }
       if (requestSeq !== authCheckSeq.current) return null;
-      setUser(null);
+      setRawUser(null);
       throw lastError || new Error('Failed to fetch auth state');
     } catch (error) {
       if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
@@ -104,7 +140,7 @@ export const AuthProvider = ({ children }) => {
           );
           hadAuthenticatedRef.current = false;
         }
-        setUser(null);
+        setRawUser(null);
         setAuthKnown(true);
         return null;
       }
@@ -166,7 +202,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       // Ensure a failed login attempt never preserves a previous authenticated UI state.
       authCheckSeq.current += 1;
-      setUser(null);
+      setRawUser(null);
       setAuthKnown(true);
       setLoading(false);
 
@@ -193,7 +229,7 @@ export const AuthProvider = ({ children }) => {
       // Account creation does not imply an authenticated session in email-verified flow.
       // Keep UI logged-out and let caller guide user to login after verification.
       authCheckSeq.current += 1;
-      setUser(null);
+      setRawUser(null);
       setAuthKnown(true);
       setLoading(false);
       return {

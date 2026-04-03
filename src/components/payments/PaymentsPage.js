@@ -1,5 +1,5 @@
 // src/components/payments/PaymentsPage.js
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { CreditCard, Check } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
@@ -35,8 +35,12 @@ const TIERS = [
 ];
 
 export default function PaymentsPage() {
-  const { user } = useContext(AuthContext);
+  const { user, refreshAuth } = useContext(AuthContext);
   const [selectedTier, setSelectedTier] = useState('pro');
+
+  useEffect(() => {
+    refreshAuth({ strict: false }).catch(() => {});
+  }, [refreshAuth]);
 
   const userTier = (user?.planTier || user?.tier || '').toLowerCase();
   const hasSubscription = !!user?.hasSubscription;
