@@ -5,13 +5,18 @@ import { Loader2 } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 
 export default function CheckoutButton({ tier = 'pro' }) {
-  const { user } = useContext(AuthContext);
+  const { user, refreshAuth } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
 
   const handleCheckout = async () => {
     if (!user || user.hasSubscription || loading) return;
     setLoading(true);
     try {
+      const refreshedUser = await refreshAuth({ strict: false }).catch(() => user);
+      if (refreshedUser?.hasSubscription) {
+        return;
+      }
+
       const resp = await apiFetch('create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -24,6 +29,7 @@ export default function CheckoutButton({ tier = 'pro' }) {
       window.location.assign(checkoutUrl);
     } catch (err) {
       console.error('❌ checkout failed:', err);
+      await refreshAuth({ strict: false }).catch(() => {});
       const msg = err?.message || 'Unexpected error';
       alert(`Failed to start checkout: ${msg}`);
     } finally {
