@@ -1,6 +1,6 @@
 // src/context/AuthContext.js
 
-import React, { createContext, useState, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../utils/api'; // Make sure this has credentials: 'include' if using cookies
 import { notify } from '../ui/toast';
@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }) => {
   const hadAuthenticatedRef = useRef(false);
   const navigate = useNavigate();
 
-  const setUser = React.useCallback((next) => {
+  const setUser = useCallback((next) => {
     if (typeof next === 'function') {
       setRawUser((prev) => {
         const computed = next(prev);
@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Check auth status & fetch user info
-  const checkAuth = async ({ strict = false } = {}) => {
+  const checkAuth = useCallback(async ({ strict = false } = {}) => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const requestSeq = ++authCheckSeq.current;
     setLoading(true);
@@ -151,7 +151,7 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
       }
     }
-  };
+  }, [user]);
 
   // On mount, check authentication
   useEffect(() => {
@@ -298,7 +298,7 @@ export const AuthProvider = ({ children }) => {
       signup,
       resendVerificationEmail,
     }),
-    [user, loading, authKnown]
+    [user, setUser, loading, authKnown, checkAuth]
   );
 
   return (
