@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../utils/api';
 import { notify } from '../../ui/toast';
+import { AuthContext } from '../../context/AuthContext';
 
 function normalizeRepo(raw) {
   const v = String(raw || '').trim();
@@ -20,6 +21,7 @@ function normalizeBranch(raw) {
 }
 
 export function useGithubIntegration() {
+  const { user } = useContext(AuthContext);
   const [isLoadingStatus, setIsLoadingStatus] = useState(false);
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -31,11 +33,23 @@ export function useGithubIntegration() {
   const [repo, setRepo] = useState('');
   const [branch, setBranch] = useState('main');
   const [repos, setRepos] = useState([]);
+  const statusRequestSeq = useRef(0);
+  const repoRequestSeq = useRef(0);
+
+  const resetGithubState = useCallback(() => {
+    setConnected(false);
+    setLogin('');
+    setRepo('');
+    setBranch('main');
+    setRepos([]);
+  }, []);
 
   const refreshRepos = useCallback(async () => {
+    const requestSeq = ++repoRequestSeq.current;
     setIsLoadingRepos(true);
     try {
       const list = await apiFetch('integrations/github/repos', { method: 'GET' });
+      if (requestSeq !== repoRequestSeq.current) return;
       const normalized = Array.isArray(list)
         ? list
             .map((r) => ({
@@ -48,18 +62,23 @@ export function useGithubIntegration() {
         : [];
       setRepos(normalized);
     } catch (err) {
+      if (requestSeq !== repoRequestSeq.current) return;
       setRepos([]);
       const msg = err?.message || 'Failed to load GitHub repositories.';
       notify.error('github-repos-failed', msg);
     } finally {
-      setIsLoadingRepos(false);
+      if (requestSeq === repoRequestSeq.current) {
+        setIsLoadingRepos(false);
+      }
     }
   }, []);
 
   const refreshStatus = useCallback(async () => {
+    const requestSeq = ++statusRequestSeq.current;
     setIsLoadingStatus(true);
     try {
       const status = await apiFetch('integrations/github/status', { method: 'GET' });
+      if (requestSeq !== statusRequestSeq.current) return;
       const isConnected = Boolean(status?.connected);
       setConnected(isConnected);
       setLogin(String(status?.login || ''));
@@ -71,17 +90,25 @@ export function useGithubIntegration() {
         setRepos([]);
       }
     } catch (err) {
-      setRepos([]);
+      if (requestSeq !== statusRequestSeq.current) return;
+      resetGithubState();
       const msg = err?.message || 'Failed to load GitHub integration status.';
       notify.error('github-status-failed', msg);
     } finally {
-      setIsLoadingStatus(false);
+      if (requestSeq === statusRequestSeq.current) {
+        setIsLoadingStatus(false);
+      }
     }
-  }, [refreshRepos]);
+  }, [refreshRepos, resetGithubState]);
 
   useEffect(() => {
-    refreshStatus();
-  }, [refreshStatus]);
+    statusRequestSeq.current += 1;
+    repoRequestSeq.current += 1;
+    resetGithubState();
+    if (user?.id) {
+      refreshStatus();
+    }
+  }, [refreshStatus, resetGithubState, user?.id]);
 
   const connect = useCallback(async () => {
     setIsConnecting(true);
