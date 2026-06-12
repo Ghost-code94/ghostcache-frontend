@@ -34,15 +34,15 @@
     "libsodium-wrappers": "^0.8.2"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^5.1.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",
     "@babel/preset-env": "^7.29.0",
     "@capacitor/cli": "^8.1.0",
     "jsdom": "^27.0.1",
     "schema-utils": "4.3.3",
     "typescript": "^5.9.3",
-    "vite": "^7.1.12",
-    "vitest": "^4.0.0"
+    "vite": "^8.0.16",
+    "vitest": "^4.1.8"
   },
   "scripts": {
     "start": "vite",
