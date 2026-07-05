@@ -3,6 +3,7 @@ import React, { useEffect, useCallback, useContext, useMemo, useState } from 're
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
+import { extractFeedItems } from '../../utils/feedResponse';
 import FeedItem from './FeedItem';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import './FeedSections.css';
@@ -68,10 +69,11 @@ function FeedSection({
       setIsFeedLoading(true);
       try {
         const data = await apiFetch(`feed?page=${nextPage}&limit=${limit}`, {
-          credentials: 'include'
+          credentials: 'include',
+          cache: 'no-store'
         });
 
-        const items = Array.isArray(data) ? data : [];
+        const items = extractFeedItems(data);
         setHasMore(items.length === limit);
 
         setFeedItems((prev) => {

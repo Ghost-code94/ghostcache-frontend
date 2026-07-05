@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { AuthContext } from './AuthContext';
 import { apiFetch } from '../utils/api';
+import { extractFeedItems } from '../utils/feedResponse';
 import { resolveWebSocketBase } from '../utils/runtimeConfig';
 
 // ✅ replace react-toastify usage with your centralized notifier.
@@ -231,18 +232,11 @@ export const WebSocketProvider = ({ children }) => {
 
       setActivities(await apiFetch('activities'));
 
-      const feedResp = await apiFetch('feed');
-      const liveFeedResp = await apiFetch('live-feed');
+      const feedResp = await apiFetch('feed', { cache: 'no-store' });
+      const liveFeedResp = await apiFetch('live-feed', { cache: 'no-store' });
 
-      const feedArr = Array.isArray(feedResp)
-        ? feedResp
-        : feedResp?.items || feedResp?.feedItems || [];
-      const liveFeedArr = Array.isArray(liveFeedResp)
-        ? liveFeedResp
-        : liveFeedResp?.items || liveFeedResp?.feedItems || [];
-
-      setFeedItems(feedArr);
-      setLiveFeedItems(liveFeedArr);
+      setFeedItems(extractFeedItems(feedResp));
+      setLiveFeedItems(extractFeedItems(liveFeedResp));
     } catch (e) {
       // apiFetch already toasts infra errors; this is a UX-level “we didn’t hydrate”
       notify.error('ws-init-failed', 'Failed to load initial data.');

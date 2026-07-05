@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiFetch } from '../../utils/api';
+import { extractFeedItems } from '../../utils/feedResponse';
 
 export function useUserFeed() {
   const { id } = useParams();
@@ -20,8 +21,8 @@ export function useUserFeed() {
       setError('');
 
       try {
-        const data = await apiFetch(`feed/${id}`);
-        setFeedItems(data || []); // assuming array
+        const data = await apiFetch(`feed/${id}`, { cache: 'no-store' });
+        setFeedItems(extractFeedItems(data));
       } catch (err) {
         if (err.status === 401) {
           window.location.href = '/login';

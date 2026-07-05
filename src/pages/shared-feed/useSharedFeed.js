@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
+import { extractFeedItems } from '../../utils/feedResponse';
 import { toast } from 'react-toastify';
 import { buildImageUrl } from './components/buildImageUrl';
 
@@ -48,8 +49,12 @@ export function useSharedFeed() {
 
   const fetchFeedItems = useCallback(async () => {
     try {
-      const data = await apiFetch(`shared-feed/${userId}`, { method: 'GET', credentials: 'include' });
-      setFeedItems(data.feedItems || []);
+      const data = await apiFetch(`shared-feed/${userId}`, {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      setFeedItems(extractFeedItems(data));
     } catch (err) {
       setError(err.message);
       if (err.message === 'Unauthorized') navigate('/login');
