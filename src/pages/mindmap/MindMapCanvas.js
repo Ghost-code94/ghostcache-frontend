@@ -19,6 +19,7 @@ const MIN_SCALE = 0.25;
 const MAX_SCALE = 3.0;
 const WHEEL_ZOOM_STEP = 1.1;     // zoom speed per wheel "notch"
 const INTERACTIVE_TARGET_SELECTOR = 'textarea, input, button, select, option, a, [contenteditable="true"]';
+const CANVAS_PAN_EXCLUSION_SELECTOR = INTERACTIVE_TARGET_SELECTOR + ', .mm-node, .mm-minimap, .mm-controls';
 
 // ────────────────────────────────────────────────────────────────
 // Anti-overlap seater (world units)
@@ -566,8 +567,9 @@ export default function MindMapCanvas({
 
   const onCanvasPointerDown = useCallback((e) => {
     const target = e.target;
-    if (target instanceof Element && target.closest(INTERACTIVE_TARGET_SELECTOR)) return;
-    if (!readOnly && e.target !== e.currentTarget) return;
+    if (!(target instanceof Element)) return;
+    if (target.closest(CANVAS_PAN_EXCLUSION_SELECTOR)) return;
+    if (e.button != null && e.button !== 0) return;
 
     const g = gestureRef.current;
     g.pointerId   = e.pointerId;
@@ -645,6 +647,15 @@ export default function MindMapCanvas({
     const ty = local.y - s1 * w.y;
     setView({ scale: s1, tx, ty });
   }, [localToWorld, setView, toLocal]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [onWheel]);
 
   // ───────────── pinch (capture) ─────────────
   const activeTouchesRef = useRef(new Map()); // id -> { x, y }
@@ -817,7 +828,6 @@ export default function MindMapCanvas({
       onPointerMove={(e) => { onGlobalPointerMove(e); onCanvasPointerMove(e); }}
       onPointerUp={(e) => { finishNodeGesture(e); onCanvasPointerUp(e); }}
       onPointerCancel={onPointerCancel}
-      onWheel={onWheel}
       onPointerDownCapture={onContainerPointerDownCapture}
       onPointerMoveCapture={onContainerPointerMoveCapture}
       onPointerUpCapture={onContainerPointerUpCapture}
