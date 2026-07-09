@@ -87,10 +87,12 @@ export default function Inbox() {
         <ConversationModal
           selectedUser={state.selectedUser}
           replyText={state.replyText}
+          aiModel={state.aiModel}
           isSending={state.isSending}
           isDecrypting={state.isDecrypting}
           hasEncryptedInSelected={state.hasEncryptedInSelected}
           onChangeReply={state.setReplyText}
+          onChangeAiModel={state.setAiModel}
           onDecrypt={state.handleDecryptSelected}
           onSend={state.handleReplySend}
           onClose={state.closeModal}

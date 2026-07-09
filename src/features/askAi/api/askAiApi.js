@@ -1,9 +1,21 @@
 import { apiFetch } from '../../../utils/api';
 import { buildApiUrl } from '../../../utils/runtimeConfig';
 
-export async function askAi(question) {
+export const ASK_AI_MODEL_DEFAULT = 'default';
+export const ASK_AI_MODEL_DEEPSEEK = 'deepseek';
+
+export const ASK_AI_MODEL_OPTIONS = [
+  { value: ASK_AI_MODEL_DEFAULT, label: 'Default' },
+  { value: ASK_AI_MODEL_DEEPSEEK, label: 'DeepSeek' },
+];
+
+export function askAiEndpointForModel(model) {
+  return model === ASK_AI_MODEL_DEEPSEEK ? 'chat/codex' : 'chat';
+}
+
+export async function askAi(question, options = {}) {
   // keep the API details here so UI stays dumb
-  return apiFetch('chat', {
+  return apiFetch(askAiEndpointForModel(options.model), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: { question },

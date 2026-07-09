@@ -4,7 +4,7 @@ import { apiFetch } from '../../utils/api';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
 import { groupMessagesByPartner } from './utils/groupMessages';
-import { askAi } from '../../features/askAi/api/askAiApi';
+import { ASK_AI_MODEL_DEFAULT, askAi } from '../../features/askAi/api/askAiApi';
 
 // 🔐 E2EE
 import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys';
@@ -45,6 +45,7 @@ export function useInbox() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [replyText, setReplyText] = useState('');
+  const [aiModel, setAiModel] = useState(ASK_AI_MODEL_DEFAULT);
   const [isLoading, setIsLoading] = useState(true);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -274,7 +275,7 @@ export function useInbox() {
     setAiMessages((prev) => [...prev, sent]);
 
     try {
-      const response = await askAi(question);
+      const response = await askAi(question, { model: aiModel });
       const reply =
         (typeof response?.message === 'string' && response.message.trim()) ||
         (typeof response === 'string' && response.trim()) ||
@@ -297,7 +298,7 @@ export function useInbox() {
       setAiMessages((prev) => [...prev, received]);
       throw error;
     }
-  }, []);
+  }, [aiModel]);
 
   const labelFor = (u) => u?.username || u?.name || `User ${u?.userId || ''}`;
 
@@ -558,12 +559,14 @@ export function useInbox() {
     showModal,
     selectedUser,
     replyText,
+    aiModel,
     isSending,
     isKeyBusy,
     swipeOffsets,
     selfE2EEReady,
     hasEncryptedInSelected,
     setReplyText,
+    setAiModel,
     handleSelectUser,
     closeModal,
     handleReplySend,

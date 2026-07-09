@@ -1,5 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ASK_AI_MODEL_DEEPSEEK,
+  askAi,
+  askAiEndpointForModel,
   createAacRun,
   getAacRun,
   listAacRuns,
@@ -14,6 +17,37 @@ import { apiFetch } from '../../../utils/api';
 vi.mock('../../../utils/api', () => ({
   apiFetch: vi.fn(),
 }));
+
+describe('askAi chat path', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('uses the existing chat endpoint by default', async () => {
+    apiFetch.mockResolvedValue({ message: 'ok' });
+
+    await askAi('hello');
+
+    expect(apiFetch).toHaveBeenCalledWith('chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { question: 'hello' },
+    });
+  });
+
+  it('routes DeepSeek requests through the local Codex endpoint', async () => {
+    apiFetch.mockResolvedValue({ message: 'ok' });
+
+    await askAi('hello', { model: ASK_AI_MODEL_DEEPSEEK });
+
+    expect(askAiEndpointForModel(ASK_AI_MODEL_DEEPSEEK)).toBe('chat/codex');
+    expect(apiFetch).toHaveBeenCalledWith('chat/codex', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { question: 'hello' },
+    });
+  });
+});
 
 class MockEventSource {
   static instances = [];
