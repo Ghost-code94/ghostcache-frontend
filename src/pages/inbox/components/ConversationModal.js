@@ -1,16 +1,13 @@
 import React from 'react';
 import AiAvatar from './AiAvatar';
-import { ASK_AI_MODEL_OPTIONS } from '../../../features/askAi/api/askAiApi';
 
 export default function ConversationModal({
   selectedUser,
   replyText,
-  aiModel,
   isSending,
   isDecrypting,
   hasEncryptedInSelected,
   onChangeReply,
-  onChangeAiModel,
   onDecrypt,
   onSend,
   onClose,
@@ -41,25 +38,6 @@ export default function ConversationModal({
             </div>
           ))}
         </div>
-
-        {isAi && (
-          <label className="ai-model-field" htmlFor="inbox-ai-model">
-            <span>Model</span>
-            <select
-              id="inbox-ai-model"
-              className="ai-model-select"
-              value={aiModel}
-              onChange={(e) => onChangeAiModel(e.target.value)}
-              disabled={isSending}
-            >
-              {ASK_AI_MODEL_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
 
         <textarea
           className="reply-textarea"
