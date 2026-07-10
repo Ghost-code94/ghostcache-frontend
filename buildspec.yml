@@ -15,7 +15,23 @@ phases:
   build:
     commands:
       - echo "Building ghostcache-frontend"
-      - docker build --build-arg REACT_APP_API_URL=/api --build-arg REACT_APP_WEBSOCKET_URL=/ws --build-arg REACT_APP_STRIPE_PUBLISHABLE_KEY=${REACT_APP_STRIPE_PUBLISHABLE_KEY} --build-arg REACT_APP_E2EE_MODE=${REACT_APP_E2EE_MODE} --build-arg REACT_APP_AGENT_V1=${REACT_APP_AGENT_V1} -t ${REPOSITORY_URI}:${IMAGE_TAG} -t ${REPOSITORY_URI}:latest .
+      - >
+        docker build
+        --build-arg REACT_APP_API_URL=/api
+        --build-arg REACT_APP_WEBSOCKET_URL=/ws
+        --build-arg REACT_APP_STRIPE_PUBLISHABLE_KEY=${REACT_APP_STRIPE_PUBLISHABLE_KEY}
+        --build-arg REACT_APP_E2EE_MODE=${REACT_APP_E2EE_MODE}
+        --build-arg REACT_APP_AGENT_V1=${REACT_APP_AGENT_V1}
+        --build-arg REACT_APP_OTEL_ENABLED=${REACT_APP_OTEL_ENABLED}
+        --build-arg REACT_APP_OTLP_HTTP_ENDPOINT=${REACT_APP_OTLP_HTTP_ENDPOINT}
+        --build-arg REACT_APP_SERVICE_NAME=${REACT_APP_SERVICE_NAME}
+        --build-arg REACT_APP_SERVICE_ENVIRONMENT=${REACT_APP_SERVICE_ENVIRONMENT}
+        --build-arg REACT_APP_FRONTEND_TELEMETRY_ENDPOINT=${REACT_APP_FRONTEND_TELEMETRY_ENDPOINT}
+        --build-arg REACT_APP_FRONTEND_METRICS_ENABLED=${REACT_APP_FRONTEND_METRICS_ENABLED}
+        --build-arg REACT_APP_FRONTEND_LOGS_ENABLED=${REACT_APP_FRONTEND_LOGS_ENABLED}
+        -t ${REPOSITORY_URI}:${IMAGE_TAG}
+        -t ${REPOSITORY_URI}:latest
+        .
   post_build:
     commands:
       - echo "Pushing Docker images to ECR"
