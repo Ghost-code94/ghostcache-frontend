@@ -52,6 +52,12 @@ export default function SearchResultsPage() {
         onMessageClick={s.handleMessageClick}
       />
 
+      <nav className="search-pagination" aria-label="Search result pages">
+        <button type="button" onClick={() => s.handlePageChange(s.page - 1)} disabled={s.page === 1}>Previous</button>
+        <span>Page {s.page} of {Math.max(1, Math.ceil(s.total / 10))}</span>
+        <button type="button" onClick={() => s.handlePageChange(s.page + 1)} disabled={!s.hasNext}>Next</button>
+      </nav>
+
       {s.showModal && s.selectedUser && (
         <MessageModal
           selectedUser={s.selectedUser}
