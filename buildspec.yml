@@ -17,8 +17,8 @@ phases:
       - echo "Building ghostcache-frontend"
       - >
         docker build
-        --build-arg REACT_APP_API_URL=/api
-        --build-arg REACT_APP_WEBSOCKET_URL=/ws
+        --build-arg REACT_APP_API_URL=https://dev.ghostcache.app/api
+        --build-arg REACT_APP_WEBSOCKET_URL=wss://dev.ghostcache.app/ws
         --build-arg REACT_APP_STRIPE_PUBLISHABLE_KEY=${REACT_APP_STRIPE_PUBLISHABLE_KEY}
         --build-arg REACT_APP_E2EE_MODE=${REACT_APP_E2EE_MODE}
         --build-arg REACT_APP_AGENT_V1=${REACT_APP_AGENT_V1}

@@ -82,9 +82,8 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
-          # Provide your values or use GitHub secrets
-          REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
-          REACT_APP_WEBSOCKET_URL: ${{ secrets.REACT_APP_WEBSOCKET_URL }}
+          REACT_APP_API_URL: https://dev.ghostcache.app/api
+          REACT_APP_WEBSOCKET_URL: wss://dev.ghostcache.app/ws
           REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
           # Explicitly unset CI to avoid CRA failing on warnings
           CI: ''
@@ -118,8 +117,8 @@ jobs:
             ${{ env.DOCKERHUB_REPO_FRONTEND }}:latest
             ${{ env.DOCKERHUB_REPO_FRONTEND }}:${{ github.sha }}
           build-args: |
-            REACT_APP_API_URL=${{ secrets.REACT_APP_API_URL }}
-            REACT_APP_WEBSOCKET_URL=${{ secrets.REACT_APP_WEBSOCKET_URL }}
+            REACT_APP_API_URL=https://dev.ghostcache.app/api
+            REACT_APP_WEBSOCKET_URL=wss://dev.ghostcache.app/ws
             REACT_APP_STRIPE_PUBLISHABLE_KEY=${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
             REACT_APP_E2EE_MODE=on
             REACT_APP_AGENT_V1=true
