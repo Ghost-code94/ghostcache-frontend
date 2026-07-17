@@ -1,8 +1,8 @@
 // src/components/payments/CancelSubscriptionButton.js
 import React, { useContext, useState } from 'react';
-import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext';
 import { Loader2 } from 'lucide-react';
+import { apiFetch } from '../../utils/api';
 
 export default function CancelSubscriptionButton({ onCanceled }) {
   const { user } = useContext(AuthContext);
@@ -14,12 +14,11 @@ export default function CancelSubscriptionButton({ onCanceled }) {
 
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        '/api/cancel-subscription',
-        {},
-        { withCredentials: true }
-      );
-      alert('Subscription canceled. Status: ' + data.data.status);
+      const data = await apiFetch('cancel-subscription', {
+        method: 'POST',
+        json: {},
+      });
+      alert('Subscription canceled. Status: ' + (data.data?.status || data.status));
       onCanceled?.(); // allow parent to refresh user-info
     } catch (err) {
       console.error('❌ cancel failed', err);
