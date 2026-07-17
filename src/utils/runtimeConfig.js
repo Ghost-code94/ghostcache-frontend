@@ -8,9 +8,20 @@ function browserOrigin() {
   return typeof window !== 'undefined' ? window.location.origin : '';
 }
 
+export function defaultApiBaseForHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (host === 'ghostcache.app' || host === 'www.ghostcache.app') {
+    return 'https://dev.ghostcache.app/api';
+  }
+  return '/api';
+}
+
 export function resolveApiBase() {
   const configuredApiUrl = String(import.meta.env.REACT_APP_API_URL || '').trim();
   if (configuredApiUrl) return configuredApiUrl.replace(/\/+$/, '');
+  if (typeof window !== 'undefined') {
+    return defaultApiBaseForHost(window.location.hostname);
+  }
   return '/api';
 }
 

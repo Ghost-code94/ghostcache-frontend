@@ -1,6 +1,7 @@
 // src/hooks/useFeedActions.js
 import { useCallback } from 'react';
 import { apiFetch } from '../utils/api';
+import { resolveApiBase } from '../utils/runtimeConfig';
 
 function isHttpUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) && u.length <= 2000;
@@ -86,7 +87,7 @@ function joinUrl(base, path) {
 
 function uploadMultipartWithProgress(endpoint, formData, onProgress) {
   return new Promise((resolve, reject) => {
-    const apiUrl = import.meta.env.REACT_APP_API_URL;
+    const apiUrl = resolveApiBase();
     const url = joinUrl(apiUrl, endpoint);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url, true);

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { apiFetch } from '../../../utils/api';
+import { resolveApiBase } from '../../../utils/runtimeConfig';
 import { notify } from '../../../ui/toast';
 import {
   createAgentRunId,
@@ -147,7 +148,7 @@ export function useAgentThread(options = {}) {
         detail: 'Thread ready',
         at: Date.now(),
       });
-      const apiUrl = import.meta.env.REACT_APP_API_URL;
+      const apiUrl = resolveApiBase();
       const url = joinUrl(apiUrl, `agent/threads/${id}/messages`);
       const csrf = getCookie('csrf_token');
 

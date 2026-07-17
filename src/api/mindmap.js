@@ -2,6 +2,7 @@
 import { apiFetch } from '../utils/api';
 import { getAcceptedConnectionsCached } from '../utils/acceptedConnectionsCache';
 import { clearAccessibleMapsCache, getAccessibleMapsCached, refreshAccessibleMapsCached } from '../utils/mapsCache';
+import { resolveApiBase } from '../utils/runtimeConfig';
 
 /**
  * MindMap REST wrapper (idempotent-safe).
@@ -38,12 +39,6 @@ export function buildShareUrl(res) {
   return `${base}${path}`;
 }
 
-function apiBaseWithFallback() {
-  const raw = String(import.meta.env.REACT_APP_API_URL || '').trim();
-  if (raw) return raw.replace(/\/+$/, '');
-  return '/api';
-}
-
 async function fetchJsonWithCookies(url) {
   const res = await fetch(url, {
     method: 'GET',
@@ -78,7 +73,7 @@ async function fetchJsonWithCookies(url) {
 export const MindMapAPI = {
   async getPublicByToken(token) {
     const t = Date.now();
-    const base = apiBaseWithFallback();
+    const base = resolveApiBase();
     const url = `${base}/maps/view/${encodeURIComponent(token)}?t=${t}`;
     return fetchJsonWithCookies(url);
   },

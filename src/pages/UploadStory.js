@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
+import { resolveApiBase } from "../utils/runtimeConfig";
 import "./UploadStory.css";
 
 export default function UploadStory() {
@@ -168,7 +169,7 @@ export default function UploadStory() {
   };
   const uploadStoryWithProgress = (file) =>
     new Promise((resolve, reject) => {
-      const apiUrl = import.meta.env.REACT_APP_API_URL;
+      const apiUrl = resolveApiBase();
       const url = joinUrl(apiUrl, "stories");
       const xhr = new XMLHttpRequest();
       const form = new FormData();
