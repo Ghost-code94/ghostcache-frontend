@@ -8,12 +8,8 @@ private `ghostcache-frontend-static` Cloudflare Worker. It has no public route
 or `workers.dev` hostname. The public edge Worker in `ghostcache-nginx` reaches
 it through a Cloudflare service binding.
 
-The deployment order matters only for the initial cutover:
-
-1. Run `Deploy frontend assets to Cloudflare` in this repository.
-2. Deploy the `ghostcache-nginx` Worker with its `FRONTEND_SERVICE` binding.
-3. Validate browser routes, authentication, WebSockets, and missing assets.
-4. Keep the Fly frontend available during the rollback window.
+The `ghostcache-nginx` edge Worker reaches this service exclusively through its
+`FRONTEND_SERVICE` binding. There is no container origin or public fallback.
 
 Cloudflare deployment requires these GitHub Actions secrets in this repository:
 
@@ -21,9 +17,8 @@ Cloudflare deployment requires these GitHub Actions secrets in this repository:
 - `CLOUDFLARE_API_TOKEN` scoped to edit Workers in the same account as the edge
 - `REACT_APP_STRIPE_PUBLISHABLE_KEY`
 
-Normal pushes to `main` deploy the static Worker. The former Docker/Fly path is
-retained as a manual rollback by running `Build (React)` with
-`deploy_fly_rollback=true`.
+Pull requests run the test and production-build checks without deploying.
+Changes pushed to `main` run the same checks and deploy the static Worker.
 
 For a local configuration check:
 
