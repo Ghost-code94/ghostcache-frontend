@@ -5,10 +5,10 @@ ghostcache.app frontend
 
 The production frontend is built as static Vite output and published to the
 private `ghostcache-frontend-static` Cloudflare Worker. It has no public route
-or `workers.dev` hostname. The public edge Worker in `ghostcache-nginx` reaches
+or `workers.dev` hostname. The public edge Worker in `ghostcache-edge` reaches
 it through a Cloudflare service binding.
 
-The `ghostcache-nginx` edge Worker reaches this service exclusively through its
+The `ghostcache-edge` edge Worker reaches this service exclusively through its
 `FRONTEND_SERVICE` binding. There is no container origin or public fallback.
 
 The production bundle is host-aware. `ghostcache.app` and
