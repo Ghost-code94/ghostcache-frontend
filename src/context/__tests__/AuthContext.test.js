@@ -29,7 +29,7 @@ vi.mock('../../utils/accountStorageIsolation', () => ({
   setStorageOwner: vi.fn(),
 }));
 
-describe('AuthContext signup', () => {
+describe('AuthContext', () => {
   let container;
   let root;
   let contextValue;
@@ -49,6 +49,61 @@ describe('AuthContext signup', () => {
     });
     container.remove();
     contextValue = undefined;
+    vi.useRealTimers();
+  });
+
+  const renderProvider = async () => {
+    function Harness() {
+      contextValue = React.useContext(AuthContext);
+      return null;
+    }
+
+    await act(async () => {
+      root.render(
+        <AuthProvider>
+          <Harness />
+        </AuthProvider>
+      );
+    });
+  };
+
+  it('recovers when a transient initial user-info request succeeds on retry', async () => {
+    vi.useFakeTimers();
+    const unavailable = Object.assign(new Error('Temporarily unavailable'), { status: 503 });
+    mocks.apiFetch
+      .mockRejectedValueOnce(unavailable)
+      .mockResolvedValueOnce({ id: 42, email: 'user@example.com' });
+
+    await renderProvider();
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(2);
+    expect(contextValue.loading).toBe(false);
+    expect(contextValue.authKnown).toBe(true);
+    expect(contextValue.user).toMatchObject({ id: 42, email: 'user@example.com' });
+  });
+
+  it('settles as anonymous after bounded retries instead of loading forever', async () => {
+    vi.useFakeTimers();
+    const signals = [];
+    mocks.apiFetch.mockImplementation((_endpoint, options) => {
+      signals.push(options.signal);
+      return new Promise(() => {});
+    });
+
+    await renderProvider();
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(3);
+    expect(signals).toHaveLength(3);
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+    expect(contextValue.loading).toBe(false);
+    expect(contextValue.authKnown).toBe(true);
+    expect(contextValue.user).toBeNull();
   });
 
   it('creates an account and returns a success response', async () => {
@@ -65,18 +120,7 @@ describe('AuthContext signup', () => {
       return {};
     });
 
-    function Harness() {
-      contextValue = React.useContext(AuthContext);
-      return null;
-    }
-
-    await act(async () => {
-      root.render(
-        <AuthProvider>
-          <Harness />
-        </AuthProvider>
-      );
-    });
+    await renderProvider();
 
     let result;
     await act(async () => {

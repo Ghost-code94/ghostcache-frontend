@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
-import { resolveApiBase } from "../utils/runtimeConfig";
+import { resolveApiBase, resolveCsrfCookieName } from "../utils/runtimeConfig";
 import "./UploadStory.css";
 
 export default function UploadStory() {
@@ -195,7 +195,7 @@ export default function UploadStory() {
       xhr.withCredentials = true;
       xhr.responseType = "text";
       xhr.setRequestHeader("Accept", "application/json, text/plain;q=0.5");
-      const csrf = getCookie("csrf_token");
+      const csrf = getCookie(resolveCsrfCookieName());
       if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
 
       xhr.upload.onprogress = (e) => {

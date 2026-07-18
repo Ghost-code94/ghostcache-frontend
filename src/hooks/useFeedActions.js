@@ -1,7 +1,7 @@
 // src/hooks/useFeedActions.js
 import { useCallback } from 'react';
 import { apiFetch } from '../utils/api';
-import { resolveApiBase } from '../utils/runtimeConfig';
+import { resolveApiBase, resolveCsrfCookieName } from '../utils/runtimeConfig';
 
 function isHttpUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) && u.length <= 2000;
@@ -94,7 +94,7 @@ function uploadMultipartWithProgress(endpoint, formData, onProgress) {
     xhr.withCredentials = true;
     xhr.responseType = 'text';
     xhr.setRequestHeader('Accept', 'application/json, text/plain;q=0.5');
-    const csrf = getCookie('csrf_token');
+    const csrf = getCookie(resolveCsrfCookieName());
     if (csrf) xhr.setRequestHeader('X-CSRF-Token', csrf);
 
     xhr.upload.onprogress = (e) => {

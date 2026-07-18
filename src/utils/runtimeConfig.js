@@ -16,6 +16,18 @@ export function defaultApiBaseForHost(hostname) {
   return '/api';
 }
 
+export function csrfCookieNameForHost(hostname) {
+  return String(hostname || '').toLowerCase() === 'aws-dev.ghostcache.app'
+    ? 'csrf_token_aws_dev'
+    : 'csrf_token';
+}
+
+export function resolveCsrfCookieName() {
+  return csrfCookieNameForHost(
+    typeof window !== 'undefined' ? window.location.hostname : ''
+  );
+}
+
 export function resolveApiBase() {
   const configuredApiUrl = String(import.meta.env.REACT_APP_API_URL || '').trim();
   if (configuredApiUrl) return configuredApiUrl.replace(/\/+$/, '');

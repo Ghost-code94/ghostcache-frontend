@@ -1,3 +1,4 @@
+// @vitest-environment-options { "url": "https://aws-dev.ghostcache.app/" }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../api';
 
@@ -82,5 +83,21 @@ describe('apiFetch auth safety', () => {
       errorCode: 'INVALID_API_RESPONSE',
     });
   });
-});
 
+  it('uses the isolated AWS CSRF cookie when both parent and host tokens exist', async () => {
+    document.cookie = 'csrf_token=production-token; csrf_token_aws_dev=aws-token';
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({ status: 200, ok: true, contentType: 'application/json', json: { message: 'ok' } })
+    );
+
+    await apiFetch('posts', { method: 'POST', body: { content: 'hello' } });
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/posts',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'X-CSRF-Token': 'aws-token' }),
+      })
+    );
+  });
+});

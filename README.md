@@ -11,6 +11,15 @@ it through a Cloudflare service binding.
 The `ghostcache-nginx` edge Worker reaches this service exclusively through its
 `FRONTEND_SERVICE` binding. There is no container origin or public fallback.
 
+The production bundle is host-aware. `ghostcache.app` and
+`www.ghostcache.app` use `https://dev.ghostcache.app/api`; the
+`aws-dev.ghostcache.app` preview uses same-origin `/api` and `/ws` so the edge
+Worker can select AWS. The AWS preview also reads its isolated
+`csrf_token_aws_dev` cookie. Do not set a global `REACT_APP_API_URL` or
+`REACT_APP_WEBSOCKET_URL` in the static deployment workflow: either override
+would defeat per-host routing while cookie selection still follows the page
+hostname.
+
 Cloudflare deployment requires these GitHub Actions secrets in this repository:
 
 - `CLOUDFLARE_ACCOUNT_ID`

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { apiFetch } from '../../../utils/api';
-import { resolveApiBase } from '../../../utils/runtimeConfig';
+import { resolveApiBase, resolveCsrfCookieName } from '../../../utils/runtimeConfig';
 import { notify } from '../../../ui/toast';
 import {
   createAgentRunId,
@@ -150,7 +150,7 @@ export function useAgentThread(options = {}) {
       });
       const apiUrl = resolveApiBase();
       const url = joinUrl(apiUrl, `agent/threads/${id}/messages`);
-      const csrf = getCookie('csrf_token');
+      const csrf = getCookie(resolveCsrfCookieName());
 
       abortRef.current?.abort?.();
       const controller = new AbortController();
