@@ -26,6 +26,39 @@ For a local configuration check:
 npm run deploy:cloudflare:dry-run
 ```
 
+
+## Local Frontend Container
+
+Production frontend delivery is Cloudflare Worker based; this container is only for local development checks before pushing.
+
+From this repository:
+
+```bash
+docker build -f Dockerfile.local -t ghostcache-frontend-local .
+docker run --rm -it \
+  -p 3000:3000 \
+  -e REACT_APP_API_URL=http://localhost:8080/api \
+  -e REACT_APP_WEBSOCKET_URL=ws://localhost:8080/ws \
+  -v "$PWD":/app \
+  -v ghostcache_frontend_node_modules:/app/node_modules \
+  ghostcache-frontend-local
+```
+
+If you are using the local orchestration workspace compose file, run this from the workspace root instead:
+
+```bash
+docker compose up -d --build frontend
+```
+
+Then open `http://localhost:3000`.
+
+Useful pre-push checks inside the container:
+
+```bash
+docker compose exec -T frontend npm test -- --run
+docker compose exec -T frontend npm run build
+```
+
 ## Agent V1 Flag
 
 To use the streaming Agent V1 UI path in Ask AI:
