@@ -89,7 +89,11 @@ export default function Inbox() {
             className="gc-metal-btn gc-metal-generate"
             title="Generate and publish your E2EE key"
           >
-            {state.isKeyBusy ? 'Generating…' : 'Generate Key'}
+            {state.isKeyBusy
+              ? 'Generating…'
+              : state.e2eeState === 'mismatch'
+                ? 'Start Fresh'
+                : 'Generate Key'}
           </button>
         </div>
       </div>

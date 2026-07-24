@@ -497,6 +497,35 @@ export async function ensureMessagingKey(user) {
     );
   }
 
+  return generateAndActivateMessagingKey(user, currentUserId, false);
+}
+
+/**
+ * Deliberately replace the current receive key. This is destructive for
+ * messages encrypted to the previous key and is therefore kept separate from
+ * ensureMessagingKey(), which never rotates a healthy local identity.
+ */
+export async function replaceMessagingKey(user) {
+  await sodium.ready;
+  const currentUserId = normalizeUserId(user);
+  if (!currentUserId) throw e2eeError('NO_KEY_OWNER', 'Sign in before replacing E2EE keys.');
+
+  const existing = await getLocalMessagingKeyStatus(user);
+  if (existing.hasAnyMaterial && !existing.ownerMatches) {
+    throw e2eeError(
+      'KEY_OWNER_MISMATCH',
+      'The local E2EE key belongs to another account and was not overwritten.'
+    );
+  }
+
+  return generateAndActivateMessagingKey(
+    user,
+    currentUserId,
+    existing.hasAnyMaterial
+  );
+}
+
+async function generateAndActivateMessagingKey(user, currentUserId, replacingExisting) {
   const passphrase = await promptForPassphrase({ confirmNew: true });
   const keyPair = sodium.crypto_box_keypair();
   const publicKeyB64 = sodium.to_base64(
@@ -523,7 +552,12 @@ export async function ensureMessagingKey(user) {
 
   try {
     await publishPublicKeyAndVerify(publicKeyB64, user);
-    return { publicKeyB64, keyId, created: true };
+    return {
+      publicKeyB64,
+      keyId,
+      created: true,
+      replaced: replacingExisting,
+    };
   } catch (failure) {
     // The generated key is already encrypted, validated, and account-bound.
     // Preserve it so an activation retry does not silently create yet another

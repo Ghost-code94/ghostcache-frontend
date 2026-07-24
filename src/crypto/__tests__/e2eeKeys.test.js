@@ -29,6 +29,7 @@ import {
   getUnlockedPrivateKey,
   lockPrivateKey,
   registerPassphrasePrompt,
+  replaceMessagingKey,
   restoreMessagingKeyBackup,
 } from '../e2eeKeys';
 
@@ -230,6 +231,30 @@ describe('E2EE key restore lifecycle', () => {
       localKeyId: await keyId(keyPair.publicKey),
     });
     expect(localStorage.getItem('e2ee:ownerUserId')).toBe(String(USER.id));
+  });
+
+  it('explicitly replaces a mismatched legacy identity with a fresh active key', async () => {
+    const oldKeyPair = sodium.crypto_box_keypair();
+    const oldBackup = await webCryptoBackup(oldKeyPair);
+    const restored = await restoreMessagingKeyBackup(oldBackup, USER);
+
+    const replacement = await replaceMessagingKey(USER);
+    const status = await getLocalMessagingKeyStatus(USER);
+    const unlocked = await getUnlockedPrivateKey(USER);
+
+    expect(replacement).toMatchObject({
+      created: true,
+      replaced: true,
+    });
+    expect(replacement.keyId).not.toBe(restored.keyId);
+    expect(status).toMatchObject({
+      ownerMatches: true,
+      localReady: true,
+      localKeyId: replacement.keyId,
+    });
+    expect(activeKey.keyId).toBe(replacement.keyId);
+    expect(Buffer.from(unlocked)).not.toEqual(Buffer.from(oldKeyPair.privateKey));
+    expect(promptModes).toEqual([false, true]);
   });
 
   it('restores legacy Argon2id Sodium backups', async () => {

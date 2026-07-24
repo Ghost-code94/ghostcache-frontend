@@ -56,7 +56,7 @@ export default function AcceptedConnectionsPage() {
                     Generating…
                   </>
                 ) : (
-                  'Generate E2EE Key'
+                  state.hasE2EEKeyMismatch ? 'Start Fresh E2EE' : 'Generate E2EE Key'
                 )}
               </button>
             </div>

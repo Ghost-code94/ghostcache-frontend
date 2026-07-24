@@ -12,6 +12,7 @@ import {
   ensureMessagingKey,
   getLocalMessagingKeyStatus,
   getUnlockedPrivateKey,
+  replaceMessagingKey,
   restoreMessagingKeyBackup,
 } from '../../crypto/e2eeKeys';
 import { decryptFromSender } from '../../crypto/e2ee';
@@ -378,15 +379,49 @@ export function useInbox() {
   const handleGenerateKey = useCallback(async () => {
     if (!user?.id) { notify.error('gen-no-login', 'Please log in first.'); return; }
     if (isKeyBusy) return;
+
+    const replaceExisting = e2eeState === 'mismatch';
+    if (
+      replaceExisting &&
+      !window.confirm(
+        'Replace both mismatched E2EE keys with a new key? ' +
+        'Messages encrypted only to the previous key will no longer be decryptable.'
+      )
+    ) {
+      return;
+    }
+
     setIsKeyBusy(true);
     try {
-      await ensureMessagingKey(user);
+      const provisioned = replaceExisting
+        ? await replaceMessagingKey(user)
+        : await ensureMessagingKey(user);
       const status = await probeSelfKey();
       if (!status.ready) {
         throw new Error('The local E2EE key could not be confirmed as active.');
       }
 
-      notify.success('gen-success', 'E2EE enabled on this device.');
+      let backupUpdated = false;
+      if (provisioned.created) {
+        try {
+          const payload = await createMessagingKeyBackup(user);
+          await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
+          backupUpdated = true;
+        } catch (backupError) {
+          console.error('Automatic E2EE backup failed:', backupError);
+          notify.warn(
+            'gen-backup-warning',
+            'The new key is active, but its cloud backup was not updated. Use Export to Cloud before leaving this device.'
+          );
+        }
+      }
+
+      notify.success(
+        'gen-success',
+        provisioned.replaced
+          ? `New E2EE key activated${backupUpdated ? ' and backed up' : ''}.`
+          : `E2EE enabled on this device${backupUpdated ? ' and backed up' : ''}.`
+      );
       await fetchData();
     } catch (e) {
       console.error('E2EE setup failed:', e);
@@ -395,7 +430,7 @@ export function useInbox() {
     } finally {
       setIsKeyBusy(false);
     }
-  }, [user, isKeyBusy, fetchData, probeSelfKey]);
+  }, [user, isKeyBusy, e2eeState, fetchData, probeSelfKey]);
 
   // --- E2EE send with stale-key auto-retry ---
   const sendE2EE = useCallback(async (recipientId, content) => {

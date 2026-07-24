@@ -10,7 +10,12 @@ import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import { notify } from '../../ui/toast'; // <-- if your file is '../../ui/toast', swap it
 
 // 🔐 E2EE
-import { ensureMessagingKey, getLocalMessagingKeyStatus } from '../../crypto/e2eeKeys';
+import {
+  createMessagingKeyBackup,
+  ensureMessagingKey,
+  getLocalMessagingKeyStatus,
+  replaceMessagingKey,
+} from '../../crypto/e2eeKeys';
 import {
   fetchActiveMessagingKey,
   sendEncryptedMessage,
@@ -296,14 +301,52 @@ export function useAcceptedConnections() {
     }
     if (isKeyBusy) return;
 
+    const replaceExisting = !!(
+      myActiveKeyId &&
+      myLocalKeyId &&
+      myActiveKeyId !== myLocalKeyId
+    );
+    if (
+      replaceExisting &&
+      !window.confirm(
+        'Replace both mismatched E2EE keys with a new key? ' +
+        'Messages encrypted only to the previous key will no longer be decryptable.'
+      )
+    ) {
+      return;
+    }
+
     setIsKeyBusy(true);
     try {
-      await ensureMessagingKey(user);
+      const provisioned = replaceExisting
+        ? await replaceMessagingKey(user)
+        : await ensureMessagingKey(user);
       const status = await probeSelfKey();
       if (!status.ready) {
         throw new Error('The local E2EE key could not be confirmed as active.');
       }
-      notify.success('e2ee-enabled', 'E2EE enabled on this device.');
+
+      let backupUpdated = false;
+      if (provisioned.created) {
+        try {
+          const payload = await createMessagingKeyBackup(user);
+          await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
+          backupUpdated = true;
+        } catch (backupError) {
+          console.error('Automatic E2EE backup failed:', backupError);
+          notify.warn(
+            'e2ee-backup-warning',
+            'The new key is active, but its cloud backup was not updated. Export it from Inbox before leaving this device.'
+          );
+        }
+      }
+
+      notify.success(
+        'e2ee-enabled',
+        provisioned.replaced
+          ? `New E2EE key activated${backupUpdated ? ' and backed up' : ''}.`
+          : `E2EE enabled on this device${backupUpdated ? ' and backed up' : ''}.`
+      );
     } catch (e) {
       console.error('E2EE setup failed:', e);
       await probeSelfKey().catch(() => {});
@@ -311,7 +354,14 @@ export function useAcceptedConnections() {
     } finally {
       setIsKeyBusy(false);
     }
-  }, [user, isKeyBusy, probeSelfKey, navigate]);
+  }, [
+    user,
+    isKeyBusy,
+    myActiveKeyId,
+    myLocalKeyId,
+    probeSelfKey,
+    navigate,
+  ]);
 
   const sendE2EE = useCallback(
     async (recipientId, content) => {
@@ -392,6 +442,11 @@ export function useAcceptedConnections() {
     selfE2EEReady,
     isKeyBusy,
     myActiveKeyId,
+    hasE2EEKeyMismatch: !!(
+      myActiveKeyId &&
+      myLocalKeyId &&
+      myActiveKeyId !== myLocalKeyId
+    ),
 
     // self username
     selfUsername,
