@@ -10,8 +10,36 @@ import EmptyState from './components/EmptyState';
 import ConversationList from './components/ConversationList';
 import ConversationModal from './components/ConversationModal';
 
+const E2EE_STATUS = {
+  ready: {
+    color: '#22c55e',
+    text: 'E2EE receive key is verified on this device',
+  },
+  mismatch: {
+    color: '#ef4444',
+    text: 'Local and server E2EE keys do not match — restore or activate the correct key',
+  },
+  'local-only': {
+    color: '#f59e0b',
+    text: 'Local E2EE key is not active on the server',
+  },
+  'server-only': {
+    color: '#f59e0b',
+    text: 'Import the matching E2EE key to decrypt messages on this device',
+  },
+  missing: {
+    color: '#f59e0b',
+    text: 'E2EE receive key is not configured on this device',
+  },
+  checking: {
+    color: '#94a3b8',
+    text: 'Checking E2EE key status…',
+  },
+};
+
 export default function Inbox() {
   const state = useInbox();
+  const keyStatus = E2EE_STATUS[state.e2eeState] || E2EE_STATUS.missing;
 
   return (
     <div className="inbox-page">
@@ -20,12 +48,12 @@ export default function Inbox() {
           <span
             className="inbox-e2ee-dot"
             style={{
-              backgroundColor: state.selfE2EEReady ? '#22c55e' : '#f59e0b',
+              backgroundColor: keyStatus.color,
             }}
-            title={state.selfE2EEReady ? 'E2EE key published' : 'E2EE not enabled'}
+            title={keyStatus.text}
           />
           <span className="inbox-e2ee-text">
-            {state.selfE2EEReady ? 'E2EE is enabled on this device' : 'E2EE is not enabled yet'}
+            {keyStatus.text}
           </span>
         </div>
 

@@ -10,8 +10,11 @@ import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import { notify } from '../../ui/toast'; // <-- if your file is '../../ui/toast', swap it
 
 // 🔐 E2EE
-import { ensureMessagingKey } from '../../crypto/e2eeKeys';
-import { encryptForRecipient } from '../../crypto/e2ee';
+import { ensureMessagingKey, getLocalMessagingKeyStatus } from '../../crypto/e2eeKeys';
+import {
+  fetchActiveMessagingKey,
+  sendEncryptedMessage,
+} from '../../crypto/e2eeMessaging';
 
 const isUnauthorized = (err) =>
   err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
@@ -50,6 +53,7 @@ export function useAcceptedConnections() {
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
   const [isKeyBusy, setIsKeyBusy] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
+  const [myLocalKeyId, setMyLocalKeyId] = useState(null);
 
   // ✅ fetch /api/user-info to learn username
   const fetchSelfUserInfo = useCallback(async () => {
@@ -75,7 +79,7 @@ export function useAcceptedConnections() {
   }, [authLoading, user, fetchSelfUserInfo]);
 
   const fetchActiveKey = useCallback(
-    async (userId) => apiFetch(`keys/${userId}?v=${Date.now()}`),
+    async (userId) => fetchActiveMessagingKey(userId),
     []
   );
 
@@ -83,17 +87,28 @@ export function useAcceptedConnections() {
     if (!user?.id) {
       setSelfE2EEReady(false);
       setMyActiveKeyId(null);
-      return;
+      setMyLocalKeyId(null);
+      return { ready: false };
     }
+
+    const local = await getLocalMessagingKeyStatus(user);
+    let active = null;
     try {
-      const k = await fetchActiveKey(user.id);
-      setSelfE2EEReady(true);
-      setMyActiveKeyId(k?.keyId || null);
+      active = await fetchActiveKey(user.id);
     } catch {
-      setSelfE2EEReady(false);
-      setMyActiveKeyId(null);
+      active = null;
     }
-  }, [user?.id, fetchActiveKey]);
+    const activeKeyId = active?.keyId || null;
+    const ready = !!(
+      local.localReady &&
+      local.localKeyId &&
+      activeKeyId === local.localKeyId
+    );
+    setSelfE2EEReady(ready);
+    setMyActiveKeyId(activeKeyId);
+    setMyLocalKeyId(local.localKeyId || null);
+    return { ready, local, active };
+  }, [user, fetchActiveKey]);
 
   useEffect(() => {
     probeSelfKey();
@@ -284,10 +299,14 @@ export function useAcceptedConnections() {
     setIsKeyBusy(true);
     try {
       await ensureMessagingKey(user);
-      await probeSelfKey();
+      const status = await probeSelfKey();
+      if (!status.ready) {
+        throw new Error('The local E2EE key could not be confirmed as active.');
+      }
       notify.success('e2ee-enabled', 'E2EE enabled on this device.');
     } catch (e) {
       console.error('E2EE setup failed:', e);
+      await probeSelfKey().catch(() => {});
       notify.error('e2ee-setup-failed', e?.message || 'E2EE setup failed.');
     } finally {
       setIsKeyBusy(false);
@@ -296,46 +315,16 @@ export function useAcceptedConnections() {
 
   const sendE2EE = useCallback(
     async (recipientId, content) => {
-      try {
-        await ensureMessagingKey(user);
-      } catch (_) {}
-      await probeSelfKey();
-
-      let rec = await fetchActiveKey(recipientId);
-
-      const doSend = async (target) => {
-        const enc = await encryptForRecipient(content, target.publicKey);
-        return apiFetch('messages/send', {
-          method: 'POST',
-          body: {
-            recipientId,
-            algo: enc.algo,
-            nonce: enc.nonce,
-            ciphertext: enc.ciphertext,
-            recipientKeyId: target.keyId,
-            senderKeyId: myActiveKeyId || null,
-            senderEphemeralPubKey: enc.senderEphemeralPubKey,
-          },
-        });
-      };
-
-      try {
-        return await doSend(rec);
-      } catch (err) {
-        const msg = String(err?.message || '');
-        const isStale =
-          err?.status === 409 ||
-          /STALE_RECIPIENT_KEY/i.test(msg) ||
-          err?.data?.error === 'STALE_RECIPIENT_KEY';
-
-        if (!isStale) throw err;
-
-        const fresh = await fetchActiveKey(recipientId);
-        if (fresh?.keyId === rec?.keyId) throw err;
-        return doSend(fresh);
-      }
+      return sendEncryptedMessage({
+        recipientId,
+        content,
+        senderKeyId:
+          selfE2EEReady && myActiveKeyId === myLocalKeyId
+            ? myActiveKeyId
+            : null,
+      });
     },
-    [fetchActiveKey, myActiveKeyId, user, probeSelfKey]
+    [myActiveKeyId, myLocalKeyId, selfE2EEReady]
   );
 
   const handleSendMessage = useCallback(async () => {
@@ -345,19 +334,14 @@ export function useAcceptedConnections() {
     }
 
     try {
-      // Ensure sender has key
-      if (!selfE2EEReady) {
-        await handleGenerateKey();
-        await probeSelfKey();
-      }
-
-      if (!selfE2EEReady) {
-        notify.error('e2ee-not-enabled', 'Enable E2EE first: click “Generate E2EE Key”.');
-        return;
-      }
-
       await sendE2EE(selectedUser.id, message.trim());
       notify.success('msg-sent-e2ee', 'Message sent (E2EE)!');
+      if (!selfE2EEReady) {
+        notify.info(
+          'e2ee-receive-not-ready',
+          'Import or activate your E2EE key to decrypt replies on this device.'
+        );
+      }
       handleCloseModal();
     } catch (error) {
       const notReady =
@@ -381,8 +365,6 @@ export function useAcceptedConnections() {
     handleCloseModal,
     sendE2EE,
     selfE2EEReady,
-    handleGenerateKey,
-    probeSelfKey,
   ]);
 
   return {

@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
+import { sendEncryptedMessage } from '../../crypto/e2eeMessaging';
 
 const isUnauthorized = (err) =>
   err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
@@ -166,14 +167,9 @@ export function useSearchResults() {
     if (!message.trim() || !selectedUser?.id) return;
 
     try {
-      await apiFetch('messages/send', {
-        method: 'POST',
-        body: {
-          recipientId: Number(selectedUser.id),
-          content: message.trim(),
-        },
-        // optional if you add this to apiFetch:
-        // suppressAuthToast: true,
+      await sendEncryptedMessage({
+        recipientId: Number(selectedUser.id),
+        content: message.trim(),
       });
 
       setShowModal(false);

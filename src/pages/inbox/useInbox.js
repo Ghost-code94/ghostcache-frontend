@@ -7,16 +7,24 @@ import { groupMessagesByPartner } from './utils/groupMessages';
 import { askAi } from '../../features/askAi/api/askAiApi';
 
 // 🔐 E2EE
-import { ensureMessagingKey, getUnlockedPrivateKey } from '../../crypto/e2eeKeys';
-import { encryptForRecipient, decryptFromSender } from '../../crypto/e2ee';
-// ⬇️ IndexedDB helpers for import/export
-import { idbGet, idbSet } from '../../crypto/persist';
+import {
+  createMessagingKeyBackup,
+  ensureMessagingKey,
+  getLocalMessagingKeyStatus,
+  getUnlockedPrivateKey,
+  restoreMessagingKeyBackup,
+} from '../../crypto/e2eeKeys';
+import { decryptFromSender } from '../../crypto/e2ee';
+import {
+  fetchActiveMessagingKey,
+  sendEncryptedMessage,
+} from '../../crypto/e2eeMessaging';
 import { notify } from '../../ui/toast';
 
 const E2EE_MODE = (import.meta.env.REACT_APP_E2EE_MODE || 'auto').toLowerCase();
 const PREFER_E2EE = E2EE_MODE !== 'off';
-const REQUIRE_E2EE = E2EE_MODE === 'on';
 const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemeralPubKey);
+const keyHint = (keyId) => keyId ? `${String(keyId).slice(0, 8)}…` : 'unknown';
 const AI_CHAT_ID = '__ask_ai__';
 const AI_CHAT_NAME = 'GhostCache AI';
 const AI_CHAT_STORAGE_KEY = 'gc:inbox:ask-ai-thread:v1';
@@ -67,6 +75,8 @@ export function useInbox() {
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
+  const [myLocalKeyId, setMyLocalKeyId] = useState(null);
+  const [e2eeState, setE2EEState] = useState('checking');
 
   const touchStartX = useRef(null);
   const navigate = useNavigate();
@@ -85,23 +95,55 @@ export function useInbox() {
   // --- helpers ---
   const fetchActiveKey = useCallback(async (userId) => {
     // Force fresh every time
-    return apiFetch(`keys/${userId}?v=${Date.now()}`);
+    return fetchActiveMessagingKey(userId);
   }, []);
 
-  // one-time status probe (no auto-gen; just detect status + my keyId)
+  const probeSelfKey = useCallback(async () => {
+    if (!PREFER_E2EE || !user?.id) {
+      setSelfE2EEReady(false);
+      setMyActiveKeyId(null);
+      setMyLocalKeyId(null);
+      setE2EEState('missing');
+      return { ready: false, state: 'missing' };
+    }
+
+    const local = await getLocalMessagingKeyStatus(user);
+    let active = null;
+    try {
+      active = await fetchActiveKey(user.id);
+    } catch {
+      active = null;
+    }
+
+    const activeKeyId = active?.keyId || null;
+    const ready = !!(
+      local.localReady &&
+      local.localKeyId &&
+      activeKeyId === local.localKeyId
+    );
+    const state = ready
+      ? 'ready'
+      : local.localReady && activeKeyId
+        ? 'mismatch'
+        : local.localReady
+          ? 'local-only'
+          : activeKeyId
+            ? 'server-only'
+            : 'missing';
+
+    setSelfE2EEReady(ready);
+    setMyActiveKeyId(activeKeyId);
+    setMyLocalKeyId(local.localKeyId || null);
+    setE2EEState(state);
+    return { ready, state, local, active };
+  }, [user, fetchActiveKey]);
+
   useEffect(() => {
-    if (!PREFER_E2EE || !user?.id) return;
-    (async () => {
-      try {
-        const k = await fetchActiveKey(user.id);
-        setSelfE2EEReady(true);
-        setMyActiveKeyId(k?.keyId || null);
-      } catch {
-        setSelfE2EEReady(false);
-        setMyActiveKeyId(null);
-      }
-    })();
-  }, [user?.id, fetchActiveKey]);
+    probeSelfKey().catch(() => {
+      setSelfE2EEReady(false);
+      setE2EEState('missing');
+    });
+  }, [probeSelfKey]);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -138,13 +180,16 @@ export function useInbox() {
     const out = encryptedMerged.map((m) => {
       if (!isEncryptedMsg(m)) return m;
       if (m.type === 'sent') return { ...m, content: '[Encrypted message • sent]' };
-      if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
-        return { ...m, content: '[Encrypted to an old key — ask sender to refresh your key]' };
+      if (m.recipientKeyId && myLocalKeyId && m.recipientKeyId !== myLocalKeyId) {
+        return {
+          ...m,
+          content: `[Encrypted for key ${keyHint(m.recipientKeyId)} — restore that key's backup]`,
+        };
       }
       return { ...m, content: '[Encrypted message]' };
     });
     setMergedMessages(out);
-  }, [encryptedMerged, myActiveKeyId]);
+  }, [encryptedMerged, myLocalKeyId]);
 
   const groupedMessages = useMemo(() => {
     if (!user) return [];
@@ -215,17 +260,24 @@ export function useInbox() {
     }
     setIsDecrypting(true);
     try {
-      const mySk = await getUnlockedPrivateKey();
+      const localStatus = await getLocalMessagingKeyStatus(user);
+      const localKeyId = localStatus.localKeyId || myLocalKeyId;
+      const mySk = await getUnlockedPrivateKey(user);
       const targetIds = new Set(selectedUser.messages.map((m) => m.id));
       const decryptedById = {};
+      let decryptedCount = 0;
+      let wrongKeyCount = 0;
+      let failedCount = 0;
 
       await Promise.all(
         encryptedMerged.map(async (m) => {
           if (!targetIds.has(m.id)) return;
           if (!isEncryptedMsg(m) || m.type === 'sent') return;
 
-          if (m.recipientKeyId && myActiveKeyId && m.recipientKeyId !== myActiveKeyId) {
-            decryptedById[m.id] = '[Encrypted to an old key — ask sender to refresh your key]';
+          if (m.recipientKeyId && localKeyId && m.recipientKeyId !== localKeyId) {
+            wrongKeyCount += 1;
+            decryptedById[m.id] =
+              `[Encrypted for key ${keyHint(m.recipientKeyId)} — restore that key's backup]`;
             return;
           }
 
@@ -237,9 +289,12 @@ export function useInbox() {
               myPrivateKeyRaw: mySk,
             });
             decryptedById[m.id] = content;
+            decryptedCount += 1;
           } catch (e) {
             console.warn('Decrypt failed for message', m.id, e);
-            decryptedById[m.id] = '[Unable to decrypt]';
+            failedCount += 1;
+            decryptedById[m.id] =
+              '[Unable to decrypt with this key — the backup may not match the message key]';
           }
         })
       );
@@ -251,13 +306,31 @@ export function useInbox() {
             : m
         ))
       );
-      notify.success('decrypt-ok', 'Conversation decrypted.');
+      if (decryptedCount > 0 && wrongKeyCount === 0 && failedCount === 0) {
+        notify.success('decrypt-ok', 'Conversation decrypted.');
+      } else if (decryptedCount > 0) {
+        notify.info(
+          'decrypt-partial',
+          `Decrypted ${decryptedCount} message${decryptedCount === 1 ? '' : 's'}; ` +
+            `${wrongKeyCount + failedCount} require a different matching backup.`
+        );
+      } else if (wrongKeyCount > 0) {
+        notify.error(
+          'decrypt-wrong-key',
+          'These messages were encrypted for a different key. Restore the matching cloud backup.'
+        );
+      } else {
+        notify.error(
+          'decrypt-no-match',
+          'The restored key could not decrypt this conversation. Verify that the backup matches this account.'
+        );
+      }
     } catch (e) {
       notify.error('decrypt-failed', e?.message || 'Failed to decrypt conversation.');
     } finally {
       setIsDecrypting(false);
     }
-  }, [selectedUser, encryptedMerged, myActiveKeyId]);
+  }, [selectedUser, encryptedMerged, myLocalKeyId, user]);
 
   const sendPlaintext = useCallback(async (recipientId, content) => {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
@@ -308,58 +381,33 @@ export function useInbox() {
     setIsKeyBusy(true);
     try {
       await ensureMessagingKey(user);
-
-      try {
-        const k = await fetchActiveKey(user.id);
-        setSelfE2EEReady(true);
-        setMyActiveKeyId(k?.keyId || null);
-      } catch {
-        setSelfE2EEReady(true);
+      const status = await probeSelfKey();
+      if (!status.ready) {
+        throw new Error('The local E2EE key could not be confirmed as active.');
       }
 
       notify.success('gen-success', 'E2EE enabled on this device.');
       await fetchData();
     } catch (e) {
       console.error('E2EE setup failed:', e);
+      await probeSelfKey().catch(() => {});
       notify.error('gen-error', e?.message || 'E2EE setup failed.');
     } finally {
       setIsKeyBusy(false);
     }
-  }, [user, isKeyBusy, fetchActiveKey, fetchData]);
+  }, [user, isKeyBusy, fetchData, probeSelfKey]);
 
   // --- E2EE send with stale-key auto-retry ---
   const sendE2EE = useCallback(async (recipientId, content) => {
-    try { await ensureMessagingKey(user); } catch (_) {}
-
-    let rec = await fetchActiveKey(recipientId);
-    const doSend = async (target) => {
-      const enc = await encryptForRecipient(content, target.publicKey);
-      return apiFetch('messages/send', {
-        method: 'POST',
-        body: {
-          recipientId,
-          algo: enc.algo,
-          nonce: enc.nonce,
-          ciphertext: enc.ciphertext,
-          recipientKeyId: target.keyId,
-          senderKeyId: myActiveKeyId || null,
-          senderEphemeralPubKey: enc.senderEphemeralPubKey
-        }
-      });
-    };
-
-    try {
-      return await doSend(rec);
-    } catch (err) {
-      const msg = String(err?.message || '');
-      const isStale = err?.status === 409 || /STALE_RECIPIENT_KEY/i.test(msg) || err?.data?.error === 'STALE_RECIPIENT_KEY';
-      if (!isStale) throw err;
-
-      const fresh = await fetchActiveKey(recipientId);
-      if (fresh?.keyId === rec?.keyId) throw err;
-      return doSend(fresh);
-    }
-  }, [fetchActiveKey, myActiveKeyId, user]);
+    return sendEncryptedMessage({
+      recipientId,
+      content,
+      senderKeyId:
+        selfE2EEReady && myActiveKeyId === myLocalKeyId
+          ? myActiveKeyId
+          : null,
+    });
+  }, [myActiveKeyId, myLocalKeyId, selfE2EEReady]);
 
   const handleReplySend = useCallback(async () => {
     if (!replyText.trim()) { notify.error('send-empty', 'Please enter a message.'); return; }
@@ -389,15 +437,11 @@ export function useInbox() {
         setReplyText('');
         await fetchData();
       } catch (e) {
-        if (!REQUIRE_E2EE) {
-          await sendPlaintext(recipientId, replyText);
-          notify.info('send-fallback', 'Message sent without encryption (recipient not E2EE-ready).');
-          setReplyText('');
-          await fetchData();
-        } else {
-          const who = labelFor(selectedUser);
-          notify.error('send-e2ee-required', e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`);
-        }
+        const who = labelFor(selectedUser);
+        notify.error(
+          'send-e2ee-required',
+          e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`
+        );
       }
     } catch (error) {
       console.error('Error sending message:', error);
@@ -467,37 +511,12 @@ export function useInbox() {
     setIsExporting(true);
     try {
       if (!user?.id) { notify.error('export-no-login', 'Please log in first.'); return; }
-
-      const [pub, sBox, sNonce, sSalt, wcBox, wcIv, wcSalt, wcIter] = await Promise.all([
-        idbGet('e2ee:pub'),
-        idbGet('e2ee:skpw:box'),
-        idbGet('e2ee:skpw:nonce'),
-        idbGet('e2ee:skpw:salt'),
-        idbGet('e2ee:skpw2:box'),
-        idbGet('e2ee:skpw2:iv'),
-        idbGet('e2ee:skpw2:salt'),
-        idbGet('e2ee:skpw2:iter'),
-      ]);
-
-      if (!pub) { notify.error('export-no-pub', 'No public key found on this device. Generate keys first.'); return; }
-
-      const payload = {
-        version: 1,
-        createdAt: new Date().toISOString(),
-        pub,
-      };
-      if (sBox && sNonce && sSalt) payload.sodium = { box: sBox, nonce: sNonce, salt: sSalt };
-      if (wcBox && wcIv && wcSalt && wcIter) payload.wc = { box: wcBox, iv: wcIv, salt: wcSalt, iter: Number(wcIter) || 310000 };
-
-      if (!payload.sodium && !payload.wc) {
-        notify.error('export-no-priv', 'No encrypted private key found. Unlock or generate a key first.');
-        return;
-      }
-
+      const payload = await createMessagingKeyBackup(user);
       await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
       notify.success('export-ok', 'Encrypted key backup uploaded to cloud.');
     } catch (err) {
       console.error('Export backup failed:', err);
+      notify.error('export-failed', err?.message || 'Could not export the encrypted key backup.');
     } finally {
       setIsExporting(false);
     }
@@ -515,42 +534,27 @@ export function useInbox() {
         notify.error('import-bad-format', 'Invalid backup format.');
         return;
       }
-
-      await idbSet('e2ee:pub', data.pub);
-      if (data.sodium) {
-        await Promise.all([
-          idbSet('e2ee:skpw:box',   data.sodium.box),
-          idbSet('e2ee:skpw:nonce', data.sodium.nonce),
-          idbSet('e2ee:skpw:salt',  data.sodium.salt),
-        ]);
+      const restored = await restoreMessagingKeyBackup(data, user);
+      const status = await probeSelfKey();
+      if (!status.ready) {
+        throw new Error('The restored E2EE key was not confirmed as active.');
       }
-      if (data.wc) {
-        await Promise.all([
-          idbSet('e2ee:skpw2:box',  data.wc.box),
-          idbSet('e2ee:skpw2:iv',   data.wc.iv),
-          idbSet('e2ee:skpw2:salt', data.wc.salt),
-          idbSet('e2ee:skpw2:iter', String(data.wc.iter ?? 310000)),
-        ]);
-      }
-
-      notify.success('import-ok', 'Encrypted key backup restored on this device.');
-
-      // Refresh keyId indicator (best-effort)
-      try {
-        const k = await fetchActiveKey(user.id);
-        setSelfE2EEReady(true);
-        setMyActiveKeyId(k?.keyId || null);
-      } catch { /* ignore */ }
+      notify.success(
+        'import-ok',
+        `Encrypted key ${keyHint(restored.keyId)} restored, verified, and activated.`
+      );
     } catch (err) {
       if (err?.status === 404) {
         notify.info('import-404', 'No cloud backup found for this account.');
       } else {
         console.error('Import backup failed:', err);
+        await probeSelfKey().catch(() => {});
+        notify.error('import-failed', err?.message || 'Could not restore the encrypted key backup.');
       }
     } finally {
       setIsImporting(false);
     }
-  }, [user, fetchActiveKey, isImporting]);
+  }, [user, isImporting, probeSelfKey]);
 
   return {
     groupedMessages,
@@ -562,6 +566,7 @@ export function useInbox() {
     isKeyBusy,
     swipeOffsets,
     selfE2EEReady,
+    e2eeState,
     hasEncryptedInSelected,
     setReplyText,
     handleSelectUser,

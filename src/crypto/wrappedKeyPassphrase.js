@@ -3,7 +3,10 @@
 // Uses libsodium's Argon2id KDF and XSalsa20-Poly1305 secretbox.
 // Stores small encrypted blobs in IndexedDB (migrates from localStorage if present).
 
-import sodium from 'libsodium-wrappers';
+// The legacy cloud-backup format uses Argon2id, which is available only in
+// the sumo build. Keep this module isolated so the rest of messaging can use
+// the smaller standard wrapper.
+import sodium from 'libsodium-wrappers-sumo';
 import { idbGet, idbSet } from './persist.js';
 
 const LSK = {
@@ -71,7 +74,7 @@ export async function wrapAndStorePrivateKeyWithPassphrase(rawSk, passphrase) {
     sodium.crypto_pwhash_ALG_ARGON2ID13
   );
 
-  const boxed = sodium.crypto_secretbox(rawSk, nonce, key);
+  const boxed = sodium.crypto_secretbox_easy(rawSk, nonce, key);
 
   await Promise.all([
     idbSet(LSK.BOX,   toB64(boxed)),
@@ -106,7 +109,7 @@ export async function unlockPrivateKeyWithPassphrase(passphrase) {
     sodium.crypto_pwhash_ALG_ARGON2ID13
   );
 
-  const rawSk = sodium.crypto_secretbox_open(boxed, nonce, key);
+  const rawSk = sodium.crypto_secretbox_open_easy(boxed, nonce, key);
   if (!rawSk) throw new Error('BAD_PASSPHRASE');
 
   return rawSk;
