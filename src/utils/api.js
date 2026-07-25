@@ -1,9 +1,23 @@
 // src/utils/api.js
 import { UI } from '../ui/constants';
 import { notify } from '../ui/toast';
-import { resolveApiBase, resolveCsrfCookieName } from './runtimeConfig';
+import { resolveApiBase, resolveCsrfCookieName, resolveMediaUrl } from './runtimeConfig';
 
 const CSRF_HEADER = 'X-CSRF-Token';
+
+export function normalizeApiMediaUrls(value) {
+  if (Array.isArray(value)) return value.map(normalizeApiMediaUrls);
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => {
+      if (typeof entry === 'string' && /(?:url|src)$/i.test(key)) {
+        return [key, resolveMediaUrl(entry)];
+      }
+      return [key, normalizeApiMediaUrls(entry)];
+    })
+  );
+}
 
 /**
  * Read a cookie value (last non-empty), safely URL-decodes it.
@@ -226,6 +240,16 @@ export const apiFetch = async (endpoint, options = {}) => {
       );
     }
 
+    if (response.status === 413) {
+      notify.once(
+        'payload-too-large',
+        'error',
+        'payload-too-large',
+        message || 'That file is too large to upload.',
+        5000
+      );
+    }
+
     if (response.status >= 500) {
       notify.once(
         'server-error',
@@ -246,5 +270,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   // Success
   return rawText
     ? (typeof payload === 'string' ? payload : '')
-    : (isJson ? payload ?? {} : typeof payload === 'object' ? payload : {});
+    : normalizeApiMediaUrls(
+        isJson ? payload ?? {} : typeof payload === 'object' ? payload : {}
+      );
 };

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { csrfCookieNameForHost, defaultApiBaseForHost } from '../runtimeConfig';
+// @vitest-environment jsdom
+// @vitest-environment-options { "url": "https://ghostcache.app/" }
+import {
+  csrfCookieNameForHost,
+  defaultApiBaseForHost,
+  resolveMediaUrl,
+} from '../runtimeConfig';
 
 describe('runtime API base fallback', () => {
   it('uses the Fly API origin on the public frontend host', () => {
@@ -15,5 +21,14 @@ describe('runtime API base fallback', () => {
   it('isolates the AWS CSRF cookie from the production parent-domain cookie', () => {
     expect(csrfCookieNameForHost('ghostcache.app')).toBe('csrf_token');
     expect(csrfCookieNameForHost('aws-dev.ghostcache.app')).toBe('csrf_token_aws_dev');
+  });
+
+  it('resolves protected relative media against the API origin', () => {
+    expect(resolveMediaUrl('/media/useruploads/avatars/13/avatar.jpg')).toBe(
+      'https://dev.ghostcache.app/media/useruploads/avatars/13/avatar.jpg'
+    );
+    expect(resolveMediaUrl('https://cdn.example/avatar.jpg')).toBe(
+      'https://cdn.example/avatar.jpg'
+    );
   });
 });

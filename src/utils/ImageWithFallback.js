@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { resolveMediaUrl } from './runtimeConfig';
 
 const ImageWithFallback = ({ src, fallbackSrc, alt, className, ...props }) => {
   const [hasError, setHasError] = useState(false);
@@ -12,7 +13,7 @@ const ImageWithFallback = ({ src, fallbackSrc, alt, className, ...props }) => {
 
   return (
     <img
-      src={!hasError && src ? src : fallbackSrc}
+      src={!hasError && src ? resolveMediaUrl(src) : fallbackSrc}
       alt={alt}
       className={className}
       onError={() => {

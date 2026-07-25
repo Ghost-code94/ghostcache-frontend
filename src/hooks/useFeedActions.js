@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { apiFetch } from '../utils/api';
 import { resolveApiBase, resolveCsrfCookieName } from '../utils/runtimeConfig';
 import { mediaJobFromPayload, waitForMediaJob } from '../utils/mediaJobs';
+import { uploadVideoDirect } from '../utils/directMediaUpload';
 
 function isHttpUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) && u.length <= 2000;
@@ -166,12 +167,14 @@ export function useFeedActions(deps) {
       // 2) Upload video (if any)
       if (newPostVideoFile) {
         setPostPhase?.('Uploading video...');
-        const fd = new FormData();
-        fd.append('video', newPostVideoFile, newPostVideoFile.name || 'video.mp4');
-        const upload = await uploadMultipartWithProgress('upload/video', fd, (p) => {
+        const upload = await uploadVideoDirect({
+          file: newPostVideoFile,
+          purpose: 'feed_video',
+          onProgress: (p) => {
           const mapped = Math.max(8, Math.min(80, Math.round((p / 100) * 80)));
           setPostProgress?.(mapped);
-        }, globalThis.crypto?.randomUUID?.());
+          },
+        });
         const json = await readJson(upload);
         let v = json?.videoUrl ?? json?.data?.videoUrl ?? json?.url ?? json?.href ?? null;
         let t = json?.thumbnailUrl ?? json?.videoThumbnailUrl ?? json?.data?.videoThumbnailUrl ?? null;

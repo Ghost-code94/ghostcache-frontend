@@ -3,7 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
 import { resolveApiBase, resolveCsrfCookieName } from "../utils/runtimeConfig";
 import { mediaJobFromPayload, waitForMediaJob } from "../utils/mediaJobs";
+import { uploadVideoDirect, isVideoUpload } from "../utils/directMediaUpload";
+import { compressImage } from "../utils/imageCompression";
 import "./UploadStory.css";
+
+const MAX_STORY_IMAGE_BYTES = 50 * 1024 * 1024;
+const MAX_STORY_VIDEO_BYTES = 200 * 1024 * 1024;
+const API_SAFE_IMAGE_BYTES = 900 * 1024;
 
 export default function UploadStory() {
   /* ───── state ───── */
@@ -12,7 +18,7 @@ export default function UploadStory() {
   const [error, setError] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [uploadPhase, setUploadPhase] = useState("idle"); // idle | uploading | processing | done
+  const [uploadPhase, setUploadPhase] = useState("idle"); // idle | preparing | uploading | processing | done
   const [facing, setFacing] = useState(() => localStorage.getItem("cam-facing") || "environment");
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -168,7 +174,7 @@ export default function UploadStory() {
     const p = String(path || "").replace(/^\/+/, "");
     return `${b}/${p}`;
   };
-  const uploadStoryWithProgress = (file) =>
+  const uploadStoryImageWithProgress = (file) =>
     new Promise((resolve, reject) => {
       const apiUrl = resolveApiBase();
       const url = joinUrl(apiUrl, "stories");
@@ -247,6 +253,37 @@ export default function UploadStory() {
 
       xhr.send(form);
     });
+  const uploadStoryWithProgress = async (file) => {
+    if (isVideoUpload(file)) {
+      if (file.size > MAX_STORY_VIDEO_BYTES) {
+        throw new Error("Video is too large. Maximum size is 200 MB.");
+      }
+      return uploadVideoDirect({
+        file,
+        purpose: "story_video",
+        onProgress: (percent) => {
+          setUploadPhase("uploading");
+          setProgress(Math.max(1, Math.min(90, Math.round(percent * 0.9))));
+        },
+      });
+    }
+
+    if (file.size > MAX_STORY_IMAGE_BYTES) {
+      throw new Error("Image is too large. Maximum size is 50 MB.");
+    }
+    setUploadPhase("preparing");
+    const prepared = await compressImage(file, {
+      maxSizeMB: 0.75,
+      maxWidthOrHeight: 1920,
+      initialQuality: 0.82,
+      useWebWorker: true,
+      fileType: "image/jpeg",
+    });
+    if (prepared.size > API_SAFE_IMAGE_BYTES) {
+      throw new Error("The image could not be reduced enough for upload.");
+    }
+    return uploadStoryImageWithProgress(prepared);
+  };
   const takePhoto = async () => {
     if (capturing || !ready) return;
     setCapturing(true);
@@ -399,7 +436,13 @@ export default function UploadStory() {
             <div className="progress-bar-inner" style={{ width: `${progress}%` }} />
           </div>
           <span className="progress-phase">
-            {uploadPhase === "uploading" ? "Uploading..." : uploadPhase === "processing" ? "Processing..." : "Finalizing..."}
+            {uploadPhase === "preparing"
+              ? "Preparing image..."
+              : uploadPhase === "uploading"
+                ? "Uploading..."
+                : uploadPhase === "processing"
+                  ? "Processing..."
+                  : "Finalizing..."}
           </span>
           <span className="progress-text">{progress}%</span>
         </div>

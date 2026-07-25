@@ -37,6 +37,21 @@ export function resolveApiBase() {
   return '/api';
 }
 
+export function resolveMediaUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return raw;
+  if (!/^\/?media\//i.test(raw)) return raw;
+
+  try {
+    const fallbackOrigin = browserOrigin() || 'http://localhost';
+    const api = new URL(resolveApiBase(), fallbackOrigin);
+    const mediaPath = raw.startsWith('/') ? raw : `/${raw}`;
+    return new URL(mediaPath, `${api.origin}/`).toString();
+  } catch {
+    return raw;
+  }
+}
+
 export function resolveWebSocketBase() {
   const wsValue = String(import.meta.env.REACT_APP_WEBSOCKET_URL || '').trim();
   const apiValue = resolveApiBase();
