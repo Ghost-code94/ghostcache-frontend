@@ -205,6 +205,15 @@ export const WebSocketProvider = ({ children }) => {
           }));
           break;
 
+        case 'media_job.updated':
+          window.dispatchEvent(
+            new CustomEvent('ghostcache:media-job', { detail: data.payload || {} })
+          );
+          if (data.payload?.status === 'failed') {
+            notify.error('media-job-failed', 'Media processing failed. You can retry the upload.');
+          }
+          break;
+
         default:
           console.warn('WebSocketContext: Unhandled message:', data.type);
       }

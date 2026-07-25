@@ -2,6 +2,7 @@
 import { useCallback } from 'react';
 import { apiFetch } from '../utils/api';
 import { resolveApiBase, resolveCsrfCookieName } from '../utils/runtimeConfig';
+import { mediaJobFromPayload, waitForMediaJob } from '../utils/mediaJobs';
 
 function isHttpUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) && u.length <= 2000;
@@ -85,7 +86,7 @@ function joinUrl(base, path) {
   return `${b}/${p}`;
 }
 
-function uploadMultipartWithProgress(endpoint, formData, onProgress) {
+function uploadMultipartWithProgress(endpoint, formData, onProgress, idempotencyKey) {
   return new Promise((resolve, reject) => {
     const apiUrl = resolveApiBase();
     const url = joinUrl(apiUrl, endpoint);
@@ -96,6 +97,7 @@ function uploadMultipartWithProgress(endpoint, formData, onProgress) {
     xhr.setRequestHeader('Accept', 'application/json, text/plain;q=0.5');
     const csrf = getCookie(resolveCsrfCookieName());
     if (csrf) xhr.setRequestHeader('X-CSRF-Token', csrf);
+    if (idempotencyKey) xhr.setRequestHeader('Idempotency-Key', idempotencyKey);
 
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable || !e.total) return;
@@ -167,14 +169,29 @@ export function useFeedActions(deps) {
         const fd = new FormData();
         fd.append('video', newPostVideoFile, newPostVideoFile.name || 'video.mp4');
         const upload = await uploadMultipartWithProgress('upload/video', fd, (p) => {
-          const mapped = Math.max(8, Math.min(88, Math.round((p / 100) * 88)));
+          const mapped = Math.max(8, Math.min(80, Math.round((p / 100) * 80)));
           setPostProgress?.(mapped);
-        });
+        }, globalThis.crypto?.randomUUID?.());
         const json = await readJson(upload);
-        const v = json?.videoUrl ?? json?.data?.videoUrl ?? json?.url ?? json?.href ?? null;
-        const t = json?.thumbnailUrl ?? json?.videoThumbnailUrl ?? json?.data?.videoThumbnailUrl ?? null;
+        let v = json?.videoUrl ?? json?.data?.videoUrl ?? json?.url ?? json?.href ?? null;
+        let t = json?.thumbnailUrl ?? json?.videoThumbnailUrl ?? json?.data?.videoThumbnailUrl ?? null;
+        if (!isHttpUrl(v) && mediaJobFromPayload(json)) {
+          setPostPhase?.('Processing video...');
+          const completed = await waitForMediaJob(json, {
+            onStatus: (job) => {
+              const attempts = Number(job?.attemptCount) || 0;
+              setPostPhase?.(attempts > 1 ? `Retrying video processing (${attempts})...` : 'Processing video...');
+              setPostProgress?.((previous) => Math.min(96, Math.max(Number(previous) || 80, 82) + 1));
+            },
+          });
+          v = completed.mediaUrl;
+          t = completed.thumbnailUrl;
+        }
         if (isHttpUrl(v)) videoUrl = v;
         if (isHttpUrl(t)) videoThumbnailUrl = t;
+        if (!videoUrl || !videoThumbnailUrl) {
+          throw new Error('Video processing completed without usable media URLs.');
+        }
       }
 
       if (!newPostImageFile && !newPostVideoFile) {

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
 import { resolveApiBase, resolveCsrfCookieName } from "../utils/runtimeConfig";
+import { mediaJobFromPayload, waitForMediaJob } from "../utils/mediaJobs";
 import "./UploadStory.css";
 
 export default function UploadStory() {
@@ -197,6 +198,8 @@ export default function UploadStory() {
       xhr.setRequestHeader("Accept", "application/json, text/plain;q=0.5");
       const csrf = getCookie(resolveCsrfCookieName());
       if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
+      const idempotencyKey = globalThis.crypto?.randomUUID?.();
+      if (idempotencyKey) xhr.setRequestHeader("Idempotency-Key", idempotencyKey);
 
       xhr.upload.onprogress = (e) => {
         if (!e.lengthComputable || !e.total) return;
@@ -232,8 +235,13 @@ export default function UploadStory() {
           return;
         }
 
-        setUploadPhase("done");
-        setProgress(100);
+        if (mediaJobFromPayload(payload)) {
+          setUploadPhase("processing");
+          setProgress(90);
+        } else {
+          setUploadPhase("done");
+          setProgress(100);
+        }
         resolve(payload);
       };
 
@@ -260,7 +268,17 @@ export default function UploadStory() {
     setUploadPhase("uploading");
     setUploading(true);
     try {
-      await uploadStoryWithProgress(captured);
+      const admission = await uploadStoryWithProgress(captured);
+      if (mediaJobFromPayload(admission)) {
+        await waitForMediaJob(admission, {
+          onStatus: () => {
+            setUploadPhase("processing");
+            setProgress((current) => Math.min(98, Math.max(current, 90) + 1));
+          },
+        });
+        setUploadPhase("done");
+        setProgress(100);
+      }
       setTimeout(() => navigate("/dashboard"), 180);
     } catch (e) {
       alert(e.message);
