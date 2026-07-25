@@ -5,6 +5,12 @@ import { AuthContext } from '../context/AuthContext';
 import { apiFetch } from '../utils/api';
 import './StoryViewer.css';
 
+export function clampStoryIndex(index, storyCount) {
+  if (!Number.isInteger(storyCount) || storyCount <= 0) return 0;
+  if (!Number.isInteger(index) || index < 0) return 0;
+  return Math.min(index, storyCount - 1);
+}
+
 /**
  * StoryViewer – lightweight “stories” component with auto‑advance + delete.
  * Props:
@@ -64,19 +70,39 @@ export default function StoryViewer({ id: propId, onDeleted = () => {} }) {
     };
   }, [userId]);
 
+  // Deleting the last item at the current position can make the previous
+  // index invalid for one render. Keep both rendering and stored state inside
+  // the new collection bounds so a modal deletion can never crash the app.
+  const activeIndex = clampStoryIndex(index, stories.length);
+  useEffect(() => {
+    setIndex((current) => clampStoryIndex(current, stories.length));
+  }, [stories.length]);
+
   /* ─── Auto‑advance ─── */
   useEffect(() => {
     if (stories.length < 2) return; // keeps hook order stable; early return fine
     timerRef.current = setTimeout(
-      () => setIndex((i) => (i + 1) % stories.length),
+      () => setIndex((i) => (clampStoryIndex(i, stories.length) + 1) % stories.length),
       5000
     );
     return () => clearTimeout(timerRef.current);
-  }, [index, stories]);
+  }, [activeIndex, stories.length]);
 
   /* ─── Navigation helpers ─── */
-  const goNext = useCallback(() => setIndex((i) => (i + 1) % stories.length), [stories]);
-  const goPrev = useCallback(() => setIndex((i) => (i - 1 + stories.length) % stories.length), [stories]);
+  const goNext = useCallback(() => {
+    setIndex((i) => (
+      stories.length
+        ? (clampStoryIndex(i, stories.length) + 1) % stories.length
+        : 0
+    ));
+  }, [stories.length]);
+  const goPrev = useCallback(() => {
+    setIndex((i) => (
+      stories.length
+        ? (clampStoryIndex(i, stories.length) - 1 + stories.length) % stories.length
+        : 0
+    ));
+  }, [stories.length]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -101,8 +127,9 @@ export default function StoryViewer({ id: propId, onDeleted = () => {} }) {
   if (!stories.length) return <p>No stories available.</p>;
 
   /* ─── Current story ─── */
-  const story = stories[index];
-  const isVideo = /\.(mp4|mov|webm)$/i.test(story.mediaUrl);
+  const story = stories[activeIndex];
+  if (!story) return <p>Story unavailable.</p>;
+  const isVideo = /\.(mp4|mov|webm)$/i.test(story.mediaUrl || '');
 
   return (
     <div className="story-viewer">
@@ -122,7 +149,7 @@ export default function StoryViewer({ id: propId, onDeleted = () => {} }) {
         {stories.map((_, i) => (
           <span
             key={i}
-            className={`dot ${i === index ? 'active' : ''}`}
+            className={`dot ${i === activeIndex ? 'active' : ''}`}
             onClick={() => setIndex(i)}
           />
         ))}
