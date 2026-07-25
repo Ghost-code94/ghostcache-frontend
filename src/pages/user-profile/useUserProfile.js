@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../utils/api';
 import { AuthContext } from '../../context/AuthContext';
-import { WebSocketContext } from '../../context/WebSocketContext';
 import { compressImage } from '../../utils/imageCompression';
+import { uploadImageDirect } from '../../utils/directMediaUpload';
+import { waitForMediaJob } from '../../utils/mediaJobs';
 
 const isUnauthorized = (err) =>
   err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
@@ -13,7 +14,6 @@ const API_SAFE_AVATAR_BYTES = 900 * 1024;
 export function useUserProfile() {
   const navigate = useNavigate();
   const { user, loading: authLoading, setUser } = useContext(AuthContext);
-  const { sendAvatarUpdate } = useContext(WebSocketContext);
 
   const [profile, setProfile] = useState({
     firstName: '',
@@ -165,26 +165,17 @@ export function useUserProfile() {
       // Upload avatar first if needed
       if (avatarFile) {
         try {
-          const formDataAvatar = new FormData();
-          formDataAvatar.append('avatar', avatarFile);
-
-          const uploadResponse = await apiFetch('upload/avatar', {
-            method: 'POST',
-            body: formDataAvatar,
+          const admission = await uploadImageDirect({
+            file: avatarFile,
+            purpose: 'avatar',
           });
+          const completed = await waitForMediaJob(admission);
+          if (!completed?.mediaUrl) throw new Error('Avatar processing returned no image URL.');
 
-          if (!uploadResponse?.imageUrl) {
-            // This is a “logic” failure more than a server error, so inline is fine
-            setError('Failed to upload new avatar.');
-            setLoading(false);
-            return;
-          }
-
-          setAvatarPreview(uploadResponse.imageUrl);
+          setAvatarPreview(completed.mediaUrl);
           setUser((previous) => previous
-            ? { ...previous, avatarUrl: uploadResponse.imageUrl }
+            ? { ...previous, avatarUrl: completed.mediaUrl }
             : previous);
-          sendAvatarUpdate(Date.now().toString());
         } catch (err) {
           if (isUnauthorized(err)) {
             navigate('/login');
@@ -242,7 +233,7 @@ export function useUserProfile() {
         setLoading(false);
       }
     },
-    [avatarFile, avatarPreparing, navigate, profile, sendAvatarUpdate, setUser, validate]
+    [avatarFile, avatarPreparing, navigate, profile, setUser, validate]
   );
 
   const handleDeleteAccount = useCallback(async () => {

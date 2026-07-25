@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../api';
-import { isVideoUpload, uploadVideoDirect } from '../directMediaUpload';
+import {
+  isImageUpload,
+  isVideoUpload,
+  uploadImageDirect,
+  uploadVideoDirect,
+} from '../directMediaUpload';
 
 vi.mock('../api', () => ({
   apiFetch: vi.fn(),
@@ -44,6 +49,12 @@ describe('direct media uploads', () => {
     expect(isVideoUpload(new File(['x'], 'clip.bin', { type: 'video/mp4' }))).toBe(true);
     expect(isVideoUpload(new File(['x'], 'clip.mov', { type: '' }))).toBe(true);
     expect(isVideoUpload(new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))).toBe(false);
+  });
+
+  it('recognizes images by MIME or extension', () => {
+    expect(isImageUpload(new File(['x'], 'photo.bin', { type: 'image/jpeg' }))).toBe(true);
+    expect(isImageUpload(new File(['x'], 'photo.heic', { type: '' }))).toBe(true);
+    expect(isImageUpload(new File(['x'], 'clip.mp4', { type: 'video/mp4' }))).toBe(false);
   });
 
   it('uploads directly to storage before completing API admission', async () => {
@@ -133,6 +144,50 @@ describe('direct media uploads', () => {
       'media/uploads',
       expect.objectContaining({
         json: expect.objectContaining({ contentType: 'video/x-msvideo' }),
+      })
+    );
+  });
+
+  it('uses the same direct admission protocol for queue-driven images', async () => {
+    const uploadId = 'bc8c494b-6288-453b-9a7d-cf46551655c9';
+    apiFetch
+      .mockResolvedValueOnce({
+        data: {
+          uploadId,
+          sourceBlobName: `media-staging/13/${uploadId}.jpg`,
+          uploadUrl: 'https://storage.example/image?signature=redacted',
+          uploadHeaders: { 'Content-Type': 'image/jpeg' },
+          completeEndpoint: `media/uploads/${uploadId}/complete`,
+        },
+      })
+      .mockResolvedValueOnce({ data: { jobId: uploadId, status: 'queued' } });
+    const file = new File(['image-bytes'], 'avatar.jpg', { type: 'image/jpg' });
+
+    await uploadImageDirect({
+      file,
+      purpose: 'avatar',
+      idempotencyKey: 'avatar-attempt',
+    });
+
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      1,
+      'media/uploads',
+      expect.objectContaining({
+        json: {
+          purpose: 'avatar',
+          contentType: 'image/jpeg',
+          sizeBytes: file.size,
+        },
+      })
+    );
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      2,
+      `media/uploads/${uploadId}/complete`,
+      expect.objectContaining({
+        json: {
+          purpose: 'avatar',
+          sourceBlobName: `media-staging/13/${uploadId}.jpg`,
+        },
       })
     );
   });

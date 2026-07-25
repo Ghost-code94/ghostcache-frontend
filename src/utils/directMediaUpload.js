@@ -1,6 +1,14 @@
 import { apiFetch } from './api';
 
+const DIRECT_MEDIA_PURPOSES = new Set([
+  'avatar',
+  'feed_image',
+  'story_image',
+  'feed_video',
+  'story_video',
+]);
 const DIRECT_VIDEO_PURPOSES = new Set(['feed_video', 'story_video']);
+const DIRECT_IMAGE_PURPOSES = new Set(['avatar', 'feed_image', 'story_image']);
 const VIDEO_CONTENT_TYPE_BY_EXTENSION = {
   mp4: 'video/mp4',
   mov: 'video/quicktime',
@@ -20,6 +28,25 @@ const VIDEO_CONTENT_TYPE_ALIASES = {
   'video/wmv': 'video/x-ms-wmv',
 };
 const DIRECT_VIDEO_CONTENT_TYPES = new Set(Object.values(VIDEO_CONTENT_TYPE_BY_EXTENSION));
+const IMAGE_CONTENT_TYPE_BY_EXTENSION = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  bmp: 'image/bmp',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  avif: 'image/avif',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+};
+const IMAGE_CONTENT_TYPE_ALIASES = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+  'image/x-png': 'image/png',
+};
+const DIRECT_IMAGE_CONTENT_TYPES = new Set(Object.values(IMAGE_CONTENT_TYPE_BY_EXTENSION));
 
 function payloadData(payload) {
   return payload?.data && typeof payload.data === 'object' ? payload.data : payload;
@@ -64,18 +91,27 @@ function videoContentType(file) {
   return VIDEO_CONTENT_TYPE_BY_EXTENSION[extension] || normalizedDeclared || 'application/octet-stream';
 }
 
-export async function uploadVideoDirect({
+function imageContentType(file) {
+  const declared = String(file?.type || '').split(';')[0].trim().toLowerCase();
+  const normalizedDeclared = IMAGE_CONTENT_TYPE_ALIASES[declared] || declared;
+  if (DIRECT_IMAGE_CONTENT_TYPES.has(normalizedDeclared)) return normalizedDeclared;
+  const extension = String(file?.name || '').split('.').pop().toLowerCase();
+  return IMAGE_CONTENT_TYPE_BY_EXTENSION[extension] || normalizedDeclared || 'application/octet-stream';
+}
+
+export async function uploadMediaDirect({
   file,
   purpose,
   idempotencyKey = globalThis.crypto?.randomUUID?.(),
   onProgress,
 }) {
   if (!(file instanceof Blob) || file.size <= 0) {
-    throw new Error('Please select a non-empty video file.');
+    throw new Error('Please select a non-empty media file.');
   }
-  if (!DIRECT_VIDEO_PURPOSES.has(purpose)) {
-    throw new Error('Unsupported video upload purpose.');
+  if (!DIRECT_MEDIA_PURPOSES.has(purpose)) {
+    throw new Error('Unsupported media upload purpose.');
   }
+  const isImage = DIRECT_IMAGE_PURPOSES.has(purpose);
 
   const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {};
   const started = await apiFetch('media/uploads', {
@@ -83,7 +119,7 @@ export async function uploadVideoDirect({
     headers,
     json: {
       purpose,
-      contentType: videoContentType(file),
+      contentType: isImage ? imageContentType(file) : videoContentType(file),
       sizeBytes: file.size,
     },
   });
@@ -113,8 +149,28 @@ export async function uploadVideoDirect({
   });
 }
 
+export function uploadVideoDirect(options) {
+  if (!DIRECT_VIDEO_PURPOSES.has(options?.purpose)) {
+    throw new Error('Unsupported video upload purpose.');
+  }
+  return uploadMediaDirect(options);
+}
+
+export function uploadImageDirect(options) {
+  if (!DIRECT_IMAGE_PURPOSES.has(options?.purpose)) {
+    throw new Error('Unsupported image upload purpose.');
+  }
+  return uploadMediaDirect(options);
+}
+
 export function isVideoUpload(file) {
   if (!file) return false;
   if (String(file.type || '').toLowerCase().startsWith('video/')) return true;
   return /\.(mp4|mov|avi|mkv|webm|flv|wmv)$/i.test(String(file.name || ''));
+}
+
+export function isImageUpload(file) {
+  if (!file) return false;
+  if (String(file.type || '').toLowerCase().startsWith('image/')) return true;
+  return /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(String(file.name || ''));
 }
