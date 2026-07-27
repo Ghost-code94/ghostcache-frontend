@@ -18,7 +18,26 @@ export default function CancelSubscriptionButton({ onCanceled }) {
         method: 'POST',
         json: {},
       });
-      alert('Subscription canceled. Status: ' + (data.data?.status || data.status));
+      const queued = data.data || data;
+      let status = queued.status || 'queued';
+      if (queued.statusUrl) {
+        const path = new URL(queued.statusUrl, window.location.origin)
+          .pathname
+          .replace(/^\/api\//, '');
+        for (let attempt = 0; attempt < 15 && !['succeeded', 'failed', 'dead_lettered'].includes(status); attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          const current = await apiFetch(path, { suppressAuthToast: true });
+          status = current.data?.status || current.status || status;
+          if (status === 'failed' || status === 'dead_lettered') {
+            throw new Error(current.data?.error || 'Subscription cancellation failed');
+          }
+        }
+      }
+      alert(
+        status === 'succeeded'
+          ? 'Subscription canceled.'
+          : 'Subscription cancellation is queued and will finish shortly.'
+      );
       onCanceled?.(); // allow parent to refresh user-info
     } catch (err) {
       console.error('❌ cancel failed', err);

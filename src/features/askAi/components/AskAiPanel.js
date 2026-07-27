@@ -127,9 +127,55 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           const res = await apiFetch('chat/transcribe', {
             method: 'POST',
             body: form,
+            headers: {
+              'Idempotency-Key':
+                globalThis.crypto?.randomUUID?.() ||
+                `voice-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            },
             csrfRetry: false,
           });
-          const transcript = String(res?.text || '').trim();
+          const queued = res?.data || res;
+          const statusPath = queued?.statusUrl
+            ? new URL(queued.statusUrl, window.location.origin)
+                .pathname
+                .replace(/^\/api\//, '')
+            : queued?.jobId
+              ? `chat/transcriptions/${encodeURIComponent(queued.jobId)}`
+              : null;
+          if (!statusPath) {
+            throw new Error('Transcription queue did not return a job.');
+          }
+
+          let transcription = queued;
+          const deadline = Date.now() + (2 * 60 * 1000);
+          while (
+            Date.now() < deadline &&
+            !['succeeded', 'failed', 'dead_lettered'].includes(
+              transcription?.status
+            )
+          ) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            const statusResponse = await apiFetch(statusPath, {
+              cache: 'no-store',
+              suppressAuthToast: true,
+            });
+            transcription = statusResponse?.data || statusResponse;
+          }
+          if (
+            transcription?.status === 'failed' ||
+            transcription?.status === 'dead_lettered'
+          ) {
+            throw new Error(
+              transcription?.errorMessage ||
+              'Voice transcription failed. Please try again.'
+            );
+          }
+          if (transcription?.status !== 'succeeded') {
+            throw new Error(
+              'Voice transcription is still processing. Please try again shortly.'
+            );
+          }
+          const transcript = String(transcription?.transcript || '').trim();
           if (!transcript) {
             notify.warn('askai-voice-no-text', 'Could not transcribe audio. Please try again.');
             return;
