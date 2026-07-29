@@ -35,19 +35,11 @@ For a local configuration check:
 npm run deploy:cloudflare:dry-run
 ```
 
-## Agent V1 Flag
+## Ask AI API
 
-To use the streaming Agent V1 UI path in Ask AI:
-
-- `REACT_APP_AGENT_V1=true`
-
-Example:
-
-```bash
-export REACT_APP_AGENT_V1=true
-```
-
-When this flag is not set (or set to `false`), the frontend uses the legacy `/api/chat` flow.
+Ask AI uses the supported `/api/chat` entry point. The retired Agent V1 thread
+routes and `REACT_APP_AGENT_V1` build flag must not be restored; queued AAC
+requests are admitted through `/api/chat` and returned to the UI as queued runs.
 
 ## Android Build (Capacitor)
 
