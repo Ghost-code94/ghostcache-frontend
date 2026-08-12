@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "package.json"
       - "package-lock.json"
+      - "scripts/**"
       - "vite.config.mjs"
       - "wrangler.frontend.toml"
       - ".github/workflows/deploy-cloudflare-static.yaml"
@@ -23,6 +24,7 @@ on:
       - "index.html"
       - "package.json"
       - "package-lock.json"
+      - "scripts/**"
       - "vite.config.mjs"
       - "wrangler.frontend.toml"
       - ".github/workflows/deploy-cloudflare-static.yaml"
@@ -73,6 +75,7 @@ jobs:
 
       - name: Verify deployment inputs
         run: |
+          npm run verify:no-public-sourcemaps
           test -s build/index.html
           test -s build/_headers
           find build/assets -maxdepth 1 -type f | grep -q .

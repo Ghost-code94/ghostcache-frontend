@@ -28,6 +28,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'build',
+    // Production source maps must never be included in the public asset Worker.
+    sourcemap: false,
   },
   test: {
     globals: true,

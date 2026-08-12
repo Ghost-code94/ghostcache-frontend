@@ -50,7 +50,8 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run verify:no-public-sourcemaps",
+    "verify:no-public-sourcemaps": "node scripts/assert-no-public-sourcemaps.mjs",
     "deploy:cloudflare": "npm run build && npx --yes wrangler@4.112.0 deploy --config wrangler.frontend.toml",
     "deploy:cloudflare:dry-run": "npm run build && npx --yes wrangler@4.112.0 deploy --dry-run --config wrangler.frontend.toml",
     "build:android": "vite build",
