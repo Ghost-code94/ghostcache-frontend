@@ -46,8 +46,9 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build && npm run verify:no-public-sourcemaps",
+    "build": "vite build && npm run verify:no-public-sourcemaps && npm run verify:public-discovery",
     "verify:no-public-sourcemaps": "node scripts/assert-no-public-sourcemaps.mjs",
+    "verify:public-discovery": "node scripts/assert-public-discovery-files.mjs",
     "deploy:cloudflare": "npm run build && npx --yes wrangler@4.112.0 deploy --config wrangler.frontend.toml",
     "deploy:cloudflare:dry-run": "npm run build && npx --yes wrangler@4.112.0 deploy --dry-run --config wrangler.frontend.toml",
     "build:android": "vite build",

@@ -74,8 +74,11 @@ jobs:
       - name: Verify deployment inputs
         run: |
           npm run verify:no-public-sourcemaps
+          npm run verify:public-discovery
           test -s build/index.html
           test -s build/_headers
+          test -s build/sitemap.xml
+          test -s build/robots.txt
           find build/assets -maxdepth 1 -type f | grep -q .
 
       - name: Deploy private asset Worker
