@@ -4,7 +4,7 @@ import Modal from 'react-modal';
 export default function LoginModal({
   isOpen, onClose,
   loginData, onChange, onSubmit,
-  isSubmitting, responseMessage,
+  isSubmitting, responseMessage, responseIsError = false,
   showResend, onResend,
 }) {
   return (
@@ -35,7 +35,7 @@ export default function LoginModal({
       </form>
 
       {responseMessage && (
-        <p className={`response ${responseMessage.toLowerCase().includes('error') ? 'error' : ''}`} role="alert">
+        <p className={`response ${responseIsError ? 'error' : 'success'}`} role="alert">
           {responseMessage}
         </p>
       )}

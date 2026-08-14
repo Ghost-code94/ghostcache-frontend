@@ -587,6 +587,26 @@ body.landing-body {
   transform: rotate(90deg);
 }
 
+.modal-content .response {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  line-height: 1.45;
+}
+
+.modal-content .response.error {
+  color: #ffd8dc;
+  border-color: rgba(255, 91, 110, 0.55);
+  background: rgba(143, 24, 43, 0.28);
+}
+
+.modal-content .response.success {
+  color: #d8ffe9;
+  border-color: rgba(77, 214, 137, 0.45);
+  background: rgba(20, 111, 68, 0.24);
+}
+
 .product-helper-fab {
   position: fixed;
   right: clamp(16px, 2.5vw, 30px);

@@ -1,10 +1,11 @@
-import { useState, useContext, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useContext, useCallback, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { resolveApiBase } from '../../utils/runtimeConfig';
 
 export function useLandingAuth() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, signup, resendVerificationEmail } = useContext(AuthContext);
 
   // modal visibility
@@ -20,8 +21,34 @@ export function useLandingAuth() {
   // ui feedback
   const [createResponseMessage, setCreateResponseMessage] = useState('');
   const [loginResponseMessage, setLoginResponseMessage] = useState('');
+  const [createResponseIsError, setCreateResponseIsError] = useState(false);
+  const [loginResponseIsError, setLoginResponseIsError] = useState(false);
   const [isSubmittingCreate, setIsSubmittingCreate] = useState(false);
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
+
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const oauthError = query.get('oauth_error')?.trim();
+    if (!oauthError) return;
+
+    setLoginResponseMessage(oauthError);
+    setLoginResponseIsError(true);
+    setShowResendVerification(false);
+    setShowLogin(true);
+
+    // Do not replay a stale OAuth failure after a refresh, but preserve any
+    // unrelated campaign or navigation parameters on the landing URL.
+    query.delete('oauth_error');
+    const remainingSearch = query.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: remainingSearch ? `?${remainingSearch}` : '',
+        hash: location.hash,
+      },
+      { replace: true }
+    );
+  }, [location.hash, location.pathname, location.search, navigate]);
 
   const handleCreateInputChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -43,6 +70,7 @@ export function useLandingAuth() {
   const handleCreateAccount = useCallback(async (e) => {
     e.preventDefault();
     setCreateResponseMessage('');
+    setCreateResponseIsError(false);
     setIsSubmittingCreate(true);
     try {
       const result = await signup(formData);
@@ -52,15 +80,18 @@ export function useLandingAuth() {
         setLoginResponseMessage(
           result.message || 'Account created. Please verify your email, then log in.'
         );
+        setLoginResponseIsError(false);
         setShowResendVerification(false);
         setShowLogin(true);
       } else {
         const msg = result.error || 'Failed to create account.';
         setCreateResponseMessage(msg);
+        setCreateResponseIsError(true);
       }
     } catch (err) {
       console.error('Error during account creation:', err);
       setCreateResponseMessage('An error occurred. Please try again.');
+      setCreateResponseIsError(true);
     } finally {
       setIsSubmittingCreate(false);
     }
@@ -69,6 +100,7 @@ export function useLandingAuth() {
   const handleLogin = useCallback(async (e) => {
     e.preventDefault();
     setLoginResponseMessage('');
+    setLoginResponseIsError(false);
     setIsSubmittingLogin(true);
     setShowResendVerification(false);
 
@@ -80,6 +112,7 @@ export function useLandingAuth() {
       } else {
         const msg = result.error || 'Failed to login.';
         setLoginResponseMessage(msg);
+        setLoginResponseIsError(true);
         if (result.error === 'unverified_email') {
           setShowResendVerification(true);
           setResendEmail(loginData.email);
@@ -88,6 +121,7 @@ export function useLandingAuth() {
     } catch (err) {
       console.error('Error during login:', err);
       setLoginResponseMessage('An error occurred. Please try again.');
+      setLoginResponseIsError(true);
     } finally {
       setIsSubmittingLogin(false);
     }
@@ -119,6 +153,7 @@ export function useLandingAuth() {
     // status
     createResponseMessage, setCreateResponseMessage,
     loginResponseMessage, setLoginResponseMessage,
+    createResponseIsError, loginResponseIsError,
     isSubmittingCreate, isSubmittingLogin,
 
     // handlers
