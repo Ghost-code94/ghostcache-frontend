@@ -11,14 +11,19 @@ it through a Cloudflare service binding.
 The `ghostcache-edge` edge Worker reaches this service exclusively through its
 `FRONTEND_SERVICE` binding. There is no container origin or public fallback.
 
-The production bundle is host-aware. `ghostcache.app` and
-`www.ghostcache.app` use `https://dev.ghostcache.app/api`; the
-`aws-dev.ghostcache.app` preview uses same-origin `/api` and `/ws` so the edge
-Worker can select AWS. The AWS preview also reads its isolated
-`csrf_token_aws_dev` cookie. Do not set a global `REACT_APP_API_URL` or
-`REACT_APP_WEBSOCKET_URL` in the static deployment workflow: either override
-would defeat per-host routing while cookie selection still follows the page
-hostname.
+Before the application bundle runs, the page synchronously loads the edge
+Worker's no-store `/runtime-config.js`. That single response selects the API
+base, WebSocket base, and CSRF cookie name together. On the canonical hosts Fly
+remains the safe default (`https://dev.ghostcache.app/api`,
+`wss://dev.ghostcache.app/ws`, and `csrf_token`). A guarded edge promotion
+changes all three to same-origin AWS routing and the isolated
+`csrf_token_aws_dev` cookie without rebuilding this static Worker.
+`aws-dev.ghostcache.app` always uses the AWS values. If the runtime script is
+unavailable, the bundle's existing host-aware fallback preserves Fly for the
+canonical hosts and AWS for the preview host. Do not set a global
+`REACT_APP_API_URL` or `REACT_APP_WEBSOCKET_URL` in the static deployment
+workflow because build-time overrides intentionally take precedence over the
+edge selection.
 
 Cloudflare deployment requires these GitHub Actions secrets in this repository:
 

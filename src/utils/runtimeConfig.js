@@ -8,6 +8,12 @@ function browserOrigin() {
   return typeof window !== 'undefined' ? window.location.origin : '';
 }
 
+function edgeRuntimeConfig() {
+  if (typeof globalThis === 'undefined') return null;
+  const value = globalThis.__GHOSTCACHE_RUNTIME__;
+  return value && typeof value === 'object' ? value : null;
+}
+
 export function defaultApiBaseForHost(hostname) {
   const host = String(hostname || '').toLowerCase();
   if (host === 'ghostcache.app' || host === 'www.ghostcache.app') {
@@ -23,6 +29,8 @@ export function csrfCookieNameForHost(hostname) {
 }
 
 export function resolveCsrfCookieName() {
+  const configuredName = String(edgeRuntimeConfig()?.csrfCookieName || '').trim();
+  if (configuredName) return configuredName;
   return csrfCookieNameForHost(
     typeof window !== 'undefined' ? window.location.hostname : ''
   );
@@ -31,6 +39,8 @@ export function resolveCsrfCookieName() {
 export function resolveApiBase() {
   const configuredApiUrl = String(import.meta.env.REACT_APP_API_URL || '').trim();
   if (configuredApiUrl) return configuredApiUrl.replace(/\/+$/, '');
+  const runtimeApiBase = String(edgeRuntimeConfig()?.apiBase || '').trim();
+  if (runtimeApiBase) return runtimeApiBase.replace(/\/+$/, '');
   if (typeof window !== 'undefined') {
     return defaultApiBaseForHost(window.location.hostname);
   }
@@ -54,12 +64,13 @@ export function resolveMediaUrl(value) {
 
 export function resolveWebSocketBase() {
   const wsValue = String(import.meta.env.REACT_APP_WEBSOCKET_URL || '').trim();
+  const runtimeWsValue = String(edgeRuntimeConfig()?.webSocketBase || '').trim();
   const apiValue = resolveApiBase();
   const origin = browserOrigin();
   const fallbackBase = origin || apiValue || '/ws';
 
   try {
-    const value = wsValue || apiValue || '/ws';
+    const value = wsValue || runtimeWsValue || apiValue || '/ws';
     const u = new URL(value, fallbackBase);
     if (u.protocol === 'http:') u.protocol = 'ws:';
     if (u.protocol === 'https:') u.protocol = 'wss:';
