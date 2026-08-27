@@ -52,6 +52,11 @@ describe('runtime API base fallback', () => {
     expect(resolveMediaUrl('/media/useruploads/avatars/13/avatar.jpg')).toBe(
       'https://ghostcache.app/media/useruploads/avatars/13/avatar.jpg'
     );
+    expect(resolveMediaUrl(
+      'https://dev.ghostcache.app/media/useruploads/avatars/13/avatar.jpg?cacheBust=7'
+    )).toBe(
+      'https://ghostcache.app/media/useruploads/avatars/13/avatar.jpg?cacheBust=7'
+    );
     expect(resolveMediaUrl('https://cdn.example/avatar.jpg')).toBe(
       'https://cdn.example/avatar.jpg'
     );

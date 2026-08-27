@@ -46,13 +46,18 @@ export function resolveApiBase() {
 export function resolveMediaUrl(value) {
   const raw = String(value || '').trim();
   if (!raw) return raw;
-  if (!/^\/?media\//i.test(raw)) return raw;
 
   try {
     const fallbackOrigin = browserOrigin() || 'http://localhost';
     const api = new URL(resolveApiBase(), fallbackOrigin);
-    const mediaPath = raw.startsWith('/') ? raw : `/${raw}`;
-    return new URL(mediaPath, `${api.origin}/`).toString();
+    const candidate = new URL(raw, `${api.origin}/`);
+    const isMediaPath = /^\/media\//i.test(candidate.pathname);
+    const isRelativeMedia = /^\/?media\//i.test(raw);
+    const isLegacyFlyMedia = candidate.hostname.toLowerCase() === 'dev.ghostcache.app';
+
+    if (!isMediaPath || (!isRelativeMedia && !isLegacyFlyMedia)) return raw;
+
+    return new URL(`${candidate.pathname}${candidate.search}${candidate.hash}`, `${api.origin}/`).toString();
   } catch {
     return raw;
   }
