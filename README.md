@@ -14,9 +14,9 @@ The `ghostcache-edge` edge Worker reaches this service exclusively through its
 Before the application bundle runs, the page synchronously loads the edge
 Worker's no-store `/runtime-config.js`. That single response selects the API
 base, WebSocket base, and CSRF cookie name together. On the canonical hosts Fly
-remains the safe default (`https://dev.ghostcache.app/api`,
-`wss://dev.ghostcache.app/ws`, and `csrf_token`). A guarded edge promotion
-changes all three to same-origin AWS routing and the isolated
+remains the safe default (`/api`, `/ws`, and `csrf_token`) so browser traffic
+always passes through the edge proof boundary. A guarded edge promotion
+changes the selected upstream to AWS and uses the isolated
 `csrf_token_aws_dev` cookie without rebuilding this static Worker.
 `aws-dev.ghostcache.app` always uses the AWS values. If the runtime script is
 unavailable, the bundle's existing host-aware fallback preserves Fly for the

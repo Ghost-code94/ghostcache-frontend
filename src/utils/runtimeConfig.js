@@ -15,10 +15,6 @@ function edgeRuntimeConfig() {
 }
 
 export function defaultApiBaseForHost(hostname) {
-  const host = String(hostname || '').toLowerCase();
-  if (host === 'ghostcache.app' || host === 'www.ghostcache.app') {
-    return 'https://dev.ghostcache.app/api';
-  }
   return '/api';
 }
 
