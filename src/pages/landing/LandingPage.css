@@ -1361,6 +1361,24 @@ textarea.form-control { resize: vertical; }
   gap: 10px;
 }
 
+.hero-tutorial {
+  width: 100%;
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: #05070c;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+}
+
+.hero-tutorial__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 540px);
+  background: #000;
+}
+
 .hero-summary__chip {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1554,6 +1572,11 @@ textarea.form-control { resize: vertical; }
 @media (max-width: 760px) {
   .hero-copy-glass {
     padding: 18px 16px 20px;
+  }
+
+  .hero-tutorial {
+    margin-top: 16px;
+    border-radius: 12px;
   }
 
   .preview-strip {

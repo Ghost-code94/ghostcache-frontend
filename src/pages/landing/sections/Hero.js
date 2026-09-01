@@ -7,6 +7,8 @@ const HERO_SIGNALS = [
   'AI that helps move work forward',
 ];
 
+const MIND_MAP_TUTORIAL_URL = '/tutorials/create-and-navigate-mind-maps.mp4';
+
 export default function Hero() {
   return (
     <header className="hero-shell" data-aos="fade-up">
@@ -23,6 +25,18 @@ export default function Hero() {
           GhostCache gives teams one calm place to map strategy, align in real time, and use AI without losing the
           structure of the work. It is built for turning messy planning into clear next steps.
         </p>
+        <div className="hero-tutorial">
+          <video
+            className="hero-tutorial__video"
+            src={MIND_MAP_TUTORIAL_URL}
+            aria-label="How to create and navigate mind maps in GhostCache"
+            controls
+            playsInline
+            preload="metadata"
+          >
+            Your browser does not support MP4 video playback.
+          </video>
+        </div>
         <div className="hero-summary" aria-label="GhostCache value summary">
           {HERO_SIGNALS.map((item) => (
             <span key={item} className="hero-summary__chip">{item}</span>
