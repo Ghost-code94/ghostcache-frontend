@@ -15,6 +15,11 @@ import {
   replaceMessagingKey,
   restoreMessagingKeyBackup,
 } from '../../crypto/e2eeKeys';
+import {
+  canUseE2eeCloudBackup,
+  E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE,
+  shouldAutoBackupE2eeKey,
+} from '../../crypto/e2eeBackupEntitlement';
 import { decryptFromSender } from '../../crypto/e2ee';
 import {
   fetchActiveMessagingKey,
@@ -402,17 +407,23 @@ export function useInbox() {
       }
 
       let backupUpdated = false;
-      if (provisioned.created) {
+      if (shouldAutoBackupE2eeKey(user, provisioned)) {
         try {
           const payload = await createMessagingKeyBackup(user);
-          await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
+          await apiFetch('e2ee/backup', {
+            method: 'PUT',
+            body: payload,
+            suppressSubscriptionToast: true,
+          });
           backupUpdated = true;
         } catch (backupError) {
-          console.error('Automatic E2EE backup failed:', backupError);
-          notify.warn(
-            'gen-backup-warning',
-            'The new key is active, but its cloud backup was not updated. Use Export to Cloud before leaving this device.'
-          );
+          if (backupError?.status !== 402) {
+            console.error('Automatic E2EE backup failed:', backupError);
+            notify.warn(
+              'gen-backup-warning',
+              'The new key is active, but its cloud backup was not updated. Use Export to Cloud before leaving this device.'
+            );
+          }
         }
       }
 
@@ -546,6 +557,10 @@ export function useInbox() {
     setIsExporting(true);
     try {
       if (!user?.id) { notify.error('export-no-login', 'Please log in first.'); return; }
+      if (!canUseE2eeCloudBackup(user)) {
+        notify.info('e2ee-backup-upgrade', E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE);
+        return;
+      }
       const payload = await createMessagingKeyBackup(user);
       await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
       notify.success('export-ok', 'Encrypted key backup uploaded to cloud.');
@@ -562,6 +577,10 @@ export function useInbox() {
     setIsImporting(true);
     try {
       if (!user?.id) { notify.error('import-no-login', 'Please log in first.'); return; }
+      if (!canUseE2eeCloudBackup(user)) {
+        notify.info('e2ee-backup-upgrade', E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE);
+        return;
+      }
 
       const data = await apiFetch('e2ee/backup', { method: 'GET' }); // server returns the JSON blob
 

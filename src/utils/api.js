@@ -86,6 +86,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     csrfRetry = true,
     authRetry = true,
     suppressAuthToast = false,
+    suppressSubscriptionToast = false,
     showAuthToast,
     signal,
     ...rest
@@ -210,7 +211,7 @@ export const apiFetch = async (endpoint, options = {}) => {
       'API request failed';
 
     // Centralized one-time notifications for common classes
-    if (response.status === 402) {
+    if (response.status === 402 && !suppressSubscriptionToast) {
       notify.once(
         'subscription-required',
         'error',

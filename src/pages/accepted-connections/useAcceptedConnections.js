@@ -16,6 +16,7 @@ import {
   getLocalMessagingKeyStatus,
   replaceMessagingKey,
 } from '../../crypto/e2eeKeys';
+import { shouldAutoBackupE2eeKey } from '../../crypto/e2eeBackupEntitlement';
 import {
   fetchActiveMessagingKey,
   sendEncryptedMessage,
@@ -327,17 +328,23 @@ export function useAcceptedConnections() {
       }
 
       let backupUpdated = false;
-      if (provisioned.created) {
+      if (shouldAutoBackupE2eeKey(user, provisioned)) {
         try {
           const payload = await createMessagingKeyBackup(user);
-          await apiFetch('e2ee/backup', { method: 'PUT', body: payload });
+          await apiFetch('e2ee/backup', {
+            method: 'PUT',
+            body: payload,
+            suppressSubscriptionToast: true,
+          });
           backupUpdated = true;
         } catch (backupError) {
-          console.error('Automatic E2EE backup failed:', backupError);
-          notify.warn(
-            'e2ee-backup-warning',
-            'The new key is active, but its cloud backup was not updated. Export it from Inbox before leaving this device.'
-          );
+          if (backupError?.status !== 402) {
+            console.error('Automatic E2EE backup failed:', backupError);
+            notify.warn(
+              'e2ee-backup-warning',
+              'The new key is active, but its cloud backup was not updated. Export it from Inbox before leaving this device.'
+            );
+          }
         }
       }
 

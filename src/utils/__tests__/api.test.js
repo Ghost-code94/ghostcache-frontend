@@ -142,4 +142,23 @@ describe('apiFetch auth safety', () => {
       5000
     );
   });
+
+  it('can suppress the shared subscription toast for optional paid operations', async () => {
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({
+        status: 402,
+        ok: false,
+        json: { error: 'Cloud backup requires Starter.' },
+      })
+    );
+
+    await expect(
+      apiFetch('e2ee/backup', {
+        method: 'GET',
+        suppressSubscriptionToast: true,
+      })
+    ).rejects.toMatchObject({ status: 402 });
+
+    expect(notify.once).not.toHaveBeenCalled();
+  });
 });
