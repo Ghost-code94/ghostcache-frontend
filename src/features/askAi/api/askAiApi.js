@@ -10,6 +10,21 @@ export async function askAi(question) {
   });
 }
 
+export async function listAiHistory({ before, after, limit = 50 } = {}) {
+  const query = new URLSearchParams();
+  if (Number(before) > 0) query.set('before', String(Number(before)));
+  if (Number(after) > 0) query.set('after', String(Number(after)));
+  if (Number(limit) > 0) query.set('limit', String(Number(limit)));
+  return apiFetch(`ai-history?${query.toString()}`);
+}
+
+export async function appendAiHistory(items) {
+  return apiFetch('ai-history', {
+    method: 'POST',
+    body: { items },
+  });
+}
+
 export async function createAacRun(payload) {
   return apiFetch('agent/aac/runs', {
     method: 'POST',

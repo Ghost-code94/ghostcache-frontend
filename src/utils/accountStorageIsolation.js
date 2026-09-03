@@ -1,5 +1,6 @@
 import { idbDel } from '../crypto/persist';
 import { lockPrivateKey } from '../crypto/e2eeKeys';
+import { closeAiHistoryCache } from '../features/askAi/historyCache';
 
 const STORAGE_OWNER_KEY = 'gc:storageOwner:v1';
 
@@ -82,9 +83,11 @@ export async function purgeAccountScopedClientStorage() {
     // best-effort
   }
 
+  await closeAiHistoryCache().catch(() => {});
   await Promise.all(E2EE_IDB_KEYS.map((k) => idbDel(k).catch(() => {})));
   await Promise.all([
     deleteDatabase('ghostcache-cache'),
+    deleteDatabase('ghostcache-ai-history'),
     deleteDatabase('e2ee-store'),
     deleteDatabase('e2ee-db'),
   ]);

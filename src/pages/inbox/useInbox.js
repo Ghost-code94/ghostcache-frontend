@@ -5,6 +5,13 @@ import { WebSocketContext } from '../../context/WebSocketContext';
 import { AuthContext } from '../../context/AuthContext';
 import { groupMessagesByPartner } from './utils/groupMessages';
 import { askAi } from '../../features/askAi/api/askAiApi';
+import {
+  cacheAiHistoryItems,
+  flushPendingAiHistory,
+  readCachedAiHistory,
+  syncAiHistoryCache,
+  toThreadMessages,
+} from '../../features/askAi/historyCache';
 
 // 🔐 E2EE
 import {
@@ -33,21 +40,30 @@ const isEncryptedMsg = (m) => !!(m && m.ciphertext && m.nonce && m.senderEphemer
 const keyHint = (keyId) => keyId ? `${String(keyId).slice(0, 8)}…` : 'unknown';
 const AI_CHAT_ID = '__ask_ai__';
 const AI_CHAT_NAME = 'GhostCache AI';
-const AI_CHAT_STORAGE_KEY = 'gc:inbox:ask-ai-thread:v1';
 
 function makeThreadMessage({ id, type, content, timestamp }) {
   return { id, type, content, timestamp };
 }
 
-function loadAskAiThread() {
-  try {
-    const raw = localStorage.getItem(AI_CHAT_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function welcomeMessage() {
+  return makeThreadMessage({
+    id: 'ai-welcome',
+    type: 'received',
+    content: 'Ask me anything. GhostCache AI will respond here.',
+    timestamp: new Date().toISOString(),
+  });
+}
+
+function mergeAiThreadMessages(...groups) {
+  const byId = new Map();
+  groups.flat().forEach((message) => {
+    if (!message?.id || message.id === 'ai-welcome') return;
+    byId.set(String(message.id), message);
+  });
+  const messages = [...byId.values()].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
+  return messages.length ? messages : [welcomeMessage()];
 }
 
 export function useInbox() {
@@ -66,18 +82,7 @@ export function useInbox() {
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
-  const [aiMessages, setAiMessages] = useState(() => {
-    const existing = loadAskAiThread();
-    if (existing.length) return existing;
-    return [
-      makeThreadMessage({
-        id: 'ai-welcome',
-        type: 'received',
-        content: 'Ask me anything. GhostCache AI will respond here.',
-        timestamp: new Date().toISOString(),
-      }),
-    ];
-  });
+  const [aiMessages, setAiMessages] = useState(() => [welcomeMessage()]);
 
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
@@ -91,12 +96,27 @@ export function useInbox() {
   useContext(WebSocketContext);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(aiMessages));
-    } catch {
-      // ignore storage write failures
+    if (!user?.id) {
+      setAiMessages([welcomeMessage()]);
+      return undefined;
     }
-  }, [aiMessages]);
+    setAiMessages([welcomeMessage()]);
+    let cancelled = false;
+    const mergeRecovered = (items) => {
+      if (cancelled) return;
+      const recovered = toThreadMessages(items);
+      setAiMessages((current) => mergeAiThreadMessages(recovered, current));
+    };
+    (async () => {
+      try {
+        mergeRecovered(await readCachedAiHistory(user.id));
+        mergeRecovered(await syncAiHistoryCache(user.id));
+      } catch (error) {
+        console.warn('AI history synchronization failed; using the local thread.', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   // --- helpers ---
   const fetchActiveKey = useCallback(async (userId) => {
@@ -351,6 +371,9 @@ export function useInbox() {
       timestamp: new Date(now).toISOString(),
     });
     setAiMessages((prev) => [...prev, sent]);
+    if (user?.id) {
+      await cacheAiHistoryItems(user.id, [sent]).catch(() => {});
+    }
 
     try {
       const response = await askAi(question);
@@ -366,6 +389,12 @@ export function useInbox() {
         timestamp: new Date().toISOString(),
       });
       setAiMessages((prev) => [...prev, received]);
+      if (user?.id) {
+        await cacheAiHistoryItems(user.id, [received]).catch(() => {});
+        await flushPendingAiHistory(user.id).catch((error) => {
+          console.warn('AI history will retry synchronization later.', error);
+        });
+      }
     } catch (error) {
       const received = makeThreadMessage({
         id: `ai-err-${Date.now()}`,
@@ -374,9 +403,13 @@ export function useInbox() {
         timestamp: new Date().toISOString(),
       });
       setAiMessages((prev) => [...prev, received]);
+      if (user?.id) {
+        await cacheAiHistoryItems(user.id, [{ ...received, remoteEligible: false }]).catch(() => {});
+        await flushPendingAiHistory(user.id).catch(() => {});
+      }
       throw error;
     }
-  }, []);
+  }, [user?.id]);
 
   const labelFor = (u) => u?.username || u?.name || `User ${u?.userId || ''}`;
 

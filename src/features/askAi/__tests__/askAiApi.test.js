@@ -8,6 +8,8 @@ import {
   rollbackAacRun,
   listAacRunEvents,
   streamAacRunEvents,
+  listAiHistory,
+  appendAiHistory,
 } from '../api/askAiApi';
 import { apiFetch } from '../../../utils/api';
 
@@ -94,6 +96,27 @@ describe('askAiApi AAC path', () => {
       body: {},
     });
     expect(apiFetch).toHaveBeenNthCalledWith(7, 'agent/aac/runs/44/events?afterId=91');
+  });
+
+  it('maps paginated AI history reads and idempotent append batches', async () => {
+    apiFetch.mockResolvedValue({ items: [] });
+
+    await listAiHistory({ after: 41, limit: 25 });
+    await listAiHistory({ before: 12 });
+    await appendAiHistory([
+      { clientId: 'ai-sent-1', role: 'user', content: 'hello', createdAtMs: 1 },
+    ]);
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, 'ai-history?after=41&limit=25');
+    expect(apiFetch).toHaveBeenNthCalledWith(2, 'ai-history?before=12&limit=50');
+    expect(apiFetch).toHaveBeenNthCalledWith(3, 'ai-history', {
+      method: 'POST',
+      body: {
+        items: [
+          { clientId: 'ai-sent-1', role: 'user', content: 'hello', createdAtMs: 1 },
+        ],
+      },
+    });
   });
 
   it('omits afterId when missing or invalid', async () => {
