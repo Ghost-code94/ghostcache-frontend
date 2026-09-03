@@ -51,4 +51,20 @@ describe('landing walkthrough carousel', () => {
     act(() => carousel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })));
     expect(activeVideoSource()).toBe('/tutorials/create-and-navigate-mind-maps.mp4');
   });
+
+  it('continues to the mind-map analysis walkthrough and wraps to the first video', () => {
+    const nextButton = container.querySelector('[aria-label="Next walkthrough"]');
+
+    act(() => nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    act(() => nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+    expect(activeVideoSource()).toBe('/tutorials/build-and-analyze-mind-maps.mp4');
+    expect(container.querySelector('.hero-tutorial__copy h2')?.textContent).toBe(
+      'Turn a mind map into insight'
+    );
+    expect(container.querySelector('.hero-tutorial__count')?.textContent).toContain('03 / 03');
+
+    act(() => nextButton.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(activeVideoSource()).toBe('/tutorials/create-and-navigate-mind-maps.mp4');
+  });
 });

@@ -13,12 +13,21 @@ const TUTORIALS = [
     description: 'Create a mind map, connect related thinking, and navigate the plan without losing the thread.',
     src: '/tutorials/create-and-navigate-mind-maps.mp4',
     label: 'How to create and navigate mind maps in GhostCache',
+    nextLabel: 'encrypted messaging',
   },
   {
     title: 'Send messages that stay private',
     description: 'See how to start a conversation and send end-to-end encrypted messages inside GhostCache.',
     src: '/tutorials/send-encrypted-messages.mp4',
     label: 'How to send encrypted messages in GhostCache',
+    nextLabel: 'mind-map analysis',
+  },
+  {
+    title: 'Turn a mind map into insight',
+    description: 'Build out a visual map, then use GhostCache analysis to uncover connections and shape clearer next steps.',
+    src: '/tutorials/build-and-analyze-mind-maps.mp4',
+    label: 'How to build and analyze mind maps in GhostCache',
+    nextLabel: 'mind-map navigation',
   },
 ];
 
@@ -117,7 +126,7 @@ export default function Hero() {
             </div>
             <div className="hero-tutorial__controls">
               <span className="hero-tutorial__swipe-hint" aria-hidden="true">
-                {activeTutorial === 0 ? 'Swipe left for encrypted messaging →' : '← Swipe right for mind maps'}
+                Swipe left for {tutorial.nextLabel} →
               </span>
               <div className="hero-tutorial__navigation">
                 <button
