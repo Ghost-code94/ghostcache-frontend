@@ -75,6 +75,7 @@ jobs:
         run: |
           npm run verify:no-public-sourcemaps
           npm run verify:public-discovery
+          npm run verify:security-headers
           test -s build/index.html
           test -s build/_headers
           test -s build/sitemap.xml
