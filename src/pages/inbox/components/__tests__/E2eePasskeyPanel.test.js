@@ -22,7 +22,7 @@ describe('messaging passkey and recovery controls', () => {
     vi.clearAllMocks();
     mocks.list.mockResolvedValue({ enabled: true, credentials: [] });
     mocks.supported.mockReturnValue(true);
-    mocks.recovery.mockResolvedValue({ version: 2, ownerUserId: '13', wc: { box: 'encrypted-only' } });
+    mocks.recovery.mockResolvedValue({ version: 2, ownerUserId: '13', keyId: 'key', wc: { box: 'encrypted-only' } });
     vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:encrypted-recovery'), revokeObjectURL: vi.fn() });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     container = document.createElement('div'); document.body.appendChild(container);
@@ -41,9 +41,24 @@ describe('messaging passkey and recovery controls', () => {
     await act(async () => { button('Download encrypted recovery file').click(); });
     expect(mocks.recovery).toHaveBeenCalledWith({ id: 13 });
     expect(button('Add passkey').disabled).toBe(false);
+    expect(container.textContent).toContain('Recovery saved for this messaging key');
     await act(async () => { button('Add passkey').click(); });
     expect(mocks.enroll).toHaveBeenCalledWith({ id: 13 }, 'My messaging passkey');
     expect(container.textContent).toContain('existing messaging key and passphrase are unchanged');
+  });
+
+  it('keeps enrollment enabled when the parent key probe catches up after recovery export', async () => {
+    const probe = vi.fn(async () => {});
+    await act(async () => {
+      root.render(<E2eePasskeyPanel onKeyChanged={probe} onLock={locked} keyId={null} />);
+    });
+    await act(async () => { button('Download encrypted recovery file').click(); });
+    expect(probe).toHaveBeenCalled();
+
+    await act(async () => {
+      root.render(<E2eePasskeyPanel onKeyChanged={probe} onLock={locked} keyId="key" />);
+    });
+    expect(button('Add passkey').disabled).toBe(false);
   });
 
   it('keeps recovery import available with passkeys disabled or discovery unavailable', async () => {

@@ -14,7 +14,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [recoverySaved, setRecoverySaved] = useState(false);
+  const [recoverySavedForKeyId, setRecoverySavedForKeyId] = useState(null);
   const [approvalCredentialId, setApprovalCredentialId] = useState('');
   const supported = supportsE2eePasskeys();
 
@@ -28,7 +28,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     let current = true;
     setEnabled(false);
     setCredentials([]);
-    setRecoverySaved(false);
+    setRecoverySavedForKeyId(null);
     if (user?.id) listE2eePasskeys().then((result) => {
       if (current) {
         setEnabled(result.enabled === true);
@@ -37,8 +37,6 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     }).catch(() => { /* The existing passphrase flow remains available. */ });
     return () => { current = false; };
   }, [user?.id]);
-
-  useEffect(() => { setRecoverySaved(false); }, [keyId]);
 
   const run = async (operation, success) => {
     if (busy) return;
@@ -63,7 +61,11 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     link.download = `ghostcache-e2ee-recovery-${user.id}.json`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setRecoverySaved(true);
+    // Use the key recorded in the exported backup rather than the keyId prop.
+    // The parent may still be completing its initial key probe; binding the
+    // prerequisite to that transient prop caused the following refresh to
+    // clear it and left Add passkey permanently disabled for some users.
+    setRecoverySavedForKeyId(String(backup.keyId || keyId || 'downloaded'));
   };
 
   return (
@@ -93,10 +95,12 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
       {enabled && <fieldset disabled={busy || !supported}>
         <legend>Add a messaging passkey</legend>
         <label>Name <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
-        <button type="button" disabled={!recoverySaved || !name.trim()} onClick={() => run(
+        <button type="button" disabled={!recoverySavedForKeyId || (keyId && recoverySavedForKeyId !== String(keyId)) || !name.trim()} onClick={() => run(
           () => enrollMessagingPasskey(user, name.trim()),
           'Messaging passkey added. Your existing messaging key and passphrase are unchanged.'
         )}>Add passkey</button>
+        {recoverySavedForKeyId && (!keyId || recoverySavedForKeyId === String(keyId)) &&
+          <p role="status">Recovery saved for this messaging key. You can now add a passkey.</p>}
         <p>Setup may ask you to approve two device prompts. Passkeys without encryption support (PRF) will not be activated.</p>
       </fieldset>}
       {credentials.length > 0 && (
