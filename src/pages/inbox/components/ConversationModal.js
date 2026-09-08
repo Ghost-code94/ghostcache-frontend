@@ -9,6 +9,7 @@ export default function ConversationModal({
   hasEncryptedInSelected,
   onChangeReply,
   onDecrypt,
+  onDecryptWithPassphrase,
   onSend,
   onClose,
 }) {
@@ -54,6 +55,11 @@ export default function ConversationModal({
               disabled={isDecrypting || isSending}
             >
               {isDecrypting ? 'Decrypting...' : 'Decrypt'}
+            </button>
+          )}
+          {!isAi && hasEncryptedInSelected && onDecryptWithPassphrase && (
+            <button className="decrypt-button" onClick={onDecryptWithPassphrase} disabled={isDecrypting || isSending}>
+              Use encryption passphrase
             </button>
           )}
           <button className="send-reply-button" onClick={onSend} disabled={isSending}>

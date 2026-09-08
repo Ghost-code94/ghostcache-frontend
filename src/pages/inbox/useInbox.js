@@ -19,6 +19,7 @@ import {
   ensureMessagingKey,
   getLocalMessagingKeyStatus,
   getUnlockedPrivateKey,
+  lockPrivateKey,
   replaceMessagingKey,
   restoreMessagingKeyBackup,
 } from '../../crypto/e2eeKeys';
@@ -90,6 +91,7 @@ export function useInbox() {
   const [e2eeState, setE2EEState] = useState('checking');
 
   const touchStartX = useRef(null);
+  const decryptEpoch = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useContext(AuthContext);
@@ -278,17 +280,18 @@ export function useInbox() {
     return selectedUser.messages.some((m) => isEncryptedMsg(m) && m.type === 'received');
   }, [selectedUser]);
 
-  const handleDecryptSelected = useCallback(async () => {
+  const handleDecryptSelected = useCallback(async ({ method = 'auto' } = {}) => {
     if (!selectedUser) return;
     if (!PREFER_E2EE) {
       notify.info('decrypt-disabled', 'E2EE is disabled in this environment.');
       return;
     }
     setIsDecrypting(true);
+    const attempt = ++decryptEpoch.current;
     try {
+      const mySk = await getUnlockedPrivateKey(user, { method });
       const localStatus = await getLocalMessagingKeyStatus(user);
       const localKeyId = localStatus.localKeyId || myLocalKeyId;
-      const mySk = await getUnlockedPrivateKey(user);
       const targetIds = new Set(selectedUser.messages.map((m) => m.id));
       const decryptedById = {};
       let decryptedCount = 0;
@@ -325,6 +328,7 @@ export function useInbox() {
         })
       );
 
+      if (attempt !== decryptEpoch.current) return;
       setMergedMessages((prev) =>
         prev.map((m) => (
           Object.prototype.hasOwnProperty.call(decryptedById, m.id)
@@ -357,6 +361,31 @@ export function useInbox() {
       setIsDecrypting(false);
     }
   }, [selectedUser, encryptedMerged, myLocalKeyId, user]);
+
+  const handleLockMessages = useCallback(() => {
+    decryptEpoch.current += 1;
+    lockPrivateKey();
+    setMergedMessages(encryptedMerged.map((message) => isEncryptedMsg(message)
+      ? { ...message, content: '[Encrypted message]' } : message));
+  }, [encryptedMerged]);
+
+  useEffect(() => {
+    let timer;
+    const refreshLockTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(handleLockMessages, 5 * 60 * 1000);
+    };
+    refreshLockTimer();
+    window.addEventListener('pointerdown', refreshLockTimer, { passive: true });
+    window.addEventListener('keydown', refreshLockTimer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', refreshLockTimer);
+      window.removeEventListener('keydown', refreshLockTimer);
+      decryptEpoch.current += 1;
+      lockPrivateKey();
+    };
+  }, [handleLockMessages, user?.id]);
 
   const sendPlaintext = useCallback(async (recipientId, content) => {
     await apiFetch('messages/send', { method: 'POST', body: { recipientId, content } });
@@ -670,6 +699,9 @@ export function useInbox() {
     handleExportBackup,
     handleImportBackup,
     handleDecryptSelected,
+    handleLockMessages,
+    probeSelfKey,
+    myLocalKeyId,
     // states (optional to wire buttons)
     isDecrypting,
     isImporting,

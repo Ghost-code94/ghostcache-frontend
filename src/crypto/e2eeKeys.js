@@ -1,4 +1,4 @@
-// Passphrase-protected E2EE key management.
+// Account-bound E2EE key management with passphrase and optional passkey unlock.
 //
 // Local state is account-bound and kept in IndexedDB. New keys use WebCrypto
 // PBKDF2 + AES-GCM. Legacy cloud backups that used libsodium Argon2id remain
@@ -6,13 +6,15 @@
 
 import sodium from 'libsodium-wrappers';
 
-import { idbDel, idbGet, idbSet, requestPersistentQuota } from './persist.js';
+import { idbDel, idbGet, idbSet, idbWriteGuarded, requestPersistentQuota } from './persist.js';
 import { apiFetch } from '../utils/api';
+import { enrollE2eePasskey, unlockE2eePasskey, removeE2eePasskey } from './passkeyPrf';
 
 const KEY_ALGO = 'x25519-xsalsa20poly1305';
 const IDB_PUB = 'e2ee:pub';
 const E2EE_OWNER_KEY = 'e2ee:ownerUserId';
 const STORAGE_OWNER_KEY = 'gc:storageOwner:v1';
+const PASSKEY_METADATA = 'e2ee:passkey:v1';
 
 const SODIUM_KEYS = {
   BOX: 'e2ee:skpw:box',
@@ -29,6 +31,7 @@ const WEBCRYPTO_KEYS = {
 
 const MATERIAL_KEYS = [
   IDB_PUB,
+  PASSKEY_METADATA,
   SODIUM_KEYS.BOX,
   SODIUM_KEYS.NONCE,
   SODIUM_KEYS.SALT,
@@ -42,6 +45,19 @@ const te = new TextEncoder();
 let cachedPrivateKey = null;
 let cachedPrivateKeyId = null;
 let cachedOwnerUserId = null;
+let keyOperationEpoch = 0;
+
+function passkeyOperationGuard(user) {
+  const owner = normalizeUserId(user);
+  const epoch = keyOperationEpoch;
+  const assertCurrent = () => {
+    if (!owner || localStorageGet(STORAGE_OWNER_KEY) !== owner || keyOperationEpoch !== epoch) {
+      throw e2eeError('KEY_OPERATION_CANCELLED', 'The account or E2EE lock state changed. Retry from the signed-in account.');
+    }
+  };
+  assertCurrent();
+  return assertCurrent;
+}
 
 function e2eeError(code, message, cause) {
   const error = new Error(message);
@@ -209,7 +225,7 @@ export async function initKeyStorage() {
   await migrateLocalStorageToIDB().catch(() => {});
 }
 
-async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawPrivateKey, passphrase) {
+async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawPrivateKey, passphrase, assertCurrent) {
   if (!(rawPrivateKey instanceof Uint8Array)) {
     throw e2eeError('INVALID_PRIVATE_KEY', 'rawPrivateKey must be a Uint8Array.');
   }
@@ -240,12 +256,12 @@ async function wrapAndStorePrivateKeyWithPassphrase_WebCrypto(rawPrivateKey, pas
     rawPrivateKey
   );
 
-  await Promise.all([
-    idbSet(WEBCRYPTO_KEYS.BOX, toB64(new Uint8Array(encrypted))),
-    idbSet(WEBCRYPTO_KEYS.IV, toB64(iv)),
-    idbSet(WEBCRYPTO_KEYS.SALT, toB64(salt)),
-    idbSet(WEBCRYPTO_KEYS.ITER, String(iterations)),
-  ]);
+  await idbWriteGuarded({
+    [WEBCRYPTO_KEYS.BOX]: toB64(new Uint8Array(encrypted)),
+    [WEBCRYPTO_KEYS.IV]: toB64(iv),
+    [WEBCRYPTO_KEYS.SALT]: toB64(salt),
+    [WEBCRYPTO_KEYS.ITER]: String(iterations),
+  }, assertCurrent);
 }
 
 async function unlockPrivateKeyWithPassphrase_WebCrypto(passphrase) {
@@ -366,7 +382,6 @@ export async function getLocalMessagingKeyStatus(user) {
   const ownerUserId = safelyClaimLegacyOwner(currentUserId, material);
   const hasSodiumPrivateKey = hasCompleteSodiumMaterial(material);
   const hasWebCryptoPrivateKey = hasCompleteWebCryptoMaterial(material);
-  const hasPrivateKey = hasSodiumPrivateKey || hasWebCryptoPrivateKey;
   const publicKeyB64 = material[IDB_PUB] || null;
   let localKeyId = null;
   let publicKeyValid = false;
@@ -381,6 +396,9 @@ export async function getLocalMessagingKeyStatus(user) {
   }
 
   const ownerMatches = !currentUserId || ownerUserId === currentUserId;
+  const passkey = material[PASSKEY_METADATA];
+  const hasPasskeyPrivateKey = !!(passkey?.credentialId && passkey.keyId === localKeyId && passkey.ownerUserId === ownerUserId);
+  const hasPrivateKey = hasSodiumPrivateKey || hasWebCryptoPrivateKey || hasPasskeyPrivateKey;
   const localReady = publicKeyValid && hasPrivateKey && ownerMatches;
   return {
     currentUserId,
@@ -391,6 +409,7 @@ export async function getLocalMessagingKeyStatus(user) {
     localKeyId,
     hasSodiumPrivateKey,
     hasWebCryptoPrivateKey,
+    hasPasskeyPrivateKey,
     hasPrivateKey,
     hasAnyMaterial: hasAnyMaterial(material),
     localReady,
@@ -406,12 +425,12 @@ function cachePrivateKey(rawPrivateKey, keyId, ownerUserId) {
 }
 
 /** Unlock and verify the account-bound local private key with one prompt. */
-export async function getUnlockedPrivateKey(user) {
+export async function getUnlockedPrivateKey(user, { method = 'auto' } = {}) {
   const status = await getLocalMessagingKeyStatus(user);
   if (!status.hasPrivateKey || !status.publicKeyB64) {
     throw e2eeError(
       'NO_STORED_KEY',
-      'No complete E2EE key is stored on this device. Import your cloud backup or generate a key.'
+      'No complete E2EE key is stored on this device. Unlock with a messaging passkey or import your recovery file or cloud backup.'
     );
   }
   if (!status.ownerMatches) {
@@ -422,7 +441,7 @@ export async function getUnlockedPrivateKey(user) {
   }
 
   if (
-    cachedPrivateKey &&
+    method === 'auto' && cachedPrivateKey &&
     cachedPrivateKeyId === status.localKeyId &&
     cachedOwnerUserId === status.ownerUserId
   ) {
@@ -431,6 +450,14 @@ export async function getUnlockedPrivateKey(user) {
   }
 
   lockPrivateKey();
+  if (method !== 'passphrase' && status.hasPasskeyPrivateKey) {
+    const passkey = await idbGet(PASSKEY_METADATA);
+    return unlockMessagingKeyWithPasskey(user, passkey.credentialId);
+  }
+  if (!status.hasSodiumPrivateKey && !status.hasWebCryptoPrivateKey) {
+    throw e2eeError('NO_PASSPHRASE_KEY', 'Import your passphrase-protected recovery file or use your E2EE passkey.');
+  }
+  const unlockEpoch = keyOperationEpoch;
   const passphrase = await promptForPassphrase({ confirmNew: false });
   const candidates = [];
 
@@ -446,9 +473,13 @@ export async function getUnlockedPrivateKey(user) {
   for (const unlock of candidates) {
     try {
       const rawPrivateKey = await unlock();
-      await validatePrivateKey(rawPrivateKey, status.publicKeyB64);
-      return cachePrivateKey(rawPrivateKey, status.localKeyId, status.ownerUserId);
+      try {
+        await validatePrivateKey(rawPrivateKey, status.publicKeyB64);
+        if (keyOperationEpoch !== unlockEpoch) throw e2eeError('KEY_OPERATION_CANCELLED', 'The E2EE lock state changed; retry unlock.');
+        return cachePrivateKey(rawPrivateKey, status.localKeyId, status.ownerUserId);
+      } finally { rawPrivateKey.fill(0); }
     } catch (failure) {
+      if (failure?.code === 'KEY_OPERATION_CANCELLED') throw failure;
       lastFailure = failure;
       if (failure?.code === 'KEY_MATERIAL_MISMATCH') sawKeyMismatch = true;
     }
@@ -462,6 +493,57 @@ export async function getUnlockedPrivateKey(user) {
     );
   }
   throw e2eeError('BAD_PASSPHRASE', 'The E2EE passphrase is incorrect.', lastFailure);
+}
+
+/** Enroll against the existing receive key. Never publish or rotate a key here. */
+export async function enrollMessagingPasskey(user, name) {
+  const raw = new Uint8Array(await getUnlockedPrivateKey(user));
+  try {
+    const assertCurrent = passkeyOperationGuard(user);
+    const status = await getLocalMessagingKeyStatus(user);
+    assertCurrent();
+    const metadata = await enrollE2eePasskey({
+      userId: status.currentUserId, keyId: status.localKeyId, pub: status.publicKeyB64,
+      rawPrivateKey: raw, name, assertCurrent,
+    });
+    assertCurrent();
+    await idbWriteGuarded({ [PASSKEY_METADATA]: metadata }, assertCurrent);
+    assertCurrent();
+    return metadata;
+  } finally { raw.fill(0); }
+}
+
+/** Restore only the client key; no messaging-key activation or login issuance. */
+export async function unlockMessagingKeyWithPasskey(user, credentialId) {
+  const assertCurrent = passkeyOperationGuard(user);
+  const status = await getLocalMessagingKeyStatus(user);
+  const { rawPrivateKey, envelope } = await unlockE2eePasskey(credentialId, normalizeUserId(user), assertCurrent);
+  try {
+    assertCurrent();
+    await validatePrivateKey(rawPrivateKey, envelope.pub);
+    if (await keyIdForPublicKey(envelope.pub) !== envelope.keyId) throw e2eeError('KEY_MATERIAL_MISMATCH', 'Passkey key fingerprint mismatch.');
+    // Do not silently destroy a different locally-held key or its recovery method.
+    if (status.hasAnyMaterial && (!status.ownerMatches || (status.localKeyId && status.localKeyId !== envelope.keyId))) {
+      throw e2eeError('KEY_MATERIAL_MISMATCH', 'A different messaging key is stored locally. Keep its recovery file before switching keys.');
+    }
+    assertCurrent();
+    await idbWriteGuarded({
+      [IDB_PUB]: envelope.pub,
+      [PASSKEY_METADATA]: { credentialId, keyId: envelope.keyId, ownerUserId: envelope.ownerUserId },
+    }, assertCurrent);
+    assertCurrent();
+    setOwnerUserId(envelope.ownerUserId);
+    return cachePrivateKey(rawPrivateKey, envelope.keyId, envelope.ownerUserId);
+  } finally { rawPrivateKey.fill(0); }
+}
+
+export async function removeMessagingPasskey(user, credentialId, authorizingCredentialId = credentialId) {
+  const assertCurrent = passkeyOperationGuard(user);
+  await removeE2eePasskey(credentialId, assertCurrent, authorizingCredentialId);
+  assertCurrent();
+  const local = await idbGet(PASSKEY_METADATA);
+  if (local?.credentialId === credentialId) await idbWriteGuarded({ [PASSKEY_METADATA]: null }, assertCurrent);
+  lockPrivateKey();
 }
 
 /**
@@ -698,6 +780,9 @@ export async function createMessagingKeyBackup(user) {
   // backup that could otherwise be discovered as corrupt only during recovery.
   await getUnlockedPrivateKey(user);
   const material = await readMaterial();
+  if (!hasCompleteSodiumMaterial(material) && !hasCompleteWebCryptoMaterial(material)) {
+    throw e2eeError('NO_PASSPHRASE_BACKUP', 'This device was unlocked with a passkey. Create a recovery file first to set its recovery passphrase.');
+  }
   const payload = {
     version: 2,
     createdAt: new Date().toISOString(),
@@ -725,8 +810,29 @@ export async function createMessagingKeyBackup(user) {
   return payload;
 }
 
+/** Portable encrypted recovery, independent of paid cloud-backup entitlement. */
+export async function createMessagingKeyRecovery(user) {
+  const local = await getLocalMessagingKeyStatus(user);
+  // Recovery export is also an explicit passphrase fallback when PRF/the API
+  // is unavailable, and proves the user knows the exported file's passphrase.
+  const method = local.hasSodiumPrivateKey || local.hasWebCryptoPrivateKey ? 'passphrase' : 'auto';
+  const raw = new Uint8Array(await getUnlockedPrivateKey(user, { method }));
+  try {
+    const assertCurrent = passkeyOperationGuard(user);
+    const status = await getLocalMessagingKeyStatus(user);
+    if (!status.hasSodiumPrivateKey && !status.hasWebCryptoPrivateKey) {
+      const passphrase = await promptForPassphrase({ confirmNew: true });
+      assertCurrent();
+      await wrapAndStorePrivateKeyWithPassphrase_WebCrypto(raw, passphrase, assertCurrent);
+    }
+    assertCurrent();
+    return createMessagingKeyBackup(user);
+  } finally { raw.fill(0); }
+}
+
 /** Wipe the in-memory private key (for logout, import, account switch, or idle). */
 export function lockPrivateKey() {
+  keyOperationEpoch += 1;
   if (cachedPrivateKey?.fill) {
     try { cachedPrivateKey.fill(0); } catch {}
   }

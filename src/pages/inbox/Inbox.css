@@ -554,3 +554,18 @@ html {
     height: 32px;
   }
 }
+.e2ee-passkey-panel {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #64748b;
+  border-radius: 12px;
+}
+.e2ee-passkey-panel h2 { font-size: 1.1rem; }
+.e2ee-passkey-panel fieldset { margin: 0.75rem 0; padding: 0.75rem; min-width: 0; }
+.e2ee-passkey-panel button, .e2ee-passkey-panel input { margin: 0.3rem; max-width: 100%; }
+.e2ee-passkey-panel button { padding: 0.5rem 0.75rem; cursor: pointer; }
+.e2ee-passkey-panel button:disabled { cursor: not-allowed; opacity: 0.6; }
+.e2ee-recovery-import { display: block; margin-top: 0.75rem; }
+.e2ee-passkey-list { padding-left: 1.25rem; }
+.e2ee-passkey-list li { margin: 0.5rem 0; overflow-wrap: anywhere; }
+.e2ee-passkey-panel [role="alert"] { color: #f87171; }

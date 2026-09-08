@@ -45,6 +45,26 @@ export async function idbDel(key) {
   });
 }
 
+/** Account/lock guard runs after opening IndexedDB, immediately before the
+ * atomic write. A late WebAuthn result cannot repopulate storage after logout. */
+export async function idbWriteGuarded(entries, assertCurrent = () => {}) {
+  const db = await openDB();
+  try {
+    assertCurrent();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      for (const [key, value] of Object.entries(entries)) {
+        if (value == null) store.delete(key);
+        else store.put(value, key);
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('E2EE storage write aborted.'));
+    });
+  } finally { db.close(); }
+}
+
 // Ask the browser for eviction-resistant storage (Chrome/Edge/Firefox)
 export async function requestPersistentQuota() {
   if (!('storage' in navigator) || !('persist' in navigator.storage)) return false;

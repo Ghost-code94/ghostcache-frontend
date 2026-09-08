@@ -9,6 +9,7 @@ import Loading from './components/Loading';
 import EmptyState from './components/EmptyState';
 import ConversationList from './components/ConversationList';
 import ConversationModal from './components/ConversationModal';
+import E2eePasskeyPanel from './components/E2eePasskeyPanel';
 
 const E2EE_STATUS = {
   ready: {
@@ -25,7 +26,7 @@ const E2EE_STATUS = {
   },
   'server-only': {
     color: '#f59e0b',
-    text: 'Import the matching E2EE key to decrypt messages on this device',
+    text: 'Unlock with a messaging passkey or import the matching E2EE key',
   },
   missing: {
     color: '#f59e0b',
@@ -98,6 +99,8 @@ export default function Inbox() {
         </div>
       </div>
 
+      <E2eePasskeyPanel onKeyChanged={state.probeSelfKey} onLock={state.handleLockMessages} keyId={state.myLocalKeyId} />
+
       {state.isLoading ? (
         <Loading />
       ) : state.groupedMessages.length === 0 ? (
@@ -124,6 +127,7 @@ export default function Inbox() {
           hasEncryptedInSelected={state.hasEncryptedInSelected}
           onChangeReply={state.setReplyText}
           onDecrypt={state.handleDecryptSelected}
+          onDecryptWithPassphrase={() => state.handleDecryptSelected({ method: 'passphrase' })}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
         />
