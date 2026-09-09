@@ -9,7 +9,7 @@ import Loading from './components/Loading';
 import EmptyState from './components/EmptyState';
 import ConversationList from './components/ConversationList';
 import ConversationModal from './components/ConversationModal';
-import E2eePasskeyPanel from './components/E2eePasskeyPanel';
+import E2eePasskeyPanel from '../../components/e2ee/MessagingPasskeyPanel';
 
 const E2EE_STATUS = {
   ready: {
@@ -60,46 +60,17 @@ export default function Inbox() {
 
         {/* ✅ GhostCache “metal” action buttons (responsive) */}
         <div className="inbox-actions">
-          {/* Import */}
-          <button
-            onClick={state.handleImportBackup}
-            disabled={state.isImporting}
-            aria-busy={state.isImporting}
-            className="gc-metal-btn gc-metal-import"
-            title="Fetch encrypted key backup from cloud"
-          >
-            {state.isImporting ? 'Importing…' : 'Import from Cloud'}
-          </button>
-
-          {/* Export */}
-          <button
-            onClick={state.handleExportBackup}
-            disabled={state.isExporting}
-            aria-busy={state.isExporting}
-            className="gc-metal-btn gc-metal-export"
-            title="Upload encrypted key backup to cloud"
-          >
-            {state.isExporting ? 'Exporting…' : 'Export to Cloud'}
-          </button>
-
-          {/* Generate key (shorter label avoids ugly mobile wraps) */}
           <button
             onClick={state.handleGenerateKey}
-            disabled={state.isKeyBusy}
-            aria-busy={state.isKeyBusy}
             className="gc-metal-btn gc-metal-generate"
-            title="Generate and publish your E2EE key"
+            title="Manage messaging passkeys and email recovery"
           >
-            {state.isKeyBusy
-              ? 'Generating…'
-              : state.e2eeState === 'mismatch'
-                ? 'Start Fresh'
-                : 'Generate Key'}
+            {state.selfE2EEReady ? 'Messaging settings' : 'Set up encrypted messages'}
           </button>
         </div>
       </div>
 
-      <E2eePasskeyPanel onKeyChanged={state.probeSelfKey} onLock={state.handleLockMessages} keyId={state.myLocalKeyId} />
+      <E2eePasskeyPanel onKeyChanged={state.probeSelfKey} onLock={state.handleLockMessages} openRequest={state.messagingSetupRequest} />
 
       {state.isLoading ? (
         <Loading />
@@ -127,7 +98,7 @@ export default function Inbox() {
           hasEncryptedInSelected={state.hasEncryptedInSelected}
           onChangeReply={state.setReplyText}
           onDecrypt={state.handleDecryptSelected}
-          onDecryptWithPassphrase={() => state.handleDecryptSelected({ method: 'passphrase' })}
+          onDecryptWithPassphrase={state.hasLegacyPassphrase ? () => state.handleDecryptSelected({ method: 'passphrase' }) : undefined}
           onSend={state.handleReplySend}
           onClose={state.closeModal}
         />

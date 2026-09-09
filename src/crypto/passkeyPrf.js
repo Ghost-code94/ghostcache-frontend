@@ -49,9 +49,9 @@ function post(path, body) {
 
 export const listE2eePasskeys = () => apiFetch('e2ee/passkeys', { suppressAuthToast: true });
 
-export async function enrollE2eePasskey({ userId, keyId, pub, rawPrivateKey, name, assertCurrent = () => {} }) {
+export async function enrollE2eePasskey({ userId, keyId, pub, rawPrivateKey, name, recovery, assertCurrent = () => {} }) {
   requireSupport();
-  const options = await post('register/options', { keyId });
+  const options = await post('register/options', { keyId, publicKey: pub });
   assertCurrent();
   const credential = await navigator.credentials.create({ publicKey: credentialOptions(options.publicKey, true) });
   if (!credential) throw new Error('Passkey enrollment cancelled.');
@@ -77,11 +77,24 @@ export async function enrollE2eePasskey({ userId, keyId, pub, rawPrivateKey, nam
     assertCurrent();
     const result = await post('register/finish', {
       requestId: options.requestId, credential: publicCredential(credential), proof: publicCredential(proof), envelope, name,
+      ...(recovery ? { recovery } : {}),
     });
     assertCurrent();
     if (result.credentialId !== credential.id || result.keyId !== keyId) throw new Error('Passkey enrollment response mismatch.');
-    return { credentialId: credential.id, keyId, ownerUserId: String(userId) };
+    return { credentialId: credential.id, keyId, ownerUserId: String(userId), recoveryEmailSent: result.recoveryEmailSent === true };
   } finally { prf.fill(0); }
+}
+
+export async function emailE2eeRecovery(credentialId, recovery, assertCurrent) {
+  requireSupport();
+  const options = await post('email-recovery/options', { credentialId });
+  assertCurrent();
+  const credential = await navigator.credentials.get({ publicKey: credentialOptions(options.publicKey) });
+  if (!credential || credential.id !== credentialId) throw new Error('Recovery email cancelled.');
+  assertCurrent();
+  const result = await post('email-recovery/finish', { requestId: options.requestId, credential: publicCredential(credential), recovery });
+  assertCurrent();
+  return result;
 }
 
 export async function unlockE2eePasskey(credentialId, userId, assertCurrent = () => {}) {

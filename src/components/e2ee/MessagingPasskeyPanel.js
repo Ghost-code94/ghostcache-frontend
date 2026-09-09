@@ -1,15 +1,18 @@
-import React, { useCallback, useContext, useEffect, useId, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, KeyRound } from 'lucide-react';
-import { AuthContext } from '../../../context/AuthContext';
-import { listE2eePasskeys, supportsE2eePasskeys } from '../../../crypto/passkeyPrf';
+import { AuthContext } from '../../context/AuthContext';
+import { listE2eePasskeys, supportsE2eePasskeys } from '../../crypto/passkeyPrf';
+import './MessagingPasskeyPanel.css';
 import {
-  createMessagingKeyRecovery, enrollMessagingPasskey, getLocalMessagingKeyStatus, removeMessagingPasskey,
-  restoreMessagingKeyBackup, unlockMessagingKeyWithPasskey,
-} from '../../../crypto/e2eeKeys';
+  createMessagingKeyRecovery, setupMessagingPasskey, removeMessagingPasskey,
+  restoreMessagingKeyBackup, unlockMessagingKeyWithPasskey, emailMessagingRecovery, recoverMessagingKeyWithCode,
+} from '../../crypto/e2eeKeys';
+import { apiFetch } from '../../utils/api';
 
-export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
+export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0 }) {
   const { user } = useContext(AuthContext);
   const panelId = useId();
+  const accountEpoch = useRef(0);
   const [expanded, setExpanded] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [credentials, setCredentials] = useState([]);
@@ -17,44 +20,66 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [recoverySavedForKeyId, setRecoverySavedForKeyId] = useState(null);
+  const [passkeyFirst, setPasskeyFirst] = useState(false);
+  const [recoveryAvailable, setRecoveryAvailable] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [approvalCredentialId, setApprovalCredentialId] = useState('');
   const supported = supportsE2eePasskeys();
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (epoch) => {
     const result = await listE2eePasskeys();
+    if (epoch !== accountEpoch.current) return;
     setEnabled(result.enabled === true);
+    setPasskeyFirst(result.passkeyFirstEnabled === true);
+    setRecoveryAvailable(result.recoveryAvailable === true);
     setCredentials(result.credentials || []);
   }, []);
 
   useEffect(() => {
     let current = true;
+    accountEpoch.current += 1;
+    setBusy(false);
+    setError('');
+    setMessage('');
+    setApprovalCredentialId('');
+    setName('My messaging passkey');
     setEnabled(false);
     setExpanded(false);
     setCredentials([]);
-    setRecoverySavedForKeyId(null);
+    setRecoveryCode('');
+    setPasskeyFirst(false);
+    setRecoveryAvailable(false);
     if (user?.id) listE2eePasskeys().then((result) => {
       if (current) {
         setEnabled(result.enabled === true);
+        setPasskeyFirst(result.passkeyFirstEnabled === true);
+        setRecoveryAvailable(result.recoveryAvailable === true);
         setCredentials(result.credentials || []);
       }
     }).catch(() => { /* The existing passphrase flow remains available. */ });
-    return () => { current = false; };
+    return () => { current = false; accountEpoch.current += 1; };
   }, [user?.id]);
+
+  useEffect(() => { if (openRequest) setExpanded(true); }, [openRequest]);
 
   const run = async (operation, success) => {
     if (busy) return;
+    const epoch = accountEpoch.current;
     setBusy(true); setError(''); setMessage('');
     try {
       const result = await operation();
+      if (epoch !== accountEpoch.current) return;
       await onKeyChanged();
-      await refresh().catch(() => {});
+      if (epoch !== accountEpoch.current) return;
+      await refresh(epoch).catch(() => {});
+      if (epoch !== accountEpoch.current) return;
       setMessage(typeof success === 'function' ? success(result) : success);
     } catch (failure) {
+      if (epoch !== accountEpoch.current) return;
       setError(failure?.name === 'NotAllowedError'
         ? 'The device prompt was cancelled, timed out, or is unavailable. Your messaging key is unchanged.'
         : failure?.message || 'Unable to complete the E2EE passkey operation.');
-    } finally { setBusy(false); }
+    } finally { if (epoch === accountEpoch.current) setBusy(false); }
   };
 
   const downloadRecovery = async () => {
@@ -68,49 +93,34 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     link.download = `ghostcache-e2ee-recovery-${user.id}.json`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    // Use the key recorded in the exported backup rather than the keyId prop.
-    // The parent may still be completing its initial key probe; binding the
-    // prerequisite to that transient prop caused the following refresh to
-    // clear it and left Add passkey permanently disabled for some users.
-    setRecoverySavedForKeyId(String(backup.keyId));
   };
 
   const addPasskey = () => run(async () => {
     if (!supportsE2eePasskeys()) {
-      throw new Error('Passkeys are unavailable in this browser. Open GhostCache over HTTPS in your device’s browser, or use your encryption passphrase or recovery file.');
+      throw new Error('Passkeys are unavailable in this browser. Open GhostCache over HTTPS in your device’s browser, or recover an existing key with your emailed code or previous backup.');
     }
     if (!name.trim()) throw new Error('Enter a name for your messaging passkey.');
-    // Read the actual key at click time: the parent probe may still be loading,
-    // or another key operation may have changed the key since the last render.
-    const local = await getLocalMessagingKeyStatus(user);
-    if (!local.localReady || !local.localKeyId) {
-      throw new Error('Set up your messaging key first: use Generate Key above, import a backup, or unlock an existing messaging passkey.');
-    }
-    if (recoverySavedForKeyId !== String(local.localKeyId)) {
-      await downloadRecovery();
-      // Require another click after the download so the user can save the file
-      // and the device ceremony starts as a separate user action.
-      return false;
-    }
-    await enrollMessagingPasskey(user, name.trim());
-    return true;
-  }, (enrolled) => enrolled
-    ? 'Messaging passkey added. Your existing messaging key and passphrase are unchanged.'
-    : 'Recovery file downloaded. Save it and keep its encryption passphrase safe, then click Add passkey again to continue.');
+    if (!passkeyFirst) throw new Error('Passkey setup is being updated. Please try again shortly.');
+    return setupMessagingPasskey(user, name.trim());
+  }, (result) => result.recoveryAvailable
+    ? 'Your messaging passkey is ready. Your recovery code is in your account email.'
+    : 'Your passkey is ready, but the recovery email could not be sent. Use Email recovery code below to retry.');
 
   const title = enabled ? 'Messaging passkeys' : 'Messaging key recovery';
   const summary = busy ? 'An action is in progress. Open to view setup.'
     : error ? 'An action needs your attention. Open to review.'
       : credentials.length > 0
-        ? `${credentials.length} ${credentials.length === 1 ? 'passkey' : 'passkeys'} added · Manage access & recovery`
-        : 'Keep access to your encrypted messages. Take a moment to set up recovery.';
+        ? passkeyFirst && !recoveryAvailable
+          ? 'Your passkey is ready · Email your recovery code to finish setup'
+          : `${credentials.length} ${credentials.length === 1 ? 'passkey' : 'passkeys'} added · Manage access & recovery`
+        : 'Set up encrypted messages with your device. Recovery goes to your email.';
 
   return (
     <section className="e2ee-passkey-panel" aria-label="E2EE messaging keys" data-expanded={expanded}>
       <h2 className="e2ee-passkey-heading">
         <button type="button" className="e2ee-passkey-toggle" aria-expanded={expanded}
           aria-controls={panelId} aria-labelledby={`${panelId}-title`} aria-describedby={`${panelId}-summary`}
-          onClick={() => setExpanded((value) => !value)}>
+          onClick={() => { setRecoveryCode(''); setExpanded((value) => !value); }}>
           <span className="e2ee-passkey-emblem" aria-hidden="true"><KeyRound size={20} strokeWidth={1.7} /></span>
           <span className="e2ee-passkey-preview">
             <span className="e2ee-passkey-title-row">
@@ -128,10 +138,42 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
       <div id={panelId} className="e2ee-passkey-content" hidden={!expanded} aria-busy={busy}>
       <p>{enabled ? 'Unlock encrypted messages with your device. This does not change how you sign in.'
         : 'Keep a portable encrypted copy of your messaging key. Your sign-in password does not recover encrypted messages.'}</p>
-      {enabled && !supported && <p role="status">Passkey unlock is unavailable in this browser. Use your encryption passphrase or recovery file.</p>}
+      {enabled && !supported && <p role="status">Passkey unlock is unavailable in this browser. Recover an existing key with your emailed code or previous backup, or use a PRF-capable device browser for setup.</p>}
+      {enabled && <fieldset disabled={busy}>
+        <legend>{credentials.length ? 'Add another passkey' : 'Set up encrypted messages'}</legend>
+        <p>Approve your device’s passkey prompts. We’ll email a recovery code to your verified account email. No new encryption passphrase is needed.</p>
+        <p>Keep your email account secure: someone with your recovery code and encrypted backup can recover your messages.</p>
+        <label>Name <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
+        <button type="button" onClick={addPasskey}>{credentials.length ? 'Add passkey' : 'Set up with a passkey'}</button>
+        {!passkeyFirst && <p role="status">Passkey setup is being updated. Existing passkeys and recovery files still work.</p>}
+      </fieldset>}
+      {passkeyFirst && <fieldset disabled={busy}>
+        <legend>Email recovery</legend>
+        <p>{recoveryAvailable ? 'A recovery code has been sent for your current messaging key.' : 'Keep access if you lose your device. Setup emails your recovery code automatically.'}</p>
+        {credentials.length > 0 && <button type="button" onClick={() => {
+          if (recoveryAvailable && !window.confirm('Email a replacement recovery code? The previous email code for this key will stop working after this succeeds.')) return;
+          const approval = credentials.find((item) => item.credentialId === approvalCredentialId) || credentials[0];
+          run(() => emailMessagingRecovery(user, approval.credentialId), 'Recovery code sent to your verified account email. Keep it safe.');
+        }}>{recoveryAvailable ? 'Email replacement code' : 'Email recovery code'}</button>}
+        <label className="e2ee-recovery-import">Recovery code from your email
+          <input type="password" autoComplete="off" spellCheck={false} value={recoveryCode} placeholder="Paste your complete recovery code"
+            onChange={(event) => setRecoveryCode(event.target.value)} />
+        </label>
+        <button type="button" onClick={() => run(async () => {
+          const code = recoveryCode;
+          setRecoveryCode('');
+          await recoverMessagingKeyWithCode(user, code);
+        }, 'Messaging key recovered. Add a passkey on this device to keep access convenient.')}>Recover with email code</button>
+      </fieldset>}
+      <details className="e2ee-legacy-recovery">
+        <summary>Previous passphrase & backup options</summary>
       <fieldset disabled={busy}>
-        <legend>Recovery</legend>
-        <p>Save an encrypted recovery file before adding a passkey. Keep the file and its encryption passphrase safe; your login password cannot recover messages.</p>
+        <legend>Previous backups</legend>
+        <p>Already used an encryption passphrase? Keep your existing key: setup may ask for that passphrase once. You can also import an older backup here.</p>
+        <button type="button" onClick={() => run(async () => {
+          const backup = await apiFetch('e2ee/backup');
+          await restoreMessagingKeyBackup(backup, user);
+        }, 'Previous messaging key restored. You can now add a passkey.')}>Import previous cloud backup</button>
         <button type="button" onClick={() => run(downloadRecovery, 'Recovery file downloaded. Keep it and your encryption passphrase safe.')}>Download encrypted recovery file</button>
         <label className="e2ee-recovery-import">
           Import recovery file
@@ -147,18 +189,10 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
           }} />
         </label>
       </fieldset>
-      {enabled && <fieldset disabled={busy}>
-        <legend>Add a messaging passkey</legend>
-        <label>Name <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
-        <button type="button" onClick={addPasskey}>Add passkey</button>
-        <p>If you have not downloaded recovery for your current messaging key, this button will prepare that file first. Then click again to add your passkey.</p>
-        {recoverySavedForKeyId && (!keyId || recoverySavedForKeyId === String(keyId)) &&
-          <p role="status">Recovery saved for this messaging key. You can now add a passkey.</p>}
-        <p>Setup may ask you to approve two device prompts. Passkeys without encryption support (PRF) will not be activated.</p>
-      </fieldset>}
+      </details>
       {credentials.length > 0 && (
         <label>
-          Passkey to approve removals (choose a working one if a device is lost)
+          Passkey to approve changes (choose a working one if a device is lost)
           <select disabled={busy || !supported} value={credentials.some((item) => item.credentialId === approvalCredentialId)
             ? approvalCredentialId : credentials[0].credentialId}
             onChange={(event) => setApprovalCredentialId(event.target.value)}>
@@ -175,7 +209,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
                 () => unlockMessagingKeyWithPasskey(user, credential.credentialId), 'Messaging key unlocked. You can now decrypt conversations.'
               )}>Unlock messages</button>
               <button type="button" disabled={busy || !supported} onClick={() => {
-                if (!window.confirm('Remove this messaging passkey? Keep a recovery file and its passphrase or another working passkey. This will not erase the credential from your password manager.')) return;
+                if (!window.confirm('Remove this messaging passkey? Keep your emailed recovery code or another working passkey. This will not erase the credential from your password manager.')) return;
                 const approval = credentials.some((item) => item.credentialId === approvalCredentialId) ? approvalCredentialId : credentials[0].credentialId;
                 run(async () => { await removeMessagingPasskey(user, credential.credentialId, approval); onLock(); }, 'Messaging passkey removed.');
               }}>Remove</button>

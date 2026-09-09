@@ -5,6 +5,7 @@ import { useAcceptedConnections } from './useAcceptedConnections';
 import EmptyState from './components/EmptyState';
 import ConnectionsList from './components/ConnectionsList';
 import MessageModal from './components/MessageModal';
+import E2eePasskeyPanel from '../../components/e2ee/MessagingPasskeyPanel';
 
 export default function AcceptedConnectionsPage() {
   const state = useAcceptedConnections();
@@ -46,18 +47,10 @@ export default function AcceptedConnectionsPage() {
 
               <button
                 onClick={state.handleGenerateKey}
-                disabled={state.isKeyBusy}
                 className={`${styles.btn} ${styles.btnSecondary}`}
                 type="button"
               >
-                {state.isKeyBusy ? (
-                  <>
-                    <span className={styles.btnSpinner} aria-hidden="true" />
-                    Generating…
-                  </>
-                ) : (
-                  state.hasE2EEKeyMismatch ? 'Start Fresh E2EE' : 'Generate E2EE Key'
-                )}
+                {state.selfE2EEReady ? 'Messaging settings' : 'Set up encrypted messages'}
               </button>
             </div>
           </div>
@@ -75,6 +68,8 @@ export default function AcceptedConnectionsPage() {
             </div>
           </div>
         </header>
+
+        <E2eePasskeyPanel onKeyChanged={state.probeSelfKey} onLock={state.handleLockMessages} openRequest={state.messagingSetupRequest} />
 
         {/* CONTENT */}
         <div className={styles.contentCard}>
@@ -107,9 +102,8 @@ export default function AcceptedConnectionsPage() {
                   className={`${styles.btn} ${styles.btnPrimary}`}
                   type="button"
                   onClick={state.handleGenerateKey}
-                  disabled={state.isKeyBusy}
                 >
-                  Enable E2EE
+                  Set up encrypted messages
                 </button>
               </div>
             </div>

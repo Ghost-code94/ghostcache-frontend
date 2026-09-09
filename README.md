@@ -48,33 +48,50 @@ requests are admitted through `/api/chat` and returned to the UI as queued runs.
 
 ## E2EE messaging passkeys
 
-The inbox includes an opt-in **Messaging passkeys** panel when the signed-in
+Inbox and Connections share a collapsible **Messaging passkeys** panel when the signed-in
 API reports `E2EE_PASSKEYS_ENABLED=true`. Password/Google login is unchanged:
 these credentials unlock message encryption, not application login.
 
-1. Generate or restore the account's existing messaging key as before.
-2. Download an encrypted recovery file and retain its encryption passphrase.
-3. Add a named passkey. The browser requires device verification and a working
-   WebAuthn PRF result; setup can show two device prompts. Unsupported or
-   cancelled enrollment does not replace the existing messaging key.
+1. Choose **Set up with a passkey**. A new account gets a random X25519 messaging
+   key in the browser; no new encryption passphrase or download is required.
+2. Approve device verification and a working WebAuthn PRF assertion (setup can
+   show two device prompts). The API atomically saves the first public key and
+   passkey envelope after both proofs pass. Cancellation does not activate a
+   new identity. Existing keys are reused, never silently replaced; a legacy
+   encrypted key may need its old passphrase once.
+3. The API emails a browser-generated recovery code to the verified account
+   email. Email failure leaves the working passkey intact and offers a retry.
 4. Use **Unlock messages** on this or another signed-in device, then decrypt
    conversations. The regular Decrypt action prefers the locally selected
-   messaging passkey; **Use encryption passphrase** is an explicit fallback.
+   messaging passkey. **Use encryption passphrase** appears only for locally
+   retained legacy passphrase material.
 
 The passkey protects a random vault key which encrypts the existing X25519
-private key. Only encrypted envelopes and public WebAuthn proofs reach the API.
+private key. The API receives encrypted envelopes and public WebAuthn proofs;
+the email-recovery delivery request additionally carries the recovery code.
 PRF secrets are never serialized through `credential.toJSON()`, persisted, or
 uploaded. Envelope metadata is authenticated and the restored private/public
-pair and fingerprint are checked before local activation. Enrollment and
-passkey restore never publish/rotate a messaging public key.
+pair and fingerprint are checked before local activation. First-time enrollment
+publishes a public key; subsequent enrollment and passkey restore never rotate it.
+
+Email recovery uses a random 256-bit secret, HKDF-SHA256 and AES-256-GCM to wrap
+the same messaging key. **Recover with email code** fetches the account-scoped
+encrypted backup using only the code's UUID; the secret is used locally and is
+not uploaded again. Then add a passkey on the replacement device. Only encrypted
+backup data is persisted; direct SMTP delivery bypasses the ordinary email outbox.
+This is an explicit trust tradeoff: the API handles the code transiently and the
+email provider/mailbox retains it. A code holder with the encrypted backup can
+decrypt the key. Protect email with strong authentication; this is not a
+server-blind recovery model. Replacing a code does not invalidate copies of the
+old code and encrypted backup that have already been downloaded.
 
 Passkey-encrypted envelopes remain accessible without a paid subscription;
 the existing optional cloud-backup product is unchanged. Portable recovery
 files can be imported from the panel, including without PRF support. Logout
 still deletes local encrypted material. Recovery-file controls remain visible
 when passkeys are disabled or capability discovery is unavailable. The synced
-passkey plus the server's encrypted envelope (or the recovery file plus its
-passphrase) is needed after
+passkey plus its server envelope, the emailed code plus its server backup, or
+a legacy recovery file plus its passphrase is needed after
 logging in again. Creating a new passkey alone cannot recover an old key.
 Another enrolled, working messaging passkey can approve removal of a lost
 credential; choose it in the removal-approval selector. Removing a credential
@@ -93,7 +110,7 @@ are deployed and the device matrix is tested. See the
 [API rollout instructions](https://github.com/Ghost-code94/ghostcache-api#e2ee-messaging-passkeys-opt-in).
 The first version preserves the existing one-local-receive-key model and does
 not recover previously lost historical keys. Plaintext private keys exist in
-application memory while unlocked; explicit lock, inbox exit, inactivity
+application memory while unlocked; explicit lock, Inbox/Connections exit, inactivity
 (five minutes), and logout lock them. Passkeys do not eliminate XSS risks.
 
 ## Android Build (Capacitor)

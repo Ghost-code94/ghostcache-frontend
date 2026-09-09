@@ -16,17 +16,14 @@ import {
 // 🔐 E2EE
 import {
   createMessagingKeyBackup,
-  ensureMessagingKey,
   getLocalMessagingKeyStatus,
   getUnlockedPrivateKey,
   lockPrivateKey,
-  replaceMessagingKey,
   restoreMessagingKeyBackup,
 } from '../../crypto/e2eeKeys';
 import {
   canUseE2eeCloudBackup,
   E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE,
-  shouldAutoBackupE2eeKey,
 } from '../../crypto/e2eeBackupEntitlement';
 import { decryptFromSender } from '../../crypto/e2ee';
 import {
@@ -79,7 +76,7 @@ export function useInbox() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isKeyBusy, setIsKeyBusy] = useState(false);
+  const [hasLegacyPassphrase, setHasLegacyPassphrase] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [swipeOffsets, setSwipeOffsets] = useState({});
@@ -131,11 +128,13 @@ export function useInbox() {
       setSelfE2EEReady(false);
       setMyActiveKeyId(null);
       setMyLocalKeyId(null);
+      setHasLegacyPassphrase(false);
       setE2EEState('missing');
       return { ready: false, state: 'missing' };
     }
 
     const local = await getLocalMessagingKeyStatus(user);
+    setHasLegacyPassphrase(!!(local.hasSodiumPrivateKey || local.hasWebCryptoPrivateKey));
     let active = null;
     try {
       active = await fetchActiveKey(user.id);
@@ -169,6 +168,7 @@ export function useInbox() {
   useEffect(() => {
     probeSelfKey().catch(() => {
       setSelfE2EEReady(false);
+      setHasLegacyPassphrase(false);
       setE2EEState('missing');
     });
   }, [probeSelfKey]);
@@ -442,68 +442,8 @@ export function useInbox() {
 
   const labelFor = (u) => u?.username || u?.name || `User ${u?.userId || ''}`;
 
-  // --- Generate/publish key on demand (button) ---
-  const handleGenerateKey = useCallback(async () => {
-    if (!user?.id) { notify.error('gen-no-login', 'Please log in first.'); return; }
-    if (isKeyBusy) return;
-
-    const replaceExisting = e2eeState === 'mismatch';
-    if (
-      replaceExisting &&
-      !window.confirm(
-        'Replace both mismatched E2EE keys with a new key? ' +
-        'Messages encrypted only to the previous key will no longer be decryptable.'
-      )
-    ) {
-      return;
-    }
-
-    setIsKeyBusy(true);
-    try {
-      const provisioned = replaceExisting
-        ? await replaceMessagingKey(user)
-        : await ensureMessagingKey(user);
-      const status = await probeSelfKey();
-      if (!status.ready) {
-        throw new Error('The local E2EE key could not be confirmed as active.');
-      }
-
-      let backupUpdated = false;
-      if (shouldAutoBackupE2eeKey(user, provisioned)) {
-        try {
-          const payload = await createMessagingKeyBackup(user);
-          await apiFetch('e2ee/backup', {
-            method: 'PUT',
-            body: payload,
-            suppressSubscriptionToast: true,
-          });
-          backupUpdated = true;
-        } catch (backupError) {
-          if (backupError?.status !== 402) {
-            console.error('Automatic E2EE backup failed:', backupError);
-            notify.warn(
-              'gen-backup-warning',
-              'The new key is active, but its cloud backup was not updated. Use Export to Cloud before leaving this device.'
-            );
-          }
-        }
-      }
-
-      notify.success(
-        'gen-success',
-        provisioned.replaced
-          ? `New E2EE key activated${backupUpdated ? ' and backed up' : ''}.`
-          : `E2EE enabled on this device${backupUpdated ? ' and backed up' : ''}.`
-      );
-      await fetchData();
-    } catch (e) {
-      console.error('E2EE setup failed:', e);
-      await probeSelfKey().catch(() => {});
-      notify.error('gen-error', e?.message || 'E2EE setup failed.');
-    } finally {
-      setIsKeyBusy(false);
-    }
-  }, [user, isKeyBusy, e2eeState, fetchData, probeSelfKey]);
+  const [messagingSetupRequest, setMessagingSetupRequest] = useState(0);
+  const handleGenerateKey = useCallback(() => setMessagingSetupRequest((value) => value + 1), []);
 
   // --- E2EE send with stale-key auto-retry ---
   const sendE2EE = useCallback(async (recipientId, content) => {
@@ -548,7 +488,7 @@ export function useInbox() {
         const who = labelFor(selectedUser);
         notify.error(
           'send-e2ee-required',
-          e?.message || `${who} hasn't enabled E2EE yet. Ask them to generate their E2EE key.`
+          e?.message || `${who} hasn't enabled E2EE yet. Ask them to set up encrypted messages.`
         );
       }
     } catch (error) {
@@ -679,7 +619,7 @@ export function useInbox() {
     selectedUser,
     replyText,
     isSending,
-    isKeyBusy,
+    hasLegacyPassphrase,
     swipeOffsets,
     selfE2EEReady,
     e2eeState,
@@ -695,6 +635,7 @@ export function useInbox() {
     canDeleteGroup,
     // 🔘 expose generator
     handleGenerateKey,
+    messagingSetupRequest,
     // 🌩️ cloud backup actions
     handleExportBackup,
     handleImportBackup,

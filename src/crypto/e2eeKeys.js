@@ -8,13 +8,16 @@ import sodium from 'libsodium-wrappers';
 
 import { idbDel, idbGet, idbSet, idbWriteGuarded, requestPersistentQuota } from './persist.js';
 import { apiFetch } from '../utils/api';
-import { enrollE2eePasskey, unlockE2eePasskey, removeE2eePasskey } from './passkeyPrf';
+import { enrollE2eePasskey, unlockE2eePasskey, removeE2eePasskey, listE2eePasskeys, emailE2eeRecovery } from './passkeyPrf';
+import { createEmailRecovery, openEmailRecovery, parseRecoveryCode } from './recoveryCode';
+import { fetchActiveMessagingKey } from './e2eeMessaging';
 
 const KEY_ALGO = 'x25519-xsalsa20poly1305';
 const IDB_PUB = 'e2ee:pub';
 const E2EE_OWNER_KEY = 'e2ee:ownerUserId';
 const STORAGE_OWNER_KEY = 'gc:storageOwner:v1';
 const PASSKEY_METADATA = 'e2ee:passkey:v1';
+const RECOVERY_METADATA = 'e2ee:email-recovery:v1';
 
 const SODIUM_KEYS = {
   BOX: 'e2ee:skpw:box',
@@ -32,6 +35,7 @@ const WEBCRYPTO_KEYS = {
 const MATERIAL_KEYS = [
   IDB_PUB,
   PASSKEY_METADATA,
+  RECOVERY_METADATA,
   SODIUM_KEYS.BOX,
   SODIUM_KEYS.NONCE,
   SODIUM_KEYS.SALT,
@@ -398,7 +402,9 @@ export async function getLocalMessagingKeyStatus(user) {
   const ownerMatches = !currentUserId || ownerUserId === currentUserId;
   const passkey = material[PASSKEY_METADATA];
   const hasPasskeyPrivateKey = !!(passkey?.credentialId && passkey.keyId === localKeyId && passkey.ownerUserId === ownerUserId);
-  const hasPrivateKey = hasSodiumPrivateKey || hasWebCryptoPrivateKey || hasPasskeyPrivateKey;
+  const recovery = material[RECOVERY_METADATA];
+  const hasRecoveryPrivateKey = !!(recovery?.recoveryId && recovery.keyId === localKeyId && recovery.ownerUserId === ownerUserId);
+  const hasPrivateKey = hasSodiumPrivateKey || hasWebCryptoPrivateKey || hasPasskeyPrivateKey || hasRecoveryPrivateKey;
   const localReady = publicKeyValid && hasPrivateKey && ownerMatches;
   return {
     currentUserId,
@@ -410,6 +416,7 @@ export async function getLocalMessagingKeyStatus(user) {
     hasSodiumPrivateKey,
     hasWebCryptoPrivateKey,
     hasPasskeyPrivateKey,
+    hasRecoveryPrivateKey,
     hasPrivateKey,
     hasAnyMaterial: hasAnyMaterial(material),
     localReady,
@@ -455,7 +462,7 @@ export async function getUnlockedPrivateKey(user, { method = 'auto' } = {}) {
     return unlockMessagingKeyWithPasskey(user, passkey.credentialId);
   }
   if (!status.hasSodiumPrivateKey && !status.hasWebCryptoPrivateKey) {
-    throw e2eeError('NO_PASSPHRASE_KEY', 'Import your passphrase-protected recovery file or use your E2EE passkey.');
+    throw e2eeError('NO_PASSPHRASE_KEY', 'Unlock your messaging passkey or use Recover with email code in Messaging passkeys.');
   }
   const unlockEpoch = keyOperationEpoch;
   const passphrase = await promptForPassphrase({ confirmNew: false });
@@ -493,6 +500,81 @@ export async function getUnlockedPrivateKey(user, { method = 'auto' } = {}) {
     );
   }
   throw e2eeError('BAD_PASSPHRASE', 'The E2EE passphrase is incorrect.', lastFailure);
+}
+
+/** First-time setup and legacy migration share one path; existing keys never rotate. */
+export async function setupMessagingPasskey(user, name = 'My messaging passkey') {
+  await sodium.ready;
+  const capabilities = await listE2eePasskeys();
+  if (!capabilities.passkeyFirstEnabled) throw new Error('Passkey setup is being updated. Please try again shortly.');
+  let local = await getLocalMessagingKeyStatus(user);
+  if (local.hasAnyMaterial && !local.ownerMatches) throw new Error('Sign in to the account that owns this messaging key.');
+  let active;
+  try { active = await fetchActiveMessagingKey(user.id); }
+  catch (error) { if (error.status !== 404) throw error; }
+  if (active && local.localKeyId && active.keyId !== local.localKeyId) {
+    throw new Error('This device has a different messaging key. Recover the active key before setting up a passkey.');
+  }
+  if (active && !local.localReady) {
+    const available = capabilities.credentials.find((item) => item.keyId === active.keyId);
+    if (!available) throw new Error('Your messaging key already exists. Recover with your email code or import your previous backup first.');
+    await unlockMessagingKeyWithPasskey(user, available.credentialId);
+    local = await getLocalMessagingKeyStatus(user);
+  }
+  if (!local.localReady && local.hasAnyMaterial) throw new Error('Recover your existing messaging key before continuing.');
+  const pair = local.localReady ? null : sodium.crypto_box_keypair();
+  const raw = pair ? pair.privateKey : new Uint8Array(await getUnlockedPrivateKey(user));
+  try {
+    const assertCurrent = passkeyOperationGuard(user);
+    const pub = pair ? toB64(pair.publicKey) : local.publicKeyB64;
+    const keyId = await keyIdForPublicKey(pub);
+    const recovery = capabilities.recoveryAvailable ? undefined : await createEmailRecovery(raw, { ownerUserId: user.id, keyId, pub });
+    assertCurrent();
+    const result = await enrollE2eePasskey({ userId: user.id, keyId, pub, rawPrivateKey: raw, name, recovery, assertCurrent });
+    assertCurrent();
+    await idbWriteGuarded({ [IDB_PUB]: pub, [PASSKEY_METADATA]: result }, assertCurrent);
+    assertCurrent();
+    setOwnerUserId(normalizeUserId(user));
+    cachePrivateKey(raw, keyId, normalizeUserId(user));
+    return { ...result, recoveryAvailable: capabilities.recoveryAvailable || result.recoveryEmailSent, created: !!pair };
+  } finally { raw.fill(0); }
+}
+
+export async function emailMessagingRecovery(user, credentialId) {
+  const raw = new Uint8Array(await unlockMessagingKeyWithPasskey(user, credentialId));
+  try {
+    const assertCurrent = passkeyOperationGuard(user);
+    const local = await getLocalMessagingKeyStatus(user);
+    const recovery = await createEmailRecovery(raw, { ownerUserId: user.id, keyId: local.localKeyId, pub: local.publicKeyB64 });
+    assertCurrent();
+    const result = await emailE2eeRecovery(credentialId, recovery, assertCurrent);
+    if (!result.recoveryEmailSent) throw new Error('Your passkey still works, but the email could not be sent. Please wait five minutes and retry.');
+    return result;
+  } finally { raw.fill(0); }
+}
+
+export async function recoverMessagingKeyWithCode(user, code) {
+  const assertCurrent = passkeyOperationGuard(user);
+  const parsed = parseRecoveryCode(code);
+  parsed.secret.fill(0);
+  const envelope = await apiFetch(`e2ee/passkeys/recovery/${parsed.recoveryId}`);
+  assertCurrent();
+  const raw = await openEmailRecovery(code, envelope, user.id);
+  try {
+    await validatePrivateKey(raw, envelope.pub);
+    if (await keyIdForPublicKey(envelope.pub) !== envelope.keyId) throw new Error('Recovery key fingerprint mismatch.');
+    const local = await getLocalMessagingKeyStatus(user);
+    if (local.hasAnyMaterial && (!local.ownerMatches || (local.localKeyId && local.localKeyId !== envelope.keyId))) {
+      throw new Error('A different messaging key is on this device. Keep its backup before restoring another key.');
+    }
+    // Recovery is read-only on the server; it cannot activate an old identity.
+    assertCurrent();
+    await idbWriteGuarded({ [IDB_PUB]: envelope.pub, [PASSKEY_METADATA]: null, [RECOVERY_METADATA]: envelope }, assertCurrent);
+    assertCurrent();
+    setOwnerUserId(normalizeUserId(user));
+    cachePrivateKey(raw, envelope.keyId, normalizeUserId(user));
+    return { keyId: envelope.keyId };
+  } finally { raw.fill(0); }
 }
 
 /** Enroll against the existing receive key. Never publish or rotate a key here. */

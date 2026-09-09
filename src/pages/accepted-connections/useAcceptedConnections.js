@@ -11,12 +11,9 @@ import { notify } from '../../ui/toast'; // <-- if your file is '../../ui/toast'
 
 // 🔐 E2EE
 import {
-  createMessagingKeyBackup,
-  ensureMessagingKey,
   getLocalMessagingKeyStatus,
-  replaceMessagingKey,
+  lockPrivateKey,
 } from '../../crypto/e2eeKeys';
-import { shouldAutoBackupE2eeKey } from '../../crypto/e2eeBackupEntitlement';
 import {
   fetchActiveMessagingKey,
   sendEncryptedMessage,
@@ -57,9 +54,25 @@ export function useAcceptedConnections() {
 
   // E2EE self-status
   const [selfE2EEReady, setSelfE2EEReady] = useState(false);
-  const [isKeyBusy, setIsKeyBusy] = useState(false);
   const [myActiveKeyId, setMyActiveKeyId] = useState(null);
   const [myLocalKeyId, setMyLocalKeyId] = useState(null);
+
+  useEffect(() => {
+    let timer;
+    const refreshLockTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(lockPrivateKey, 5 * 60 * 1000);
+    };
+    refreshLockTimer();
+    window.addEventListener('pointerdown', refreshLockTimer, { passive: true });
+    window.addEventListener('keydown', refreshLockTimer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', refreshLockTimer);
+      window.removeEventListener('keydown', refreshLockTimer);
+      lockPrivateKey();
+    };
+  }, [user?.id]);
 
   // ✅ fetch /api/user-info to learn username
   const fetchSelfUserInfo = useCallback(async () => {
@@ -294,81 +307,8 @@ export function useAcceptedConnections() {
     [resetPagination, fetchConnectionsPage, navigate]
   );
 
-  const handleGenerateKey = useCallback(async () => {
-    if (!user?.id) {
-      notify.error('gen-no-login', 'Please log in first.');
-      navigate('/login');
-      return;
-    }
-    if (isKeyBusy) return;
-
-    const replaceExisting = !!(
-      myActiveKeyId &&
-      myLocalKeyId &&
-      myActiveKeyId !== myLocalKeyId
-    );
-    if (
-      replaceExisting &&
-      !window.confirm(
-        'Replace both mismatched E2EE keys with a new key? ' +
-        'Messages encrypted only to the previous key will no longer be decryptable.'
-      )
-    ) {
-      return;
-    }
-
-    setIsKeyBusy(true);
-    try {
-      const provisioned = replaceExisting
-        ? await replaceMessagingKey(user)
-        : await ensureMessagingKey(user);
-      const status = await probeSelfKey();
-      if (!status.ready) {
-        throw new Error('The local E2EE key could not be confirmed as active.');
-      }
-
-      let backupUpdated = false;
-      if (shouldAutoBackupE2eeKey(user, provisioned)) {
-        try {
-          const payload = await createMessagingKeyBackup(user);
-          await apiFetch('e2ee/backup', {
-            method: 'PUT',
-            body: payload,
-            suppressSubscriptionToast: true,
-          });
-          backupUpdated = true;
-        } catch (backupError) {
-          if (backupError?.status !== 402) {
-            console.error('Automatic E2EE backup failed:', backupError);
-            notify.warn(
-              'e2ee-backup-warning',
-              'The new key is active, but its cloud backup was not updated. Export it from Inbox before leaving this device.'
-            );
-          }
-        }
-      }
-
-      notify.success(
-        'e2ee-enabled',
-        provisioned.replaced
-          ? `New E2EE key activated${backupUpdated ? ' and backed up' : ''}.`
-          : `E2EE enabled on this device${backupUpdated ? ' and backed up' : ''}.`
-      );
-    } catch (e) {
-      console.error('E2EE setup failed:', e);
-      await probeSelfKey().catch(() => {});
-      notify.error('e2ee-setup-failed', e?.message || 'E2EE setup failed.');
-    } finally {
-      setIsKeyBusy(false);
-    }
-  }, [
-    user,
-    isKeyBusy,
-    myActiveKeyId,
-    myLocalKeyId,
-    probeSelfKey,
-    navigate,
-  ]);
+  const [messagingSetupRequest, setMessagingSetupRequest] = useState(0);
+  const handleGenerateKey = useCallback(() => setMessagingSetupRequest((value) => value + 1), []);
 
   const sendE2EE = useCallback(
     async (recipientId, content) => {
@@ -407,7 +347,7 @@ export function useAcceptedConnections() {
       if (notReady) {
         notify.error(
           'recipient-no-key',
-          'Recipient has not enabled E2EE yet. Ask them to generate their E2EE key.'
+          'Recipient has not enabled E2EE yet. Ask them to set up encrypted messages.'
         );
       } else {
         notify.error('msg-send-failed', error?.message ? `Error: ${error.message}` : 'Failed to send message.');
@@ -447,7 +387,6 @@ export function useAcceptedConnections() {
 
     // e2ee status
     selfE2EEReady,
-    isKeyBusy,
     myActiveKeyId,
     hasE2EEKeyMismatch: !!(
       myActiveKeyId &&
@@ -467,5 +406,9 @@ export function useAcceptedConnections() {
     handleToggleMenu,
     handleRemoveConnection,
     handleGenerateKey,
+    messagingSetupRequest,
+    probeSelfKey,
+    myLocalKeyId,
+    handleLockMessages: lockPrivateKey,
   };
 }

@@ -11,6 +11,7 @@ const LOCAL_ALLOWLIST = new Set([
 
 const E2EE_IDB_KEYS = [
   'e2ee:passkey:v1',
+  'e2ee:email-recovery:v1',
   'e2ee:pub',
   'e2ee:skpw:box',
   'e2ee:skpw:nonce',
