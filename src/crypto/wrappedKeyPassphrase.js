@@ -10,9 +10,9 @@ import sodium from 'libsodium-wrappers-sumo';
 import { idbGet, idbSet } from './persist.js';
 
 const LSK = {
-  BOX:   'e2ee:skpw:box',   // ciphertext (base64)
-  NONCE: 'e2ee:skpw:nonce', // base64
-  SALT:  'e2ee:skpw:salt'   // base64
+  BOX:   'e2ee:g2:skpw:box',   // ciphertext (base64)
+  NONCE: 'e2ee:g2:skpw:nonce', // base64
+  SALT:  'e2ee:g2:skpw:salt'   // base64
 };
 
 function toB64(u8) { return sodium.to_base64(u8, sodium.base64_variants.ORIGINAL); }

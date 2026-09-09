@@ -8,6 +8,7 @@ import {
   restoreMessagingKeyBackup, unlockMessagingKeyWithPasskey, emailMessagingRecovery, recoverMessagingKeyWithCode,
 } from '../../crypto/e2eeKeys';
 import { apiFetch } from '../../utils/api';
+import { canUseE2eeCloudBackup, E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE } from '../../crypto/e2eeBackupEntitlement';
 
 export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0 }) {
   const { user } = useContext(AuthContext);
@@ -97,7 +98,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0
 
   const addPasskey = () => run(async () => {
     if (!supportsE2eePasskeys()) {
-      throw new Error('Passkeys are unavailable in this browser. Open GhostCache over HTTPS in your device’s browser, or recover an existing key with your emailed code or previous backup.');
+      throw new Error('Passkeys are unavailable in this browser. Open GhostCache over HTTPS in your device’s browser, or recover with your emailed code or a saved backup.');
     }
     if (!name.trim()) throw new Error('Enter a name for your messaging passkey.');
     if (!passkeyFirst) throw new Error('Passkey setup is being updated. Please try again shortly.');
@@ -138,7 +139,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0
       <div id={panelId} className="e2ee-passkey-content" hidden={!expanded} aria-busy={busy}>
       <p>{enabled ? 'Unlock encrypted messages with your device. This does not change how you sign in.'
         : 'Keep a portable encrypted copy of your messaging key. Your sign-in password does not recover encrypted messages.'}</p>
-      {enabled && !supported && <p role="status">Passkey unlock is unavailable in this browser. Recover an existing key with your emailed code or previous backup, or use a PRF-capable device browser for setup.</p>}
+      {enabled && !supported && <p role="status">Passkey unlock is unavailable in this browser. Recover with your emailed code or saved backup, or use a PRF-capable device browser for setup.</p>}
       {enabled && <fieldset disabled={busy}>
         <legend>{credentials.length ? 'Add another passkey' : 'Set up encrypted messages'}</legend>
         <p>Approve your device’s passkey prompts. We’ll email a recovery code to your verified account email. No new encryption passphrase is needed.</p>
@@ -166,14 +167,20 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0
         }, 'Messaging key recovered. Add a passkey on this device to keep access convenient.')}>Recover with email code</button>
       </fieldset>}
       <details className="e2ee-legacy-recovery">
-        <summary>Previous passphrase & backup options</summary>
+        <summary>Backup & recovery files</summary>
       <fieldset disabled={busy}>
-        <legend>Previous backups</legend>
-        <p>Already used an encryption passphrase? Keep your existing key: setup may ask for that passphrase once. You can also import an older backup here.</p>
+        <legend>Encrypted backups</legend>
+        <p>Keep an optional encrypted recovery file protected by a backup passphrase. Cloud backup requires Starter or higher.</p>
+        <button type="button" onClick={() => run(async () => {
+          if (!canUseE2eeCloudBackup(user)) throw new Error(E2EE_CLOUD_BACKUP_UPGRADE_MESSAGE);
+          const backup = await createMessagingKeyRecovery(user);
+          await apiFetch('e2ee/backup', { method: 'PUT', body: backup });
+        }, 'Encrypted messaging backup saved to cloud.')}>Save backup to cloud</button>
         <button type="button" onClick={() => run(async () => {
           const backup = await apiFetch('e2ee/backup');
+          if (backup?.generation !== 2) throw new Error('No current messaging backup is available. Set up a passkey, then save a backup.');
           await restoreMessagingKeyBackup(backup, user);
-        }, 'Previous messaging key restored. You can now add a passkey.')}>Import previous cloud backup</button>
+        }, 'Messaging backup restored. You can now add a passkey.')}>Restore cloud backup</button>
         <button type="button" onClick={() => run(downloadRecovery, 'Recovery file downloaded. Keep it and your encryption passphrase safe.')}>Download encrypted recovery file</button>
         <label className="e2ee-recovery-import">
           Import recovery file
@@ -184,7 +191,9 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, openRequest = 0
             if (!window.confirm('Restore this account’s messaging key from the recovery file? This activates the restored key for future messages.')) return;
             run(async () => {
               if (file.size > 16384) throw new Error('Recovery file is too large.');
-              await restoreMessagingKeyBackup(JSON.parse(await file.text()), user);
+              const backup = JSON.parse(await file.text());
+              if (backup?.generation !== 2) throw new Error('This is not a current messaging backup. Use your messaging passkey or emailed recovery code.');
+              await restoreMessagingKeyBackup(backup, user);
             }, 'Messaging key restored.');
           }} />
         </label>

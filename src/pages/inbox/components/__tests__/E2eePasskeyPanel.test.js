@@ -122,7 +122,7 @@ describe('shared messaging passkey setup and recovery controls', () => {
     mocks.list.mockRejectedValue(new Error('API unavailable'));
     await render();
     expect(button('Set up with a passkey')).toBeUndefined();
-    expect(container.querySelector('.e2ee-legacy-recovery summary').textContent).toContain('Previous');
+    expect(container.querySelector('.e2ee-legacy-recovery summary').textContent).toContain('Backup');
     expect(container.querySelector('input[type=file]')).not.toBeNull();
   });
 

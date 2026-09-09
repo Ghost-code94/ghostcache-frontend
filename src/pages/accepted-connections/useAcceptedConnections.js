@@ -143,7 +143,7 @@ export function useAcceptedConnections() {
 
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === 'e2ee:pub') probeSelfKey();
+      if (e.key === 'e2ee:g2:pub') probeSelfKey();
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);

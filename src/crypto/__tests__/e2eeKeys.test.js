@@ -171,7 +171,7 @@ describe('E2EE key restore lifecycle', () => {
     mocks.unlockPasskey.mockReset();
     mocks.removePasskey.mockReset();
     mocks.listPasskeys.mockReset();
-    mocks.listPasskeys.mockResolvedValue({ passkeyFirstEnabled: true, recoveryAvailable: false, credentials: [] });
+    mocks.listPasskeys.mockResolvedValue({ passkeyFirstEnabled: true, messagingGeneration: 2, recoveryAvailable: false, credentials: [] });
     localStorage.clear();
     lockPrivateKey();
     activeKey = null;
@@ -228,11 +228,28 @@ describe('E2EE key restore lifecycle', () => {
     expect(promptModes).toEqual([]);
   });
 
+  it('ignores pre-reset browser keys and creates a fresh passkey without a passphrase', async () => {
+    localStorage.setItem('gc:storageOwner:v1', String(USER.id));
+    localStorage.setItem('e2ee:ownerUserId', String(USER.id));
+    const oldPair = sodium.crypto_box_keypair();
+    mocks.material.set('e2ee:pub', b64(oldPair.publicKey));
+    mocks.material.set('e2ee:passkey:v1', { credentialId: 'retired', keyId: await keyId(oldPair.publicKey), ownerUserId: '13' });
+    mocks.enrollPasskey.mockImplementation(async ({ rawPrivateKey, keyId, recovery }) => {
+      expect(rawPrivateKey).not.toEqual(oldPair.privateKey);
+      expect(recovery.code).toMatch(/^GC1\./);
+      return { credentialId: 'fresh', keyId, ownerUserId: '13', recoveryEmailSent: true };
+    });
+    expect(await setupMessagingPasskey(USER)).toMatchObject({ created: true, recoveryAvailable: true });
+    expect(promptModes).toEqual([]);
+    expect(mocks.unlockPasskey).not.toHaveBeenCalled();
+    expect(mocks.apiFetch.mock.calls.some(([path]) => path === 'e2ee/backup' || path === 'keys')).toBe(false);
+  });
+
   it('migrates a legacy key in place and keeps the old backup readable', async () => {
     localStorage.setItem('gc:storageOwner:v1', String(USER.id));
     const pair = sodium.crypto_box_keypair();
     await restoreMessagingKeyBackup(await webCryptoBackup(pair), USER);
-    const before = mocks.material.get('e2ee:skpw2:box');
+    const before = mocks.material.get('e2ee:g2:skpw2:box');
     lockPrivateKey();
     mocks.enrollPasskey.mockImplementation(async ({ rawPrivateKey, keyId }) => {
       expect(rawPrivateKey).toEqual(pair.privateKey);
@@ -240,7 +257,7 @@ describe('E2EE key restore lifecycle', () => {
     });
     const result = await setupMessagingPasskey(USER);
     expect(result.created).toBe(false);
-    expect(mocks.material.get('e2ee:skpw2:box')).toBe(before);
+    expect(mocks.material.get('e2ee:g2:skpw2:box')).toBe(before);
     expect((await getLocalMessagingKeyStatus(USER)).localKeyId).toBe(await keyId(pair.publicKey));
     expect(promptModes.every((confirmNew) => !confirmNew)).toBe(true);
   });
@@ -262,7 +279,7 @@ describe('E2EE key restore lifecycle', () => {
   it('refuses a fresh identity when an existing server key needs recovery', async () => {
     localStorage.setItem('gc:storageOwner:v1', String(USER.id));
     activeKey = { algo: 'x25519-xsalsa20poly1305', keyId: 'existing', publicKey: b64(new Uint8Array(32)) };
-    await expect(setupMessagingPasskey(USER)).rejects.toThrow('messaging key already exists');
+    await expect(setupMessagingPasskey(USER)).rejects.toThrow('code emailed during setup');
     expect(mocks.enrollPasskey).not.toHaveBeenCalled();
     expect(mocks.material.size).toBe(0);
   });
@@ -276,7 +293,7 @@ describe('E2EE key restore lifecycle', () => {
     const unlocked = await getUnlockedPrivateKey(USER);
 
     expect(restored.keyId).toBe(await keyId(keyPair.publicKey));
-    expect(localStorage.getItem('e2ee:ownerUserId')).toBe(String(USER.id));
+    expect(localStorage.getItem('e2ee:g2:ownerUserId')).toBe(String(USER.id));
     expect(status).toMatchObject({
       ownerMatches: true,
       localReady: true,
@@ -331,7 +348,7 @@ describe('E2EE key restore lifecycle', () => {
       localReady: true,
       localKeyId: await keyId(keyPair.publicKey),
     });
-    expect(localStorage.getItem('e2ee:ownerUserId')).toBe(String(USER.id));
+    expect(localStorage.getItem('e2ee:g2:ownerUserId')).toBe(String(USER.id));
   });
 
   it('explicitly replaces a mismatched legacy identity with a fresh active key', async () => {
@@ -374,7 +391,7 @@ describe('E2EE key restore lifecycle', () => {
     localStorage.setItem('gc:storageOwner:v1', String(USER.id));
     const keyPair = sodium.crypto_box_keypair();
     await restoreMessagingKeyBackup(await webCryptoBackup(keyPair), USER);
-    const originalBox = mocks.material.get('e2ee:skpw2:box');
+    const originalBox = mocks.material.get('e2ee:g2:skpw2:box');
     mocks.apiFetch.mockClear();
     const metadata = { credentialId: 'passkey', keyId: await keyId(keyPair.publicKey), ownerUserId: String(USER.id) };
     mocks.enrollPasskey.mockImplementation(async ({ rawPrivateKey, assertCurrent }) => {
@@ -384,7 +401,7 @@ describe('E2EE key restore lifecycle', () => {
     });
     await enrollMessagingPasskey(USER, 'Phone');
     expect(mocks.apiFetch).not.toHaveBeenCalled();
-    expect(mocks.material.get('e2ee:skpw2:box')).toBe(originalBox);
+    expect(mocks.material.get('e2ee:g2:skpw2:box')).toBe(originalBox);
     expect((await getLocalMessagingKeyStatus(USER)).hasPasskeyPrivateKey).toBe(true);
     lockPrivateKey();
     const unlocked = await getUnlockedPrivateKey(USER, { method: 'passphrase' });
@@ -428,9 +445,9 @@ describe('E2EE key restore lifecycle', () => {
     localStorage.setItem('gc:storageOwner:v1', String(USER.id));
     const keyPair = sodium.crypto_box_keypair();
     await restoreMessagingKeyBackup(await webCryptoBackup(keyPair), USER);
-    mocks.material.set('e2ee:passkey:v1', { credentialId: 'passkey', keyId: await keyId(keyPair.publicKey), ownerUserId: String(USER.id) });
+    mocks.material.set('e2ee:g2:passkey:v1', { credentialId: 'passkey', keyId: await keyId(keyPair.publicKey), ownerUserId: String(USER.id) });
     await removeMessagingPasskey(USER, 'passkey');
-    expect(mocks.material.has('e2ee:passkey:v1')).toBe(false);
+    expect(mocks.material.has('e2ee:g2:passkey:v1')).toBe(false);
     expect(await getUnlockedPrivateKey(USER)).toEqual(keyPair.privateKey);
   });
 
@@ -438,11 +455,11 @@ describe('E2EE key restore lifecycle', () => {
     localStorage.setItem('gc:storageOwner:v1', String(USER.id));
     const keyPair = sodium.crypto_box_keypair();
     await restoreMessagingKeyBackup(await webCryptoBackup(keyPair), USER);
-    mocks.material.set('e2ee:passkey:v1', { credentialId: 'passkey', keyId: await keyId(keyPair.publicKey), ownerUserId: String(USER.id) });
+    mocks.material.set('e2ee:g2:passkey:v1', { credentialId: 'passkey', keyId: await keyId(keyPair.publicKey), ownerUserId: String(USER.id) });
     mocks.unlockPasskey.mockRejectedValue(new Error('PRF unavailable'));
     lockPrivateKey();
     const recovery = await createMessagingKeyRecovery(USER);
-    expect(recovery.wc.box).toBe(mocks.material.get('e2ee:skpw2:box'));
+    expect(recovery.wc.box).toBe(mocks.material.get('e2ee:g2:skpw2:box'));
     expect(recovery.keyId).toBe(await keyId(keyPair.publicKey));
     expect(mocks.unlockPasskey).not.toHaveBeenCalled();
   });

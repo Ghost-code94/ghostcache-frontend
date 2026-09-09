@@ -1,8 +1,8 @@
-// Account-bound E2EE key management with passphrase and optional passkey unlock.
+// Account-bound, generation-2 passkey-first E2EE key management.
 //
-// Local state is account-bound and kept in IndexedDB. New keys use WebCrypto
-// PBKDF2 + AES-GCM. Legacy cloud backups that used libsodium Argon2id remain
-// readable through wrappedKeyPassphrase.js.
+// Local state is account-bound and kept in the generation-2 IndexedDB namespace.
+// Passkeys protect new messaging keys. Optional recovery files use PBKDF2/AES-GCM;
+// low-level backup decoding also supports Argon2id for compatible current files.
 
 import sodium from 'libsodium-wrappers';
 
@@ -13,23 +13,23 @@ import { createEmailRecovery, openEmailRecovery, parseRecoveryCode } from './rec
 import { fetchActiveMessagingKey } from './e2eeMessaging';
 
 const KEY_ALGO = 'x25519-xsalsa20poly1305';
-const IDB_PUB = 'e2ee:pub';
-const E2EE_OWNER_KEY = 'e2ee:ownerUserId';
+const IDB_PUB = 'e2ee:g2:pub';
+const E2EE_OWNER_KEY = 'e2ee:g2:ownerUserId';
 const STORAGE_OWNER_KEY = 'gc:storageOwner:v1';
-const PASSKEY_METADATA = 'e2ee:passkey:v1';
-const RECOVERY_METADATA = 'e2ee:email-recovery:v1';
+const PASSKEY_METADATA = 'e2ee:g2:passkey:v1';
+const RECOVERY_METADATA = 'e2ee:g2:email-recovery:v1';
 
 const SODIUM_KEYS = {
-  BOX: 'e2ee:skpw:box',
-  NONCE: 'e2ee:skpw:nonce',
-  SALT: 'e2ee:skpw:salt',
+  BOX: 'e2ee:g2:skpw:box',
+  NONCE: 'e2ee:g2:skpw:nonce',
+  SALT: 'e2ee:g2:skpw:salt',
 };
 
 const WEBCRYPTO_KEYS = {
-  BOX: 'e2ee:skpw2:box',
-  IV: 'e2ee:skpw2:iv',
-  SALT: 'e2ee:skpw2:salt',
-  ITER: 'e2ee:skpw2:iter',
+  BOX: 'e2ee:g2:skpw2:box',
+  IV: 'e2ee:g2:skpw2:iv',
+  SALT: 'e2ee:g2:skpw2:salt',
+  ITER: 'e2ee:g2:skpw2:iter',
 };
 
 const MATERIAL_KEYS = [
@@ -502,26 +502,27 @@ export async function getUnlockedPrivateKey(user, { method = 'auto' } = {}) {
   throw e2eeError('BAD_PASSPHRASE', 'The E2EE passphrase is incorrect.', lastFailure);
 }
 
-/** First-time setup and legacy migration share one path; existing keys never rotate. */
+/** Generation 2 starts independently of all pre-reset messaging keys. */
 export async function setupMessagingPasskey(user, name = 'My messaging passkey') {
   await sodium.ready;
   const capabilities = await listE2eePasskeys();
-  if (!capabilities.passkeyFirstEnabled) throw new Error('Passkey setup is being updated. Please try again shortly.');
+  if (!capabilities.passkeyFirstEnabled || capabilities.messagingGeneration !== 2) {
+    throw new Error('Messaging setup is being updated. Please try again shortly.');
+  }
   let local = await getLocalMessagingKeyStatus(user);
   if (local.hasAnyMaterial && !local.ownerMatches) throw new Error('Sign in to the account that owns this messaging key.');
   let active;
   try { active = await fetchActiveMessagingKey(user.id); }
   catch (error) { if (error.status !== 404) throw error; }
   if (active && local.localKeyId && active.keyId !== local.localKeyId) {
-    throw new Error('This device has a different messaging key. Recover the active key before setting up a passkey.');
+    throw new Error('Recover your current messaging key with its passkey or emailed code.');
   }
   if (active && !local.localReady) {
     const available = capabilities.credentials.find((item) => item.keyId === active.keyId);
-    if (!available) throw new Error('Your messaging key already exists. Recover with your email code or import your previous backup first.');
+    if (!available) throw new Error('Recover your messaging key with the code emailed during setup.');
     await unlockMessagingKeyWithPasskey(user, available.credentialId);
     local = await getLocalMessagingKeyStatus(user);
   }
-  if (!local.localReady && local.hasAnyMaterial) throw new Error('Recover your existing messaging key before continuing.');
   const pair = local.localReady ? null : sodium.crypto_box_keypair();
   const raw = pair ? pair.privateKey : new Uint8Array(await getUnlockedPrivateKey(user));
   try {
@@ -867,6 +868,7 @@ export async function createMessagingKeyBackup(user) {
   }
   const payload = {
     version: 2,
+    generation: 2,
     createdAt: new Date().toISOString(),
     ownerUserId: status.currentUserId,
     algo: KEY_ALGO,

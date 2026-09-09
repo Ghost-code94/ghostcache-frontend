@@ -86,7 +86,8 @@ export async function purgeAccountScopedClientStorage() {
   }
 
   await closeAiHistoryCache().catch(() => {});
-  await Promise.all(E2EE_IDB_KEYS.map((k) => idbDel(k).catch(() => {})));
+  await Promise.all(E2EE_IDB_KEYS.flatMap((k) => [k, k.replace('e2ee:', 'e2ee:g2:')])
+    .map((k) => idbDel(k).catch(() => {})));
   await Promise.all([
     deleteDatabase('ghostcache-cache'),
     deleteDatabase('ghostcache-ai-history'),
