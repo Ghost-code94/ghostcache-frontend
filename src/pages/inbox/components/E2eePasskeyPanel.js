@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { AuthContext } from '../../../context/AuthContext';
 import { listE2eePasskeys, supportsE2eePasskeys } from '../../../crypto/passkeyPrf';
 import {
-  createMessagingKeyRecovery, enrollMessagingPasskey, removeMessagingPasskey,
+  createMessagingKeyRecovery, enrollMessagingPasskey, getLocalMessagingKeyStatus, removeMessagingPasskey,
   restoreMessagingKeyBackup, unlockMessagingKeyWithPasskey,
 } from '../../../crypto/e2eeKeys';
 
@@ -42,10 +42,10 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     if (busy) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      await operation();
+      const result = await operation();
       await onKeyChanged();
       await refresh().catch(() => {});
-      setMessage(success);
+      setMessage(typeof success === 'function' ? success(result) : success);
     } catch (failure) {
       setError(failure?.name === 'NotAllowedError'
         ? 'The device prompt was cancelled, timed out, or is unavailable. Your messaging key is unchanged.'
@@ -55,6 +55,9 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
 
   const downloadRecovery = async () => {
     const backup = await createMessagingKeyRecovery(user);
+    if (!backup.keyId || String(backup.ownerUserId) !== String(user?.id)) {
+      throw new Error('Unable to verify the recovery file for this account. Please retry.');
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -65,8 +68,31 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     // The parent may still be completing its initial key probe; binding the
     // prerequisite to that transient prop caused the following refresh to
     // clear it and left Add passkey permanently disabled for some users.
-    setRecoverySavedForKeyId(String(backup.keyId || keyId || 'downloaded'));
+    setRecoverySavedForKeyId(String(backup.keyId));
   };
+
+  const addPasskey = () => run(async () => {
+    if (!supportsE2eePasskeys()) {
+      throw new Error('Passkeys are unavailable in this browser. Open GhostCache over HTTPS in your device’s browser, or use your encryption passphrase or recovery file.');
+    }
+    if (!name.trim()) throw new Error('Enter a name for your messaging passkey.');
+    // Read the actual key at click time: the parent probe may still be loading,
+    // or another key operation may have changed the key since the last render.
+    const local = await getLocalMessagingKeyStatus(user);
+    if (!local.localReady || !local.localKeyId) {
+      throw new Error('Set up your messaging key first: use Generate Key above, import a backup, or unlock an existing messaging passkey.');
+    }
+    if (recoverySavedForKeyId !== String(local.localKeyId)) {
+      await downloadRecovery();
+      // Require another click after the download so the user can save the file
+      // and the device ceremony starts as a separate user action.
+      return false;
+    }
+    await enrollMessagingPasskey(user, name.trim());
+    return true;
+  }, (enrolled) => enrolled
+    ? 'Messaging passkey added. Your existing messaging key and passphrase are unchanged.'
+    : 'Recovery file downloaded. Save it and keep its encryption passphrase safe, then click Add passkey again to continue.');
 
   return (
     <section className="e2ee-passkey-panel" aria-label="E2EE messaging keys" aria-busy={busy}>
@@ -92,13 +118,11 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
           }} />
         </label>
       </fieldset>
-      {enabled && <fieldset disabled={busy || !supported}>
+      {enabled && <fieldset disabled={busy}>
         <legend>Add a messaging passkey</legend>
         <label>Name <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
-        <button type="button" disabled={!recoverySavedForKeyId || (keyId && recoverySavedForKeyId !== String(keyId)) || !name.trim()} onClick={() => run(
-          () => enrollMessagingPasskey(user, name.trim()),
-          'Messaging passkey added. Your existing messaging key and passphrase are unchanged.'
-        )}>Add passkey</button>
+        <button type="button" onClick={addPasskey}>Add passkey</button>
+        <p>If you have not downloaded recovery for your current messaging key, this button will prepare that file first. Then click again to add your passkey.</p>
         {recoverySavedForKeyId && (!keyId || recoverySavedForKeyId === String(keyId)) &&
           <p role="status">Recovery saved for this messaging key. You can now add a passkey.</p>}
         <p>Setup may ask you to approve two device prompts. Passkeys without encryption support (PRF) will not be activated.</p>
