@@ -1,4 +1,5 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useId, useState } from 'react';
+import { ChevronDown, KeyRound } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { listE2eePasskeys, supportsE2eePasskeys } from '../../../crypto/passkeyPrf';
 import {
@@ -8,6 +9,8 @@ import {
 
 export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
   const { user } = useContext(AuthContext);
+  const panelId = useId();
+  const [expanded, setExpanded] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [credentials, setCredentials] = useState([]);
   const [name, setName] = useState('My messaging passkey');
@@ -27,6 +30,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
   useEffect(() => {
     let current = true;
     setEnabled(false);
+    setExpanded(false);
     setCredentials([]);
     setRecoverySavedForKeyId(null);
     if (user?.id) listE2eePasskeys().then((result) => {
@@ -94,9 +98,34 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
     ? 'Messaging passkey added. Your existing messaging key and passphrase are unchanged.'
     : 'Recovery file downloaded. Save it and keep its encryption passphrase safe, then click Add passkey again to continue.');
 
+  const title = enabled ? 'Messaging passkeys' : 'Messaging key recovery';
+  const summary = busy ? 'An action is in progress. Open to view setup.'
+    : error ? 'An action needs your attention. Open to review.'
+      : credentials.length > 0
+        ? `${credentials.length} ${credentials.length === 1 ? 'passkey' : 'passkeys'} added · Manage access & recovery`
+        : 'Keep access to your encrypted messages. Take a moment to set up recovery.';
+
   return (
-    <section className="e2ee-passkey-panel" aria-label="E2EE messaging keys" aria-busy={busy}>
-      <h2>{enabled ? 'Messaging passkeys' : 'Messaging key recovery'}</h2>
+    <section className="e2ee-passkey-panel" aria-label="E2EE messaging keys" data-expanded={expanded}>
+      <h2 className="e2ee-passkey-heading">
+        <button type="button" className="e2ee-passkey-toggle" aria-expanded={expanded}
+          aria-controls={panelId} aria-labelledby={`${panelId}-title`} aria-describedby={`${panelId}-summary`}
+          onClick={() => setExpanded((value) => !value)}>
+          <span className="e2ee-passkey-emblem" aria-hidden="true"><KeyRound size={20} strokeWidth={1.7} /></span>
+          <span className="e2ee-passkey-preview">
+            <span className="e2ee-passkey-title-row">
+              <span id={`${panelId}-title`}>{title}</span>
+              <span className="e2ee-passkey-priority">Important</span>
+            </span>
+            <span className="e2ee-passkey-summary" id={`${panelId}-summary`} aria-live="polite">{summary}</span>
+          </span>
+          <span className="e2ee-passkey-toggle-action" aria-hidden="true">
+            <span>{expanded ? 'Close' : credentials.length ? 'Manage' : 'Review'}</span>
+            <ChevronDown size={18} />
+          </span>
+        </button>
+      </h2>
+      <div id={panelId} className="e2ee-passkey-content" hidden={!expanded} aria-busy={busy}>
       <p>{enabled ? 'Unlock encrypted messages with your device. This does not change how you sign in.'
         : 'Keep a portable encrypted copy of your messaging key. Your sign-in password does not recover encrypted messages.'}</p>
       {enabled && !supported && <p role="status">Passkey unlock is unavailable in this browser. Use your encryption passphrase or recovery file.</p>}
@@ -157,6 +186,7 @@ export default function E2eePasskeyPanel({ onKeyChanged, onLock, keyId }) {
       <button type="button" disabled={busy} onClick={() => { onLock(); setMessage('Messages locked.'); }}>Lock messages</button>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
+      </div>
     </section>
   );
 }

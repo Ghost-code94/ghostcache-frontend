@@ -33,8 +33,27 @@ describe('messaging passkey and recovery controls', () => {
   afterEach(() => {
     act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals();
   });
-  const render = () => act(async () => { root.render(<E2eePasskeyPanel onKeyChanged={changed} onLock={locked} keyId="key" />); });
+  const toggle = () => container.querySelector('button[aria-expanded]');
+  const render = async ({ open = true } = {}) => {
+    await act(async () => { root.render(<E2eePasskeyPanel onKeyChanged={changed} onLock={locked} keyId="key" />); });
+    if (open) await act(async () => { toggle().click(); });
+  };
   const button = (label) => [...container.querySelectorAll('button')].find((node) => node.textContent === label);
+
+  it('starts collapsed with a gentle reminder and opens the existing controls without a device prompt', async () => {
+    await render({ open: false });
+    const content = document.getElementById(toggle().getAttribute('aria-controls'));
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(content.hidden).toBe(true);
+    expect(toggle().textContent).toContain('Important');
+    await act(async () => { toggle().click(); });
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(content.hidden).toBe(false);
+    expect(mocks.enroll).not.toHaveBeenCalled();
+    expect(mocks.recovery).not.toHaveBeenCalled();
+    await act(async () => { toggle().click(); });
+    expect(content.hidden).toBe(true);
+  });
 
   it('requires a recovery download before enrollment and never changes login', async () => {
     await render();
@@ -46,6 +65,9 @@ describe('messaging passkey and recovery controls', () => {
     expect(container.textContent).toContain('click Add passkey again');
     expect(button('Add passkey').disabled).toBe(false);
     expect(container.textContent).toContain('Recovery saved for this messaging key');
+    // Collapsing the section must preserve recovery progress for this key.
+    await act(async () => { toggle().click(); });
+    await act(async () => { toggle().click(); });
     await act(async () => { button('Add passkey').click(); });
     expect(mocks.enroll).toHaveBeenCalledWith({ id: 13 }, 'My messaging passkey');
     expect(container.textContent).toContain('existing messaging key and passphrase are unchanged');
@@ -89,6 +111,7 @@ describe('messaging passkey and recovery controls', () => {
     await act(async () => {
       root.render(<E2eePasskeyPanel onKeyChanged={probe} onLock={locked} keyId={null} />);
     });
+    await act(async () => { toggle().click(); });
     await act(async () => { button('Download encrypted recovery file').click(); });
     expect(probe).toHaveBeenCalled();
 

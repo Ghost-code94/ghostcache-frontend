@@ -556,16 +556,82 @@ html {
 }
 .e2ee-passkey-panel {
   margin: 1rem 0;
-  padding: 1rem;
-  border: 1px solid #64748b;
-  border-radius: 12px;
+  border: 1px solid var(--inbox-card-hover-border);
+  border-radius: 18px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--color-primary) 8%, transparent), transparent 65%), var(--color-surface);
+  color: var(--color-text);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent);
 }
-.e2ee-passkey-panel h2 { font-size: 1.1rem; }
-.e2ee-passkey-panel fieldset { margin: 0.75rem 0; padding: 0.75rem; min-width: 0; }
-.e2ee-passkey-panel button, .e2ee-passkey-panel input { margin: 0.3rem; max-width: 100%; }
-.e2ee-passkey-panel button { padding: 0.5rem 0.75rem; cursor: pointer; }
-.e2ee-passkey-panel button:disabled { cursor: not-allowed; opacity: 0.6; }
+.e2ee-passkey-panel .e2ee-passkey-heading { margin: 0; font-size: 1rem; }
+.e2ee-passkey-panel .e2ee-passkey-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.e2ee-passkey-toggle:hover { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
+.e2ee-passkey-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.e2ee-passkey-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border: 1px solid var(--inbox-card-hover-border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-text);
+}
+.e2ee-passkey-preview { flex: 1; min-width: 0; }
+.e2ee-passkey-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
+.e2ee-passkey-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 100px;
+  border: 1px solid var(--inbox-card-hover-border);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+.e2ee-passkey-priority::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.e2ee-passkey-summary { display: block; margin-top: 0.3rem; color: var(--color-text-secondary); font-size: 0.8rem; font-weight: 400; line-height: 1.5; }
+.e2ee-passkey-toggle-action { display: flex; align-items: center; gap: 0.4rem; color: var(--color-text-secondary); font-size: 0.75rem; font-weight: 500; }
+.e2ee-passkey-toggle-action svg { flex-shrink: 0; transition: transform 180ms ease; }
+.e2ee-passkey-panel[data-expanded="true"] .e2ee-passkey-toggle-action svg { transform: rotate(180deg); }
+.e2ee-passkey-content { padding: 1rem; border-top: 1px solid var(--color-border); font-size: 0.875rem; line-height: 1.6; }
+.e2ee-passkey-content[hidden] { display: none; }
+.e2ee-passkey-content > p { color: var(--color-text-secondary); }
+.e2ee-passkey-content fieldset { margin: 1rem 0; padding: 1rem; min-width: 0; border: 1px solid var(--color-border); border-radius: 12px; }
+.e2ee-passkey-content legend { padding: 0 0.35rem; font-weight: 600; }
+.e2ee-passkey-content button, .e2ee-passkey-content input, .e2ee-passkey-content select { margin: 0.3rem; max-width: 100%; font: inherit; }
+.e2ee-passkey-content button { padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-surface-variant); cursor: pointer; }
+.e2ee-passkey-content button:hover:not(:disabled) { border-color: var(--color-primary); }
+.e2ee-passkey-content :is(button, input, select):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.e2ee-passkey-content input:not([type="file"]), .e2ee-passkey-content select { padding: 0.5rem; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); background: var(--color-surface-variant); }
+.e2ee-passkey-content button:disabled, .e2ee-passkey-content fieldset:disabled button { cursor: not-allowed; opacity: 0.6; }
 .e2ee-recovery-import { display: block; margin-top: 0.75rem; }
 .e2ee-passkey-list { padding-left: 1.25rem; }
 .e2ee-passkey-list li { margin: 0.5rem 0; overflow-wrap: anywhere; }
-.e2ee-passkey-panel [role="alert"] { color: #f87171; }
+.e2ee-passkey-panel [role="alert"] { color: var(--color-error); }
+@media (max-width: 520px) {
+  .e2ee-passkey-panel .e2ee-passkey-toggle { gap: 0.65rem; padding: 0.85rem; }
+  .e2ee-passkey-emblem { flex-basis: 34px; height: 38px; border-radius: 10px; }
+  .e2ee-passkey-toggle-action > span { display: none; }
+  .e2ee-passkey-title-row { font-size: 0.9rem; }
+  .e2ee-passkey-content { padding: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e2ee-passkey-panel .e2ee-passkey-toggle, .e2ee-passkey-toggle-action svg { transition: none; }
+}
