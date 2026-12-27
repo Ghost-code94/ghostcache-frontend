@@ -2,15 +2,18 @@ import { useEffect, useRef, useState, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../utils/api';
 import { AuthContext } from '../../context/AuthContext';
-import { WebSocketContext } from '../../context/WebSocketContext';
+import { compressImage } from '../../utils/imageCompression';
+import { uploadImageDirect } from '../../utils/directMediaUpload';
+import { waitForMediaJob } from '../../utils/mediaJobs';
 
 const isUnauthorized = (err) =>
   err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
+const MAX_AVATAR_SOURCE_BYTES = 25 * 1024 * 1024;
+const API_SAFE_AVATAR_BYTES = 900 * 1024;
 
 export function useUserProfile() {
   const navigate = useNavigate();
   const { user, loading: authLoading, setUser } = useContext(AuthContext);
-  const { sendAvatarUpdate } = useContext(WebSocketContext);
 
   const [profile, setProfile] = useState({
     firstName: '',
@@ -26,6 +29,7 @@ export function useUserProfile() {
   const [errors, setErrors] = useState({});
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreparing, setAvatarPreparing] = useState(false);
   const fileInputRef = useRef(null);
 
   // Keep this ONLY for UI/validation/local messages (not API errors that already toast)
@@ -100,22 +104,46 @@ export function useUserProfile() {
     return Object.keys(next).length === 0;
   }, [profile]);
 
-  const handleAvatarChange = useCallback((e) => {
+  const handleAvatarChange = useCallback(async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      // Local validation message is perfect here
+    const looksLikeImage =
+      file.type.startsWith('image/') || /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name);
+    if (!looksLikeImage) {
       setError('Please select a valid image file.');
+      return;
+    }
+    if (file.size > MAX_AVATAR_SOURCE_BYTES) {
+      setError('Avatar images must be 25 MB or smaller.');
       return;
     }
 
     setError('');
-    setAvatarFile(file);
+    setAvatarFile(null);
+    setAvatarPreparing(true);
+    try {
+      const prepared = await compressImage(file, {
+        maxSizeMB: 0.75,
+        maxWidthOrHeight: 1600,
+        initialQuality: 0.82,
+        useWebWorker: true,
+        fileType: 'image/jpeg',
+      });
+      if (prepared.size > API_SAFE_AVATAR_BYTES) {
+        throw new Error('The image could not be reduced enough for upload.');
+      }
 
-    const reader = new FileReader();
-    reader.onloadend = () => setAvatarPreview(reader.result);
-    reader.readAsDataURL(file);
+      setAvatarFile(prepared);
+      const reader = new FileReader();
+      reader.onloadend = () => setAvatarPreview(reader.result);
+      reader.readAsDataURL(prepared);
+    } catch (err) {
+      setError(err?.message || 'Unable to prepare that avatar image.');
+    } finally {
+      setAvatarPreparing(false);
+      e.target.value = '';
+    }
   }, []);
 
   const handleSubmit = useCallback(
@@ -127,34 +155,38 @@ export function useUserProfile() {
         setError('Please fix the errors in the form.');
         return;
       }
+      if (avatarPreparing) {
+        setError('Please wait while the avatar is being prepared.');
+        return;
+      }
 
       setLoading(true);
 
       // Upload avatar first if needed
       if (avatarFile) {
         try {
-          const formDataAvatar = new FormData();
-          formDataAvatar.append('avatar', avatarFile);
-
-          const uploadResponse = await apiFetch('upload/avatar', {
-            method: 'POST',
-            body: formDataAvatar,
+          const admission = await uploadImageDirect({
+            file: avatarFile,
+            purpose: 'avatar',
           });
+          const completed = await waitForMediaJob(admission);
+          if (!completed?.mediaUrl) throw new Error('Avatar processing returned no image URL.');
 
-          if (!uploadResponse?.imageUrl) {
-            // This is a “logic” failure more than a server error, so inline is fine
-            setError('Failed to upload new avatar.');
-            setLoading(false);
-            return;
-          }
-
-          setAvatarPreview(uploadResponse.imageUrl);
-          sendAvatarUpdate(Date.now().toString());
+          setAvatarPreview(completed.mediaUrl);
+          setUser((previous) => previous
+            ? { ...previous, avatarUrl: completed.mediaUrl }
+            : previous);
         } catch (err) {
           if (isUnauthorized(err)) {
             navigate('/login');
+            setLoading(false);
+            return;
           }
-          // Otherwise: centralized toasts handle it
+          setError(
+            err?.status === 413
+              ? 'The avatar is still too large after compression. Please choose a smaller image.'
+              : err?.message || 'Failed to upload the new avatar.'
+          );
           setLoading(false);
           return;
         }
@@ -201,7 +233,7 @@ export function useUserProfile() {
         setLoading(false);
       }
     },
-    [avatarFile, navigate, profile, sendAvatarUpdate, setUser, validate]
+    [avatarFile, avatarPreparing, navigate, profile, setUser, validate]
   );
 
   const handleDeleteAccount = useCallback(async () => {
@@ -229,6 +261,7 @@ export function useUserProfile() {
     profile,
     errors,
     avatarPreview,
+    avatarPreparing,
     fileInputRef,
     error,
 

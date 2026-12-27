@@ -12,6 +12,35 @@ import {
 
 export const AuthContext = createContext();
 
+const AUTH_CHECK_TIMEOUT_MS = 5000;
+
+const fetchAuthState = async () => {
+  const controller = new AbortController();
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      const error = new Error('Authentication check timed out');
+      error.name = 'TimeoutError';
+      error.errorCode = 'AUTH_CHECK_TIMEOUT';
+      reject(error);
+    }, AUTH_CHECK_TIMEOUT_MS);
+  });
+
+  try {
+    return await Promise.race([
+      apiFetch('user-info', {
+        method: 'GET',
+        suppressAuthToast: true,
+        signal: controller.signal,
+      }),
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 // Utility function to normalize user data
 const normalizeUser = (data) => {
   const userData = data.user || data;
@@ -90,7 +119,7 @@ export const AuthProvider = ({ children }) => {
       let lastError = null;
       for (let attempt = 1; attempt <= 3; attempt += 1) {
         try {
-          const data = await apiFetch('user-info', { method: 'GET', suppressAuthToast: true });
+          const data = await fetchAuthState();
           const normalizedUser = normalizeUser(data);
           if (requestSeq !== authCheckSeq.current) return normalizedUser;
           setRawUser(normalizedUser);
@@ -120,12 +149,15 @@ export const AuthProvider = ({ children }) => {
           await sleep(250 * attempt);
         }
       }
-      if (!strict && user) {
-        // Preserve known auth state on transient backend failures.
-        return user;
+      if (requestSeq !== authCheckSeq.current) return user || null;
+      if (!strict) {
+        // A temporary outage must not leave protected routes on an infinite loading screen.
+        // Preserve an established user, or settle as anonymous until PrivateRoute rechecks.
+        setAuthKnown(true);
+        return user || null;
       }
-      if (requestSeq !== authCheckSeq.current) return null;
       setRawUser(null);
+      setAuthKnown(true);
       throw lastError || new Error('Failed to fetch auth state');
     } catch (error) {
       if (error?.status === 401 || error?.errorCode === 'UNAUTHORIZED') {
@@ -144,7 +176,11 @@ export const AuthProvider = ({ children }) => {
         setAuthKnown(true);
         return null;
       }
-      if (!strict && user) return user;
+      if (!strict) {
+        if (requestSeq === authCheckSeq.current) setAuthKnown(true);
+        return user || null;
+      }
+      if (requestSeq === authCheckSeq.current) setAuthKnown(true);
       throw error;
     } finally {
       if (requestSeq === authCheckSeq.current) {
@@ -155,10 +191,7 @@ export const AuthProvider = ({ children }) => {
 
   // On mount, check authentication
   useEffect(() => {
-    checkAuth({ strict: false }).catch(() => {
-      // Keep auth unknown on transient startup failures; retry in background.
-      setLoading(false);
-    });
+    checkAuth({ strict: false }).catch(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

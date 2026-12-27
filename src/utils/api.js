@@ -1,10 +1,23 @@
 // src/utils/api.js
 import { UI } from '../ui/constants';
 import { notify } from '../ui/toast';
-import { resolveApiBase } from './runtimeConfig';
+import { resolveApiBase, resolveCsrfCookieName, resolveMediaUrl } from './runtimeConfig';
 
-const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
+
+export function normalizeApiMediaUrls(value) {
+  if (Array.isArray(value)) return value.map(normalizeApiMediaUrls);
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => {
+      if (typeof entry === 'string' && /(?:url|src)$/i.test(key)) {
+        return [key, resolveMediaUrl(entry)];
+      }
+      return [key, normalizeApiMediaUrls(entry)];
+    })
+  );
+}
 
 /**
  * Read a cookie value (last non-empty), safely URL-decodes it.
@@ -73,12 +86,14 @@ export const apiFetch = async (endpoint, options = {}) => {
     csrfRetry = true,
     authRetry = true,
     suppressAuthToast = false,
+    suppressSubscriptionToast = false,
     showAuthToast,
     signal,
     ...rest
   } = options;
 
   const apiUrl = resolveApiBase();
+  const csrfCookie = resolveCsrfCookieName();
   const url = joinUrl(apiUrl, endpoint);
   const csrfPath = csrfBootstrapPath(apiUrl);
 
@@ -98,7 +113,7 @@ export const apiFetch = async (endpoint, options = {}) => {
 
   // Ensure we have a CSRF token before state-changing requests.
   // This avoids first-request 403s and reduces replay-prone retry flows.
-  if (needsCsrf && !getCookie(CSRF_COOKIE)) {
+  if (needsCsrf && !getCookie(csrfCookie)) {
     try {
       await fetch(joinUrl(apiUrl, csrfPath), { credentials: 'include' });
     } catch {
@@ -108,7 +123,7 @@ export const apiFetch = async (endpoint, options = {}) => {
 
   // Attach CSRF header to state-changing requests if cookie is present
   if (needsCsrf) {
-    const csrf = getCookie(CSRF_COOKIE);
+    const csrf = getCookie(csrfCookie);
     if (csrf) headers[CSRF_HEADER] = csrf;
   }
 
@@ -154,7 +169,7 @@ export const apiFetch = async (endpoint, options = {}) => {
     try {
       // Attempt to refresh CSRF token
       await fetch(joinUrl(apiUrl, csrfPath), { credentials: 'include' });
-      const refreshed = getCookie(CSRF_COOKIE);
+      const refreshed = getCookie(csrfCookie);
       if (needsCsrf && refreshed) {
         const retryHeaders = { ...headers, [CSRF_HEADER]: refreshed };
         response = await fetch(url, { ...config, headers: retryHeaders });
@@ -196,7 +211,7 @@ export const apiFetch = async (endpoint, options = {}) => {
       'API request failed';
 
     // Centralized one-time notifications for common classes
-    if (response.status === 402) {
+    if (response.status === 402 && !suppressSubscriptionToast) {
       notify.once(
         'subscription-required',
         'error',
@@ -226,6 +241,16 @@ export const apiFetch = async (endpoint, options = {}) => {
       );
     }
 
+    if (response.status === 413) {
+      notify.once(
+        'payload-too-large',
+        'error',
+        'payload-too-large',
+        message || 'That file is too large to upload.',
+        5000
+      );
+    }
+
     if (response.status >= 500) {
       notify.once(
         'server-error',
@@ -246,5 +271,7 @@ export const apiFetch = async (endpoint, options = {}) => {
   // Success
   return rawText
     ? (typeof payload === 'string' ? payload : '')
-    : (isJson ? payload ?? {} : typeof payload === 'object' ? payload : {});
+    : normalizeApiMediaUrls(
+        isJson ? payload ?? {} : typeof payload === 'object' ? payload : {}
+      );
 };

@@ -1,8 +1,8 @@
 // src/components/payments/CancelSubscriptionButton.js
 import React, { useContext, useState } from 'react';
-import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext';
 import { Loader2 } from 'lucide-react';
+import { apiFetch } from '../../utils/api';
 
 export default function CancelSubscriptionButton({ onCanceled }) {
   const { user } = useContext(AuthContext);
@@ -14,12 +14,30 @@ export default function CancelSubscriptionButton({ onCanceled }) {
 
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        '/api/cancel-subscription',
-        {},
-        { withCredentials: true }
+      const data = await apiFetch('cancel-subscription', {
+        method: 'POST',
+        json: {},
+      });
+      const queued = data.data || data;
+      let status = queued.status || 'queued';
+      if (queued.statusUrl) {
+        const path = new URL(queued.statusUrl, window.location.origin)
+          .pathname
+          .replace(/^\/api\//, '');
+        for (let attempt = 0; attempt < 15 && !['succeeded', 'failed', 'dead_lettered'].includes(status); attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          const current = await apiFetch(path, { suppressAuthToast: true });
+          status = current.data?.status || current.status || status;
+          if (status === 'failed' || status === 'dead_lettered') {
+            throw new Error(current.data?.error || 'Subscription cancellation failed');
+          }
+        }
+      }
+      alert(
+        status === 'succeeded'
+          ? 'Subscription canceled.'
+          : 'Subscription cancellation is queued and will finish shortly.'
       );
-      alert('Subscription canceled. Status: ' + data.data.status);
       onCanceled?.(); // allow parent to refresh user-info
     } catch (err) {
       console.error('❌ cancel failed', err);

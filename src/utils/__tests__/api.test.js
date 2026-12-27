@@ -1,5 +1,7 @@
+// @vitest-environment-options { "url": "https://aws-dev.ghostcache.app/" }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../api';
+import { notify } from '../../ui/toast';
 
 vi.mock('../../ui/toast', () => ({
   notify: {
@@ -82,5 +84,81 @@ describe('apiFetch auth safety', () => {
       errorCode: 'INVALID_API_RESPONSE',
     });
   });
-});
 
+  it('uses the isolated AWS CSRF cookie when both parent and host tokens exist', async () => {
+    document.cookie = 'csrf_token=production-token; csrf_token_aws_dev=aws-token';
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({ status: 200, ok: true, contentType: 'application/json', json: { message: 'ok' } })
+    );
+
+    await apiFetch('posts', { method: 'POST', body: { content: 'hello' } });
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/posts',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'X-CSRF-Token': 'aws-token' }),
+      })
+    );
+  });
+
+  it('normalizes nested protected media URLs to the API origin', async () => {
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({
+        json: {
+          user: {
+            avatarUrl: '/media/useruploads/avatars/13/avatar.jpg',
+          },
+        },
+      })
+    );
+
+    const result = await apiFetch('user-info');
+
+    expect(result.user.avatarUrl).toBe(
+      'https://aws-dev.ghostcache.app/media/useruploads/avatars/13/avatar.jpg'
+    );
+  });
+
+  it('shows a user-facing notification for payload-too-large responses', async () => {
+    document.cookie = 'csrf_token_aws_dev=aws-token';
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({
+        status: 413,
+        ok: false,
+        json: { error: 'File is too large.' },
+      })
+    );
+
+    await expect(
+      apiFetch('upload/avatar', { method: 'POST', body: new FormData() })
+    ).rejects.toMatchObject({ status: 413 });
+
+    expect(notify.once).toHaveBeenCalledWith(
+      'payload-too-large',
+      'error',
+      'payload-too-large',
+      'File is too large.',
+      5000
+    );
+  });
+
+  it('can suppress the shared subscription toast for optional paid operations', async () => {
+    globalThis.fetch.mockResolvedValueOnce(
+      mockResponse({
+        status: 402,
+        ok: false,
+        json: { error: 'Cloud backup requires Starter.' },
+      })
+    );
+
+    await expect(
+      apiFetch('e2ee/backup', {
+        method: 'GET',
+        suppressSubscriptionToast: true,
+      })
+    ).rejects.toMatchObject({ status: 402 });
+
+    expect(notify.once).not.toHaveBeenCalled();
+  });
+});

@@ -4,7 +4,7 @@ import Modal from 'react-modal';
 export default function CreateAccountModal({
   isOpen, onClose,
   formData, onChange, onSubmit,
-  isSubmitting, responseMessage
+  isSubmitting, responseMessage, responseIsError = false
 }) {
   return (
     <Modal
@@ -45,7 +45,7 @@ export default function CreateAccountModal({
       </form>
 
       {responseMessage && (
-        <p className={`response ${responseMessage.toLowerCase().includes('error') ? 'error' : ''}`} role="alert">
+        <p className={`response ${responseIsError ? 'error' : 'success'}`} role="alert">
           {responseMessage}
         </p>
       )}

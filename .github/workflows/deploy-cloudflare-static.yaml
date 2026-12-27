@@ -1,0 +1,92 @@
+name: Deploy frontend assets to Cloudflare
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - "vite.config.mjs"
+      - "wrangler.frontend.toml"
+      - ".github/workflows/deploy-cloudflare-static.yaml"
+  push:
+    branches: [ main ]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - "vite.config.mjs"
+      - "wrangler.frontend.toml"
+      - ".github/workflows/deploy-cloudflare-static.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghostcache-frontend-static-${{ github.event.pull_request.number || 'production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund --legacy-peer-deps
+
+      - name: Test
+        run: npm test -- --run
+        env:
+          CI: "true"
+
+      - name: Build static assets
+        run: npm run build
+        env:
+          NODE_ENV: production
+          REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
+          REACT_APP_E2EE_MODE: "on"
+          REACT_APP_OTEL_ENABLED: ${{ vars.REACT_APP_OTEL_ENABLED || 'false' }}
+          REACT_APP_OTLP_HTTP_ENDPOINT: ${{ vars.REACT_APP_OTLP_HTTP_ENDPOINT }}
+          REACT_APP_SERVICE_NAME: ghostcache-frontend
+          REACT_APP_SERVICE_ENVIRONMENT: production
+          REACT_APP_FRONTEND_TELEMETRY_ENDPOINT: ${{ vars.REACT_APP_FRONTEND_TELEMETRY_ENDPOINT }}
+          REACT_APP_FRONTEND_METRICS_ENABLED: ${{ vars.REACT_APP_FRONTEND_METRICS_ENABLED || 'false' }}
+          REACT_APP_FRONTEND_LOGS_ENABLED: ${{ vars.REACT_APP_FRONTEND_LOGS_ENABLED || 'false' }}
+
+      - name: Verify deployment inputs
+        run: |
+          npm run verify:no-public-sourcemaps
+          npm run verify:public-discovery
+          npm run verify:security-headers
+          test -s build/index.html
+          test -s build/_headers
+          test -s build/sitemap.xml
+          test -s build/robots.txt
+          find build/assets -maxdepth 1 -type f | grep -q .
+
+      - name: Deploy private asset Worker
+        if: github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.112.0"
+          command: deploy --config wrangler.frontend.toml

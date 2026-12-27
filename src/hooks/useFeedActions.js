@@ -1,6 +1,8 @@
 // src/hooks/useFeedActions.js
 import { useCallback } from 'react';
 import { apiFetch } from '../utils/api';
+import { mediaJobFromPayload, waitForMediaJob } from '../utils/mediaJobs';
+import { uploadImageDirect, uploadVideoDirect } from '../utils/directMediaUpload';
 
 function isHttpUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u) && u.length <= 2000;
@@ -27,26 +29,6 @@ async function readJson(x) {
   }
 }
 
-function pickUrlLike(obj) {
-  return obj?.imageUrl
-      ?? obj?.data?.imageUrl
-      ?? obj?.payload?.imageUrl
-      ?? obj?.url
-      ?? obj?.href
-      ?? null;
-}
-
-async function extractImageUrl(uploadResult) {
-  const json = await readJson(uploadResult);
-  if (json) {
-    const candidate = pickUrlLike(json);
-    if (isHttpUrl(candidate)) return candidate;
-  }
-  // give yourself maximum visibility if it fails
-  // eslint-disable-next-line no-console
-  return null;
-}
-
 function withMediaShapes(baseItem, { imageUrl, videoUrl, videoThumbnailUrl }) {
   const media = {
     ...(baseItem.media || {}),
@@ -61,64 +43,6 @@ function withMediaShapes(baseItem, { imageUrl, videoUrl, videoThumbnailUrl }) {
     ...(videoThumbnailUrl ? { videoThumbnailUrl, video_thumbnail_url: videoThumbnailUrl } : {}),
     media,
   };
-}
-
-function getCookie(name) {
-  const parts = document.cookie
-    .split(';')
-    .map((v) => v.trim())
-    .filter(Boolean);
-  const match = parts.find((p) => p.startsWith(`${name}=`));
-  if (!match) return undefined;
-  const raw = match.slice(name.length + 1);
-  try {
-    return decodeURIComponent(raw.replace(/\+/g, '%20'));
-  } catch {
-    return raw;
-  }
-}
-
-function joinUrl(base, path) {
-  const b = (base || '').replace(/\/+$/, '');
-  const p = String(path || '').replace(/^\/+/, '');
-  return `${b}/${p}`;
-}
-
-function uploadMultipartWithProgress(endpoint, formData, onProgress) {
-  return new Promise((resolve, reject) => {
-    const apiUrl = import.meta.env.REACT_APP_API_URL;
-    const url = joinUrl(apiUrl, endpoint);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', url, true);
-    xhr.withCredentials = true;
-    xhr.responseType = 'text';
-    xhr.setRequestHeader('Accept', 'application/json, text/plain;q=0.5');
-    const csrf = getCookie('csrf_token');
-    if (csrf) xhr.setRequestHeader('X-CSRF-Token', csrf);
-
-    xhr.upload.onprogress = (e) => {
-      if (!e.lengthComputable || !e.total) return;
-      const pct = Math.max(1, Math.min(100, Math.round((e.loaded / e.total) * 100)));
-      onProgress?.(pct);
-    };
-
-    xhr.onerror = () => reject(new Error('Network error during media upload.'));
-    xhr.onabort = () => reject(new Error('Media upload aborted.'));
-    xhr.onload = () => {
-      const raw = xhr.responseText || '';
-      let payload = {};
-      try { payload = raw ? JSON.parse(raw) : {}; } catch {}
-
-      if (xhr.status < 200 || xhr.status >= 300) {
-        const msg = payload?.error || payload?.message || xhr.statusText || 'Upload failed.';
-        reject(new Error(msg));
-        return;
-      }
-      resolve(payload);
-    };
-
-    xhr.send(formData);
-  });
 }
 
 export function useFeedActions(deps) {
@@ -150,30 +74,59 @@ export function useFeedActions(deps) {
       // 1) Upload image
       if (newPostImageFile) {
         setPostPhase?.('Uploading image...');
-        const fd = new FormData();
-        fd.append('image', newPostImageFile, newPostImageFile.name || 'image.jpg');
-        const upload = await uploadMultipartWithProgress('upload/post-image', fd, (p) => {
-          const mapped = Math.max(8, Math.min(82, Math.round((p / 100) * 82)));
-          setPostProgress?.(mapped);
+        const admission = await uploadImageDirect({
+          file: newPostImageFile,
+          purpose: 'feed_image',
+          onProgress: (percent) => {
+            const mapped = Math.max(8, Math.min(80, Math.round((percent / 100) * 80)));
+            setPostProgress?.(mapped);
+          },
         });
-        imageUrl = await extractImageUrl(upload);
-        if (!imageUrl) throw new Error('Upload returned no imageUrl; check server UploadResponse shape.');
+        setPostPhase?.('Processing image...');
+        const completed = await waitForMediaJob(admission, {
+          onStatus: (job) => {
+            const attempts = Number(job?.attemptCount) || 0;
+            setPostPhase?.(attempts > 1 ? `Retrying image processing (${attempts})...` : 'Processing image...');
+            setPostProgress?.((previous) => Math.min(96, Math.max(Number(previous) || 80, 82) + 1));
+          },
+        });
+        imageUrl = completed?.mediaUrl;
+        if (!isHttpUrl(imageUrl)) {
+          throw new Error('Image processing completed without a usable media URL.');
+        }
       }
 
       // 2) Upload video (if any)
       if (newPostVideoFile) {
         setPostPhase?.('Uploading video...');
-        const fd = new FormData();
-        fd.append('video', newPostVideoFile, newPostVideoFile.name || 'video.mp4');
-        const upload = await uploadMultipartWithProgress('upload/video', fd, (p) => {
-          const mapped = Math.max(8, Math.min(88, Math.round((p / 100) * 88)));
+        const upload = await uploadVideoDirect({
+          file: newPostVideoFile,
+          purpose: 'feed_video',
+          onProgress: (p) => {
+          const mapped = Math.max(8, Math.min(80, Math.round((p / 100) * 80)));
           setPostProgress?.(mapped);
+          },
         });
         const json = await readJson(upload);
-        const v = json?.videoUrl ?? json?.data?.videoUrl ?? json?.url ?? json?.href ?? null;
-        const t = json?.thumbnailUrl ?? json?.videoThumbnailUrl ?? json?.data?.videoThumbnailUrl ?? null;
+        let v = json?.videoUrl ?? json?.data?.videoUrl ?? json?.url ?? json?.href ?? null;
+        let t = json?.thumbnailUrl ?? json?.videoThumbnailUrl ?? json?.data?.videoThumbnailUrl ?? null;
+        if (!isHttpUrl(v) && mediaJobFromPayload(json)) {
+          setPostPhase?.('Processing video...');
+          const completed = await waitForMediaJob(json, {
+            onStatus: (job) => {
+              const attempts = Number(job?.attemptCount) || 0;
+              setPostPhase?.(attempts > 1 ? `Retrying video processing (${attempts})...` : 'Processing video...');
+              setPostProgress?.((previous) => Math.min(96, Math.max(Number(previous) || 80, 82) + 1));
+            },
+          });
+          v = completed.mediaUrl;
+          t = completed.thumbnailUrl;
+        }
         if (isHttpUrl(v)) videoUrl = v;
         if (isHttpUrl(t)) videoThumbnailUrl = t;
+        if (!videoUrl || !videoThumbnailUrl) {
+          throw new Error('Video processing completed without usable media URLs.');
+        }
       }
 
       if (!newPostImageFile && !newPostVideoFile) {

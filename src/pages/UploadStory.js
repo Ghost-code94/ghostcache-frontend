@@ -1,7 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, Check, X, Image as ImageIcon, RotateCcw, Grid as GridIcon } from "lucide-react";
+import { mediaJobFromPayload, waitForMediaJob } from "../utils/mediaJobs";
+import { uploadImageDirect, uploadVideoDirect, isVideoUpload } from "../utils/directMediaUpload";
+import { compressImage } from "../utils/imageCompression";
 import "./UploadStory.css";
+
+const MAX_STORY_IMAGE_BYTES = 50 * 1024 * 1024;
+const MAX_STORY_VIDEO_BYTES = 200 * 1024 * 1024;
+const API_SAFE_IMAGE_BYTES = 900 * 1024;
 
 export default function UploadStory() {
   /* ───── state ───── */
@@ -10,7 +17,7 @@ export default function UploadStory() {
   const [error, setError] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [uploadPhase, setUploadPhase] = useState("idle"); // idle | uploading | processing | done
+  const [uploadPhase, setUploadPhase] = useState("idle"); // idle | preparing | uploading | processing | done
   const [facing, setFacing] = useState(() => localStorage.getItem("cam-facing") || "environment");
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -147,97 +154,44 @@ export default function UploadStory() {
     return { file, sharp };
   };
   const setPreviewFromFile = (file) => { destroyPreview(); setCaptured(file); setPreviewURL(URL.createObjectURL(file)); };
-  const getCookie = (name) => {
-    const parts = document.cookie
-      .split(";")
-      .map((v) => v.trim())
-      .filter(Boolean);
-    const match = parts.find((p) => p.startsWith(`${name}=`));
-    if (!match) return undefined;
-    const raw = match.slice(name.length + 1);
-    try {
-      return decodeURIComponent(raw.replace(/\+/g, "%20"));
-    } catch {
-      return raw;
+  const uploadStoryWithProgress = async (file) => {
+    if (isVideoUpload(file)) {
+      if (file.size > MAX_STORY_VIDEO_BYTES) {
+        throw new Error("Video is too large. Maximum size is 200 MB.");
+      }
+      return uploadVideoDirect({
+        file,
+        purpose: "story_video",
+        onProgress: (percent) => {
+          setUploadPhase("uploading");
+          setProgress(Math.max(1, Math.min(90, Math.round(percent * 0.9))));
+        },
+      });
     }
-  };
-  const joinUrl = (base, path) => {
-    const b = (base || "").replace(/\/+$/, "");
-    const p = String(path || "").replace(/^\/+/, "");
-    return `${b}/${p}`;
-  };
-  const uploadStoryWithProgress = (file) =>
-    new Promise((resolve, reject) => {
-      const apiUrl = import.meta.env.REACT_APP_API_URL;
-      const url = joinUrl(apiUrl, "stories");
-      const xhr = new XMLHttpRequest();
-      const form = new FormData();
-      form.append("file", file, file.name);
 
-      let processingTimer = null;
-      const startProcessingRamp = () => {
-        if (processingTimer) return;
-        setUploadPhase("processing");
-        setProgress((p) => Math.max(p, 90));
-        processingTimer = setInterval(() => {
-          setProgress((p) => (p < 98 ? p + 1 : p));
-        }, 350);
-      };
-      const stopProcessingRamp = () => {
-        if (processingTimer) {
-          clearInterval(processingTimer);
-          processingTimer = null;
-        }
-      };
-
-      xhr.open("POST", url, true);
-      xhr.withCredentials = true;
-      xhr.responseType = "text";
-      xhr.setRequestHeader("Accept", "application/json, text/plain;q=0.5");
-      const csrf = getCookie("csrf_token");
-      if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
-
-      xhr.upload.onprogress = (e) => {
-        if (!e.lengthComputable || !e.total) return;
-        setUploadPhase("uploading");
-        const pct = Math.max(1, Math.min(90, Math.round((e.loaded / e.total) * 90)));
-        setProgress(pct);
-      };
-      xhr.upload.onloadend = () => {
-        startProcessingRamp();
-      };
-
-      xhr.onerror = () => {
-        stopProcessingRamp();
-        reject(new Error("Network error while uploading story."));
-      };
-      xhr.onabort = () => {
-        stopProcessingRamp();
-        reject(new Error("Story upload was aborted."));
-      };
-      xhr.onload = () => {
-        stopProcessingRamp();
-        const raw = xhr.responseText || "";
-        let payload = {};
-        try { payload = raw ? JSON.parse(raw) : {}; } catch {}
-
-        if (xhr.status < 200 || xhr.status >= 300) {
-          const msg =
-            payload?.message ||
-            payload?.error ||
-            xhr.statusText ||
-            "Failed to upload story.";
-          reject(new Error(msg));
-          return;
-        }
-
-        setUploadPhase("done");
-        setProgress(100);
-        resolve(payload);
-      };
-
-      xhr.send(form);
+    if (file.size > MAX_STORY_IMAGE_BYTES) {
+      throw new Error("Image is too large. Maximum size is 50 MB.");
+    }
+    setUploadPhase("preparing");
+    const prepared = await compressImage(file, {
+      maxSizeMB: 0.75,
+      maxWidthOrHeight: 1920,
+      initialQuality: 0.82,
+      useWebWorker: true,
+      fileType: "image/jpeg",
     });
+    if (prepared.size > API_SAFE_IMAGE_BYTES) {
+      throw new Error("The image could not be reduced enough for upload.");
+    }
+    return uploadImageDirect({
+      file: prepared,
+      purpose: "story_image",
+      onProgress: (percent) => {
+        setUploadPhase("uploading");
+        setProgress(Math.max(1, Math.min(90, Math.round(percent * 0.9))));
+      },
+    });
+  };
   const takePhoto = async () => {
     if (capturing || !ready) return;
     setCapturing(true);
@@ -259,7 +213,17 @@ export default function UploadStory() {
     setUploadPhase("uploading");
     setUploading(true);
     try {
-      await uploadStoryWithProgress(captured);
+      const admission = await uploadStoryWithProgress(captured);
+      if (mediaJobFromPayload(admission)) {
+        await waitForMediaJob(admission, {
+          onStatus: () => {
+            setUploadPhase("processing");
+            setProgress((current) => Math.min(98, Math.max(current, 90) + 1));
+          },
+        });
+        setUploadPhase("done");
+        setProgress(100);
+      }
       setTimeout(() => navigate("/dashboard"), 180);
     } catch (e) {
       alert(e.message);
@@ -380,7 +344,13 @@ export default function UploadStory() {
             <div className="progress-bar-inner" style={{ width: `${progress}%` }} />
           </div>
           <span className="progress-phase">
-            {uploadPhase === "uploading" ? "Uploading..." : uploadPhase === "processing" ? "Processing..." : "Finalizing..."}
+            {uploadPhase === "preparing"
+              ? "Preparing image..."
+              : uploadPhase === "uploading"
+                ? "Uploading..."
+                : uploadPhase === "processing"
+                  ? "Processing..."
+                  : "Finalizing..."}
           </span>
           <span className="progress-text">{progress}%</span>
         </div>

@@ -1,2 +1,44 @@
 node_modules/
 build/
+.wrangler/
+
+# Local environment values; keep sanitized examples available to contributors.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Credentials and private signing material.
+.aws/
+.ssh/
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+key.properties
+
+# Local databases, exports, backups, and logs.
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.dump
+*.sql.gz
+*.bak
+*.log
+backups/
+dumps/
+
+# Private company documents.
+/opAgreement.md
+
+# Local tooling and generated reports.
+.DS_Store
+coverage/
+.npm/

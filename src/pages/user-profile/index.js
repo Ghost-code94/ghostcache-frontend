@@ -24,6 +24,11 @@ export default function UserProfilePage() {
       <div className="profile-header">
         <h2>Edit Profile</h2>
       </div>
+      {s.error && (
+        <p className="error" role="alert">
+          {s.error}
+        </p>
+      )}
       <form onSubmit={s.handleSubmit} className="profile-form" aria-label="Edit Profile Form">
         <AvatarSection
           avatarPreview={s.avatarPreview}
@@ -39,7 +44,7 @@ export default function UserProfilePage() {
         />
 
         <FormActions
-          isBusy={s.loading}
+          isBusy={s.loading || s.avatarPreparing}
           onDelete={s.handleDeleteAccount}
         />
       </form>

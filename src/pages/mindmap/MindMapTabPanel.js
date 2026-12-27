@@ -10,6 +10,7 @@ import {
 } from '../../api/mindmap';
 import { useMindMapSocket } from '../../hooks/useMindMapSocket';
 import { useGithubIntegration } from '../openai-query/useGithubIntegration';
+import { apiFetch } from '../../utils/api';
 import './MindMapTabPanel.css';
 
 const STORAGE_KEY = 'mindmap.defaultMapId';
@@ -25,6 +26,8 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
   const [mapRole, setMapRole] = useState('owner');
   const [collaborators, setCollaborators] = useState([]);
   const [savingMapSettings, setSavingMapSettings] = useState(false);
+  const [apiKey, setApiKey] = useState('');
+  const [savingApiKey, setSavingApiKey] = useState(false);
   const gh = useGithubIntegration();
 
   // Inline feedback (replaces toasts)
@@ -184,6 +187,35 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
       setSavingMapSettings(false);
     }
   }, [mapId, gh.repo, gh.branch, gh.setRepo, gh.setBranch]);
+
+  const saveApiKey = useCallback(async () => {
+    const trimmed = apiKey.trim();
+    if (!trimmed) {
+      setUiMessage('');
+      setUiError('Enter an API key before saving.');
+      return;
+    }
+
+    setSavingApiKey(true);
+    setUiError('');
+    setUiMessage('');
+    try {
+      const response = await apiFetch('user/api-key', {
+        method: 'PUT',
+        body: { apiKey: trimmed },
+      });
+      const msg =
+        typeof response?.message === 'string' && response.message.trim()
+          ? response.message
+          : 'API key saved.';
+      setApiKey('');
+      setUiMessage(msg);
+    } catch (e) {
+      setUiError(e?.message || 'Failed to save API key.');
+    } finally {
+      setSavingApiKey(false);
+    }
+  }, [apiKey]);
 
   const handleGithubRepoSelect = useCallback(async (nextRepoRaw) => {
     gh.selectRepo(nextRepoRaw);
@@ -646,6 +678,24 @@ export default function MindMapTabPanel({ preferredMapId = null, syncNonce = 0 }
                           <button className="mmt-btn mmt-btn--danger" onClick={deleteCurrent} disabled={!canManageCollaborators}>
                             Delete
                           </button>
+                          <div className="mmt-divider" />
+                          <form className="mmt-fieldset" onSubmit={(e) => { e.preventDefault(); saveApiKey(); }}>
+                            <h4 className="mmt-subtitle">API Key</h4>
+                            <label className="mmt-field-label" htmlFor="map-openai-api-key-inline">OpenAI API key</label>
+                            <input
+                              id="map-openai-api-key-inline"
+                              className="mmt-input"
+                              type="password"
+                              autoComplete="off"
+                              placeholder="sk-..."
+                              value={apiKey}
+                              onChange={(e) => setApiKey(e.target.value)}
+                              disabled={savingApiKey}
+                            />
+                            <button className="mmt-btn mmt-btn--full" type="submit" disabled={savingApiKey}>
+                              {savingApiKey ? 'Saving...' : 'Save API Key'}
+                            </button>
+                          </form>
                           <div className="mmt-divider" />
                           <div className="mmt-fieldset">
                             <h4 className="mmt-subtitle">GitHub Context</h4>

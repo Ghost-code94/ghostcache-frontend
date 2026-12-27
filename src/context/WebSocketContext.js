@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { AuthContext } from './AuthContext';
 import { apiFetch } from '../utils/api';
+import { extractFeedItems } from '../utils/feedResponse';
 import { resolveWebSocketBase } from '../utils/runtimeConfig';
 
 // ✅ replace react-toastify usage with your centralized notifier.
@@ -25,6 +26,7 @@ export const WebSocketProvider = ({ children }) => {
   const messageQueueRef = useRef([]);
   const reconnectAttempts = useRef(0);
   const reconnectTimer = useRef(null);
+  const lastNotificationSyncAtRef = useRef(0);
 
   /* react state ---------------------------------------------------------- */
   const [notifications, setNotifications] = useState([]);
@@ -204,6 +206,15 @@ export const WebSocketProvider = ({ children }) => {
           }));
           break;
 
+        case 'media_job.updated':
+          window.dispatchEvent(
+            new CustomEvent('ghostcache:media-job', { detail: data.payload || {} })
+          );
+          if (data.payload?.status === 'failed') {
+            notify.error('media-job-failed', 'Media processing failed. You can retry the upload.');
+          }
+          break;
+
         default:
           console.warn('WebSocketContext: Unhandled message:', data.type);
       }
@@ -212,7 +223,7 @@ export const WebSocketProvider = ({ children }) => {
   );
 
   const refreshNotifications = useCallback(async () => {
-    const n = await apiFetch('notifications');
+    const n = await apiFetch('notifications?limit=100');
     setNotifications(
       (n || []).map((notif) => ({
         id: notif.id,
@@ -222,29 +233,29 @@ export const WebSocketProvider = ({ children }) => {
         read: !!notif.read,
       }))
     );
+    lastNotificationSyncAtRef.current = Date.now();
   }, [normalizeTimestamp]);
 
   /* ───────────────────────── initial fetch helpers ───────────────────── */
   const fetchInitialData = useCallback(async () => {
-    try {
-      await refreshNotifications();
-
-      setActivities(await apiFetch('activities'));
-
-      const feedResp = await apiFetch('feed');
-      const liveFeedResp = await apiFetch('live-feed');
-
-      const feedArr = Array.isArray(feedResp)
-        ? feedResp
-        : feedResp?.items || feedResp?.feedItems || [];
-      const liveFeedArr = Array.isArray(liveFeedResp)
-        ? liveFeedResp
-        : liveFeedResp?.items || liveFeedResp?.feedItems || [];
-
-      setFeedItems(feedArr);
-      setLiveFeedItems(liveFeedArr);
-    } catch (e) {
-      // apiFetch already toasts infra errors; this is a UX-level “we didn’t hydrate”
+    const [notificationResult, activitiesResult, feedResult, liveFeedResult] =
+      await Promise.allSettled([
+        refreshNotifications(),
+        apiFetch('activities'),
+        apiFetch('feed', { cache: 'no-store' }),
+        apiFetch('live-feed', { cache: 'no-store' }),
+      ]);
+    if (activitiesResult.status === 'fulfilled') setActivities(activitiesResult.value);
+    if (feedResult.status === 'fulfilled') setFeedItems(extractFeedItems(feedResult.value));
+    if (liveFeedResult.status === 'fulfilled') {
+      setLiveFeedItems(extractFeedItems(liveFeedResult.value));
+    }
+    if (
+      notificationResult.status === 'rejected' ||
+      activitiesResult.status === 'rejected' ||
+      feedResult.status === 'rejected' ||
+      liveFeedResult.status === 'rejected'
+    ) {
       notify.error('ws-init-failed', 'Failed to load initial data.');
     }
   }, [refreshNotifications]);
@@ -261,8 +272,10 @@ export const WebSocketProvider = ({ children }) => {
       messageQueueRef.current.forEach((m) => socket.send(JSON.stringify(m)));
       messageQueueRef.current = [];
       setError(null);
-      // Pull missed notifications that arrived while this client was offline.
-      refreshNotifications().catch(() => {});
+      // Pull missed notifications only when the initial/recent sync is stale.
+      if (Date.now() - lastNotificationSyncAtRef.current > 60_000) {
+        refreshNotifications().catch(() => {});
+      }
       // Optional: only if you want a “heartbeat” toast (usually I’d keep this off)
       // notify.info('ws-connected', 'Real-time connection established.');
     };
@@ -325,7 +338,9 @@ export const WebSocketProvider = ({ children }) => {
     if (!currentUserId) return;
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        refreshNotifications().catch(() => {});
+        if (Date.now() - lastNotificationSyncAtRef.current > 60_000) {
+          refreshNotifications().catch(() => {});
+        }
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -335,8 +350,12 @@ export const WebSocketProvider = ({ children }) => {
   useEffect(() => {
     if (!currentUserId) return;
     const id = window.setInterval(() => {
-      refreshNotifications().catch(() => {});
-    }, 15000);
+      // Fallback for notifications inserted by asynchronous workers that do not
+      // publish through this process's WebSocket gateway.
+      if (document.visibilityState === 'visible') {
+        refreshNotifications().catch(() => {});
+      }
+    }, 300_000);
     return () => window.clearInterval(id);
   }, [currentUserId, refreshNotifications]);
 

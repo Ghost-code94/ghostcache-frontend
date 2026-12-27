@@ -145,6 +145,7 @@ export function useOpenAiQuery(options = {}) {
         const response = await apiFetch('chat', {
           method: 'POST',
           body, // apiFetch JSON-stringifies objects
+          headers: { 'Idempotency-Key': runId },
           csrfRetry: false,
         });
         emitAgentRunProgress({
@@ -155,6 +156,25 @@ export function useOpenAiQuery(options = {}) {
           detail: 'Response received',
           at: Date.now(),
         });
+
+        const queuedAac = response?.data?.mode === 'aac' ? response.data : null;
+        if (queuedAac) {
+          const queuedMessage =
+            queuedAac.status === 'needs_approval'
+              ? `AAC run #${queuedAac.runId} is ready for approval.`
+              : `AAC run #${queuedAac.runId} was queued. You can keep using the app while it runs.`;
+          setAnswer(queuedMessage);
+          emitAgentRunProgress({
+            runId: queuedAac.runId,
+            source: 'aac',
+            question: trimmed,
+            event: 'run.queued',
+            detail: queuedMessage,
+            at: Date.now(),
+          });
+          notify.info(`aac-queued-${queuedAac.runId}`, queuedMessage);
+          return;
+        }
 
         // Normal chat
         if (typeof response?.message === 'string') {

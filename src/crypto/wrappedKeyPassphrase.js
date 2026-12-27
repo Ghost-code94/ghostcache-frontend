@@ -3,13 +3,16 @@
 // Uses libsodium's Argon2id KDF and XSalsa20-Poly1305 secretbox.
 // Stores small encrypted blobs in IndexedDB (migrates from localStorage if present).
 
-import sodium from 'libsodium-wrappers';
+// The legacy cloud-backup format uses Argon2id, which is available only in
+// the sumo build. Keep this module isolated so the rest of messaging can use
+// the smaller standard wrapper.
+import sodium from 'libsodium-wrappers-sumo';
 import { idbGet, idbSet } from './persist.js';
 
 const LSK = {
-  BOX:   'e2ee:skpw:box',   // ciphertext (base64)
-  NONCE: 'e2ee:skpw:nonce', // base64
-  SALT:  'e2ee:skpw:salt'   // base64
+  BOX:   'e2ee:g2:skpw:box',   // ciphertext (base64)
+  NONCE: 'e2ee:g2:skpw:nonce', // base64
+  SALT:  'e2ee:g2:skpw:salt'   // base64
 };
 
 function toB64(u8) { return sodium.to_base64(u8, sodium.base64_variants.ORIGINAL); }
@@ -71,7 +74,7 @@ export async function wrapAndStorePrivateKeyWithPassphrase(rawSk, passphrase) {
     sodium.crypto_pwhash_ALG_ARGON2ID13
   );
 
-  const boxed = sodium.crypto_secretbox(rawSk, nonce, key);
+  const boxed = sodium.crypto_secretbox_easy(rawSk, nonce, key);
 
   await Promise.all([
     idbSet(LSK.BOX,   toB64(boxed)),
@@ -106,7 +109,7 @@ export async function unlockPrivateKeyWithPassphrase(passphrase) {
     sodium.crypto_pwhash_ALG_ARGON2ID13
   );
 
-  const rawSk = sodium.crypto_secretbox_open(boxed, nonce, key);
+  const rawSk = sodium.crypto_secretbox_open_easy(boxed, nonce, key);
   if (!rawSk) throw new Error('BAD_PASSPHRASE');
 
   return rawSk;

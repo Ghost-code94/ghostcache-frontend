@@ -9,7 +9,6 @@
     "@stripe/stripe-js": "^8.9.0",
     "animate.css": "^4.1.1",
     "aos": "^3.0.0-beta.6",
-    "axios": "^1.13.6",
     "bootstrap": "^5.3.8",
     "browser-image-compression": "^2.0.2",
     "date-fns": "^4.1.0",
@@ -18,6 +17,7 @@
     "heic2any": "^0.0.4",
     "idb": "^8.0.3",
     "libsodium-wrappers": "^0.8.2",
+    "libsodium-wrappers-sumo": "^0.8.2",
     "lucide-react": "0.576.0",
     "material-design-lite": "^1.3.0",
     "prop-types": "^15.8.1",
@@ -26,27 +26,32 @@
     "react-helmet": "^6.1.0",
     "react-icons": "^5.6.0",
     "react-modal": "^3.16.3",
-    "react-router-dom": "^7.13.1",
+    "react-router-dom": "^7.18.8",
     "react-toastify": "^11.0.5",
     "web-vitals": "^5.1.0"
   },
   "overrides": {
-    "libsodium-wrappers": "^0.8.2"
+    "libsodium-wrappers": "^0.8.2",
+    "libsodium-wrappers-sumo": {
+      "libsodium-sumo": "0.8.1"
+    }
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@vitejs/plugin-react": "^5.2.0",
-    "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",
-    "@babel/preset-env": "^7.29.0",
-    "@capacitor/cli": "^8.1.0",
-    "jsdom": "^27.0.1",
-    "schema-utils": "4.3.3",
+    "jsdom": "^27.4.0",
     "typescript": "^5.9.3",
     "vite": "^8.0.16",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run verify:no-public-sourcemaps && npm run verify:public-discovery && npm run verify:security-headers",
+    "verify:no-public-sourcemaps": "node scripts/assert-no-public-sourcemaps.mjs",
+    "verify:public-discovery": "node scripts/assert-public-discovery-files.mjs",
+    "verify:security-headers": "node scripts/assert-security-headers.mjs",
+    "deploy:cloudflare": "npm run build && npx --yes wrangler@4.112.0 deploy --config wrangler.frontend.toml",
+    "deploy:cloudflare:dry-run": "npm run build && npx --yes wrangler@4.112.0 deploy --dry-run --config wrangler.frontend.toml",
     "build:android": "vite build",
     "dev": "vite",
     "preview": "vite preview",

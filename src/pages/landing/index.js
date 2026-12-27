@@ -91,6 +91,7 @@ export default function LandingPage() {
         onSubmit={state.handleCreateAccount}
         isSubmitting={state.isSubmittingCreate}
         responseMessage={state.createResponseMessage}
+        responseIsError={state.createResponseIsError}
       />
 
       <LoginModal
@@ -101,6 +102,7 @@ export default function LandingPage() {
         onSubmit={state.handleLogin}
         isSubmitting={state.isSubmittingLogin}
         responseMessage={state.loginResponseMessage}
+        responseIsError={state.loginResponseIsError}
         showResend={state.showResendVerification}
         onResend={state.handleResendVerification}
       />

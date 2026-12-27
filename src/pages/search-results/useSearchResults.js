@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
+import { sendEncryptedMessage } from '../../crypto/e2eeMessaging';
 
 const isUnauthorized = (err) =>
   err?.status === 401 || err?.errorCode === 'UNAUTHORIZED' || err?.message === 'Unauthorized';
@@ -13,6 +14,9 @@ export function useSearchResults() {
 
   const [users, setUsers] = useState([]);
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [connections, setConnections] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -63,12 +67,16 @@ export function useSearchResults() {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const q = (searchParams.get('query') || '').trim();
+    const requestedPage = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+    setPage(requestedPage);
 
     setQuery(q);
 
     // Clear state when query is empty
     if (!q) {
       setUsers([]);
+      setTotal(0);
+      setHasNext(false);
       setConnections({});
       setError('');
       setLoading(false);
@@ -82,7 +90,7 @@ export function useSearchResults() {
       setError('');
 
       try {
-        const data = await apiFetch(`search-users?query=${encodeURIComponent(q)}`, {
+        const data = await apiFetch(`search-users?query=${encodeURIComponent(q)}&page=${requestedPage}`, {
           method: 'GET',
           // optional if you add this to apiFetch:
           // suppressAuthToast: true,
@@ -92,6 +100,8 @@ export function useSearchResults() {
 
         const usersWithIntIds = (data.users || []).map((u) => ({ ...u, id: Number(u.id) }));
         setUsers(usersWithIntIds);
+        setTotal(Number(data.total) || 0);
+        setHasNext(Boolean(data.hasNext));
 
         // Best-effort: don't let status lookup break results
         fetchConnectionStatuses(usersWithIntIds);
@@ -99,6 +109,8 @@ export function useSearchResults() {
         if (!alive) return;
 
         setUsers([]);
+        setTotal(0);
+        setHasNext(false);
         setConnections({});
 
         if (isUnauthorized(err)) {
@@ -120,6 +132,10 @@ export function useSearchResults() {
   }, [location.search, navigate, fetchConnectionStatuses]);
 
   // Handlers
+  const handlePageChange = useCallback((nextPage) => {
+    if (nextPage < 1 || (nextPage > page && !hasNext)) return;
+    navigate('/search-results?query=' + encodeURIComponent(query) + '&page=' + nextPage);
+  }, [navigate, query, page, hasNext]);
   const handleUserClick = useCallback((u) => navigate(`/profile/${u.id}`), [navigate]);
   const handleViewClick = useCallback((u) => navigate(`/profile/${u.id}`), [navigate]);
 
@@ -151,14 +167,9 @@ export function useSearchResults() {
     if (!message.trim() || !selectedUser?.id) return;
 
     try {
-      await apiFetch('messages/send', {
-        method: 'POST',
-        body: {
-          recipientId: Number(selectedUser.id),
-          content: message.trim(),
-        },
-        // optional if you add this to apiFetch:
-        // suppressAuthToast: true,
+      await sendEncryptedMessage({
+        recipientId: Number(selectedUser.id),
+        content: message.trim(),
       });
 
       setShowModal(false);
@@ -178,6 +189,9 @@ export function useSearchResults() {
     // state
     users,
     query,
+    page,
+    total,
+    hasNext,
     error,
     loading,
     connections,
@@ -196,5 +210,6 @@ export function useSearchResults() {
     handleConnectClick,
     handleMessageClick,
     handleSendMessage,
+    handlePageChange,
   };
 }

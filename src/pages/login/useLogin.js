@@ -2,6 +2,7 @@ import { useState, useContext, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/api';
+import { resolveApiBase } from '../../utils/runtimeConfig';
 
 // ✅ centralized notifier
 import { notify } from '../../ui/toast';
@@ -94,7 +95,7 @@ export function useLogin() {
   const handleGoogleLogin = useCallback(() => {
     if (googleBusy) return;
     setGoogleBusy(true);
-    const apiBase = (import.meta.env.REACT_APP_API_URL || `${window.location.origin}/api`).replace(/\/+$/, '');
+    const apiBase = resolveApiBase();
     const next = '/dashboard';
     window.location.href = `${apiBase}/auth/google?next=${encodeURIComponent(next)}`;
   }, [googleBusy]);

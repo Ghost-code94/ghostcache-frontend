@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState, useContext } from 're
 import { AuthContext } from '../../context/AuthContext';
 import { WebSocketContext } from '../../context/WebSocketContext';
 import { apiFetch } from '../../utils/api';
+import { extractFeedItems } from '../../utils/feedResponse';
 import FeedItem from './FeedItem';
 import StoriesStrip from './StoriesStrip';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
@@ -55,10 +56,11 @@ function LiveFeedSection({
       setIsLiveFeedLoading(true);
       try {
         const data = await apiFetch(`live-feed?page=${nextPage}&limit=${limit}`, {
-          credentials: 'include'
+          credentials: 'include',
+          cache: 'no-store'
         });
 
-        const items = Array.isArray(data) ? data : [];
+        const items = extractFeedItems(data);
         setHasMore(items.length === limit);
 
         setLiveFeedItems((prev) => {

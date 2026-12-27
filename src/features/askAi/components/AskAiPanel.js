@@ -1,28 +1,10 @@
 // src/features/askAi/components/AskAiPanel.jsx
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useOpenAiQuery } from '../../../pages/openai-query/useOpenAiQuery';
-import { useAgentThread } from '../hooks/useAgentThread';
-import AgentTimeline from './AgentTimeline';
 import { apiFetch } from '../../../utils/api';
 import { notify } from '../../../ui/toast';
 
 export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
-  const agentEnabled =
-    String(import.meta.env.REACT_APP_AGENT_V1 || '').toLowerCase() === 'true';
-
-  const legacy = useOpenAiQuery({
-    selectedMapName,
-    isDrawingMode,
-  });
-  const agent = useAgentThread({
-    selectedMapName,
-    isDrawingMode,
-  });
-
-  // Draw/map mutation currently relies on legacy /chat + /draw pipeline.
-  // Keep agent mode for non-drawing queries.
-  const active = agentEnabled && !isDrawingMode ? agent : legacy;
-
   const {
     question,
     answer,
@@ -31,7 +13,6 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     isSavingApiKey,
     error,
     isApiSettingsOpen,
-    steps = [],
     setQuestion,
     setApiKey,
     toggleApiSettings,
@@ -40,7 +21,10 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     handleQuery,
     submitQuestion,
     handleSaveApiKey,
-  } = active;
+  } = useOpenAiQuery({
+    selectedMapName,
+    isDrawingMode,
+  });
 
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -127,9 +111,55 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           const res = await apiFetch('chat/transcribe', {
             method: 'POST',
             body: form,
+            headers: {
+              'Idempotency-Key':
+                globalThis.crypto?.randomUUID?.() ||
+                `voice-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            },
             csrfRetry: false,
           });
-          const transcript = String(res?.text || '').trim();
+          const queued = res?.data || res;
+          const statusPath = queued?.statusUrl
+            ? new URL(queued.statusUrl, window.location.origin)
+                .pathname
+                .replace(/^\/api\//, '')
+            : queued?.jobId
+              ? `chat/transcriptions/${encodeURIComponent(queued.jobId)}`
+              : null;
+          if (!statusPath) {
+            throw new Error('Transcription queue did not return a job.');
+          }
+
+          let transcription = queued;
+          const deadline = Date.now() + (2 * 60 * 1000);
+          while (
+            Date.now() < deadline &&
+            !['succeeded', 'failed', 'dead_lettered'].includes(
+              transcription?.status
+            )
+          ) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            const statusResponse = await apiFetch(statusPath, {
+              cache: 'no-store',
+              suppressAuthToast: true,
+            });
+            transcription = statusResponse?.data || statusResponse;
+          }
+          if (
+            transcription?.status === 'failed' ||
+            transcription?.status === 'dead_lettered'
+          ) {
+            throw new Error(
+              transcription?.errorMessage ||
+              'Voice transcription failed. Please try again.'
+            );
+          }
+          if (transcription?.status !== 'succeeded') {
+            throw new Error(
+              'Voice transcription is still processing. Please try again shortly.'
+            );
+          }
+          const transcript = String(transcription?.transcript || '').trim();
           if (!transcript) {
             notify.warn('askai-voice-no-text', 'Could not transcribe audio. Please try again.');
             return;
@@ -165,37 +195,13 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
     }
   };
 
-  const sortedSteps = useMemo(
-    () => (Array.isArray(steps) ? [...steps].sort((a, b) => (a?.at || 0) - (b?.at || 0)) : []),
-    [steps]
-  );
-  const latestEvent = sortedSteps.length ? sortedSteps[sortedSteps.length - 1]?.event || '' : '';
-  const hasToolCall = sortedSteps.some((s) => s?.event === 'tool.call');
-  const hasToolResult = sortedSteps.some((s) => s?.event === 'tool.result');
-  const hasAssistantDone = sortedSteps.some((s) => s?.event === 'assistant.done');
-  const stepCount = sortedSteps.length;
-
-  const phaseLabel = useMemo(() => {
-    if (!isLoading) return latestEvent ? 'Run complete' : 'Ready';
-    if (latestEvent === 'thread.started') return 'Initializing run';
-    if (latestEvent === 'tool.call' || latestEvent === 'tool.result') return 'Executing tools';
-    if (latestEvent === 'assistant.done') return 'Finalizing answer';
-    return 'Thinking';
-  }, [isLoading, latestEvent]);
-
   return (
     <div className="ask-ai-section" role="tabpanel" aria-labelledby="tab-ask-ai">
       <div className="askai-title-row">
         <h2>Get crisp answers</h2>
-        <span className={`askai-run-pill ${isLoading ? 'live' : 'idle'}`}>{phaseLabel}</span>
-      </div>
-
-      <div className="askai-stage-strip" aria-live="polite">
-        <div className={`askai-stage ${stepCount > 0 ? 'done' : ''}`}>Queued</div>
-        <div className={`askai-stage ${hasToolCall ? 'done' : isLoading ? 'live' : ''}`}>Plan</div>
-        <div className={`askai-stage ${hasToolResult ? 'done' : isLoading && hasToolCall ? 'live' : ''}`}>Tool Run</div>
-        <div className={`askai-stage ${hasAssistantDone ? 'done' : isLoading ? 'live' : ''}`}>Response</div>
-        <div className="askai-stage-count">{stepCount} steps</div>
+        <span className={`askai-run-pill ${isLoading ? 'live' : 'idle'}`}>
+          {isLoading ? 'Thinking' : 'Ready'}
+        </span>
       </div>
 
       {/* Optional: API key settings collapsible */}
@@ -291,8 +297,6 @@ export default function AskAiPanel({ isDrawingMode, selectedMapName }) {
           <p>{answer}</p>
         </div>
       )}
-
-      {agentEnabled && <AgentTimeline steps={steps} isLoading={isLoading} />}
     </div>
   );
 }
