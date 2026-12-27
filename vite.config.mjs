@@ -1,18 +1,20 @@
 import { defineConfig } from 'vite';
-import { transformWithEsbuild } from 'vite';
+import { transformWithOxc } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [
     {
       name: 'treat-js-files-as-jsx',
+      enforce: 'pre',
       async transform(code, id) {
         if (!id.includes('/src/') || !id.endsWith('.js')) {
           return null;
         }
-        return transformWithEsbuild(code, id, {
-          loader: 'jsx',
-          jsx: 'automatic',
+        return transformWithOxc(code, id, {
+          lang: 'jsx',
+          jsx: { runtime: 'automatic' },
+          sourcemap: true,
         });
       },
     },
@@ -20,8 +22,8 @@ export default defineConfig({
   ],
   envPrefix: ['VITE_', 'REACT_APP_'],
   optimizeDeps: {
-    esbuildOptions: {
-      loader: {
+    rolldownOptions: {
+      moduleTypes: {
         '.js': 'jsx',
       },
     },
